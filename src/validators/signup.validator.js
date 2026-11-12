@@ -59,4 +59,13 @@ function validateSignup(body = {}) {
   };
 }
 
-module.exports = { validateSignup, normalisePhone };
+// F12 – Works out whether the login box holds an email or a phone number
+function parseIdentifier(identifier) {
+  const value = typeof identifier === 'string' ? identifier.trim() : '';
+  if (value.includes('@')) {
+    return { field: 'email', value: value.toLowerCase() };
+  }
+  return { field: 'phone', value: normalisePhone(value) };
+}
+
+module.exports = { validateSignup, normalisePhone, parseIdentifier };
