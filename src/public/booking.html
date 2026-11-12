@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Appointment | QNext</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7fb;
+            color: #1e293b;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 240px;
+            background: #142b49;
+            color: white;
+            padding: 28px 20px;
+        }
+
+        .sidebar h2 {
+            margin: 0 0 40px;
+            color: #ffffff;
+        }
+
+        .sidebar a {
+            display: block;
+            color: #cbd5e1;
+            text-decoration: none;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .sidebar a.active {
+            background: #0d9488;
+            color: white;
+        }
+
+        main {
+            flex: 1;
+            padding: 40px;
+        }
+
+        .card {
+            max-width: 850px;
+            margin: 30px auto;
+            background: white;
+            border-radius: 14px;
+            padding: 32px;
+            box-shadow: 0 4px 20px #0000000a;
+        }
+
+        .steps {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 35px;
+            gap: 10px;
+        }
+
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            background: #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .step.active {
+            background: #ccfbf1;
+            color: #0f766e;
+            font-weight: bold;
+        }
+
+        .service {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 20px;
+            margin: 12px 0;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .service.selected {
+            border-color: #0d9488;
+            background: #f0fdfa;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 30px;
+        }
+
+        button.next {
+            background: #0d9488;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 28px;
+            cursor: pointer;
+        }
+
+        button.next:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <h2>QNext</h2>
+            <a href="#">Dashboard</a>
+            <a href="booking.html" class="active">Book Appointment</a>
+            <a href="#">My Appointments</a>
+            <a href="profile.html">My Profile</a>
+        </aside>
+
+        <main>
+            <h1>Book an Appointment</h1>
+            <p>Rivermede Medical Clinic</p>
+
+            <section class="card">
+                <div class="steps">
+                    <div class="step active">1. Service</div>
+                    <div class="step">2. Doctor</div>
+                    <div class="step">3. Date & Time</div>
+                    <div class="step">4. Confirm</div>
+                </div>
+
+                <h2>Select a Service</h2>
+                <p>Choose the medical service you need.</p>
+
+                <button class="service" onclick="selectService(this)">
+                    General Consultation
+                </button>
+
+                <button class="service" onclick="selectService(this)">
+                    Health Screening
+                </button>
+
+                <button class="service" onclick="selectService(this)">
+                    Vaccination
+                </button>
+
+                <div id="doctorSection" style="display: none;">
+                    <h2>Select a Doctor</h2>
+                    <p>Choose your preferred doctor.</p>
+
+                    <button class="service" onclick="selectDoctor(this)">
+                        Dr. Sarah Lim
+                    </button>
+
+                    <button class="service" onclick="selectDoctor(this)">
+                        Dr. Daniel Tan
+                    </button>
+                </div>
+
+
+                <div id="dateTimeSection" style="display: none;">
+                    <h2>Select Date & Time</h2>
+                    <p>Choose your preferred appointment date and time.</p>
+
+                    <label for="appointmentDate">Appointment Date</label>
+                    <input type="date" id="appointmentDate" onchange="checkDateTime()">
+
+                    <h3>Available Time Slots (Demo)</h3>
+
+                    <button class="service time-slot" onclick="selectTime(this)">
+                        09:00 AM
+                    </button>
+
+                    <button class="service time-slot" onclick="selectTime(this)">
+                        10:00 AM
+                    </button>
+
+                    <button class="service time-slot" onclick="selectTime(this)">
+                        11:00 AM
+                    </button>
+                </div>
+
+                <div id="confirmSection" style="display: none;">
+                    <h2>Review Your Appointment</h2>
+                    <p>Check your booking details before confirming.</p>
+
+                    <p><strong>Clinic:</strong> Rivermede Medical Clinic</p>
+                    <p><strong>Service:</strong> <span id="reviewService"></span></p>
+                    <p><strong>Doctor:</strong> <span id="reviewDoctor"></span></p>
+                    <p><strong>Date:</strong> <span id="reviewDate"></span></p>
+                    <p><strong>Time:</strong> <span id="reviewTime"></span></p>
+
+                    <p id="bookingMessage" role="status"></p>
+                </div>
+
+                <div class="actions">
+                    <button class="next" id="nextBtn" onclick="handleNext()" disabled>
+                        Next
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        function selectService(button) {
+            document.querySelectorAll('.service').forEach(item => {
+                item.classList.remove('selected');
+            });
+
+            button.classList.add('selected');
+            document.getElementById('nextBtn').disabled = false;
+        }
+
+        function goToDoctor() {
+            document.querySelector('h2').textContent = 'Select a Doctor';
+
+            document.querySelectorAll('.service').forEach(button => {
+                if (!button.closest('#doctorSection')) {
+                    button.style.display = 'none';
+                }
+            });
+
+            document.getElementById('doctorSection').style.display = 'block';
+
+            document.querySelectorAll('.step').forEach(step => {
+                step.classList.remove('active');
+            });
+
+            document.querySelectorAll('.step')[1].classList.add('active');
+
+            document.getElementById('nextBtn').disabled = true;
+        }
+
+        function selectDoctor(button) {
+            document.querySelectorAll('#doctorSection .service').forEach(item => {
+                item.classList.remove('selected');
+            });
+
+            button.classList.add('selected');
+            document.getElementById('nextBtn').disabled = false;
+        }
+
+
+        let bookingStep = 1;
+        let selectedTime = null;
+
+        function handleNext() {
+            if (bookingStep === 1) {
+                goToDoctor();
+                bookingStep = 2;
+            } else if (bookingStep === 2) {
+                goToDateTime();
+                bookingStep = 3;
+            } else if (bookingStep === 3) {
+                goToConfirmation();
+                bookingStep = 4;
+            } else if (bookingStep === 4) {
+                document.getElementById('bookingMessage').textContent =
+                    'Demo only: No appointment has been saved yet.';
+
+                document.getElementById('nextBtn').disabled = true;
+            }
+        }
+
+
+        function goToDateTime() {
+            document.getElementById('doctorSection').style.display = 'none';
+
+            const dateTimeSection = document.getElementById('dateTimeSection');
+            dateTimeSection.style.display = 'block';
+
+            // Make demo time slots visible
+            document.querySelectorAll('.time-slot').forEach(slot => {
+                slot.style.display = 'block';
+            });
+
+            document.querySelectorAll('.step').forEach(step => {
+                step.classList.remove('active');
+            });
+
+            document.querySelectorAll('.step')[2].classList.add('active');
+
+            document.getElementById('nextBtn').disabled = true;
+
+            const dateInput = document.getElementById('appointmentDate');
+            const today = new Date();
+
+            const localDate = new Date(
+                today.getTime() - today.getTimezoneOffset() * 60000
+            ).toISOString().split('T')[0];
+
+            dateInput.min = localDate;
+        }
+
+
+        function selectTime(button) {
+            document.querySelectorAll('.time-slot').forEach(item => {
+                item.classList.remove('selected');
+            });
+
+            button.classList.add('selected');
+            selectedTime = button.textContent.trim();
+            checkDateTime();
+        }
+
+        function checkDateTime() {
+            const date = document.getElementById('appointmentDate').value;
+
+            document.getElementById('nextBtn').disabled =
+                !date || !selectedTime;
+        }
+
+
+        function goToConfirmation() {
+            const selectedService = document.querySelector(
+                '.service.selected:not(#doctorSection .service):not(.time-slot)'
+            );
+
+            const selectedDoctor = document.querySelector(
+                '#doctorSection .service.selected'
+            );
+
+            const date = document.getElementById('appointmentDate').value;
+
+            document.getElementById('reviewService').textContent =
+                selectedService ? selectedService.textContent.trim() : '';
+
+            document.getElementById('reviewDoctor').textContent =
+                selectedDoctor ? selectedDoctor.textContent.trim() : '';
+
+            document.getElementById('reviewDate').textContent = date;
+            document.getElementById('reviewTime').textContent = selectedTime;
+
+            document.getElementById('dateTimeSection').style.display = 'none';
+            document.getElementById('confirmSection').style.display = 'block';
+
+            document.querySelectorAll('.step').forEach(step => {
+                step.classList.remove('active');
+            });
+
+            document.querySelectorAll('.step')[3].classList.add('active');
+
+            const nextBtn = document.getElementById('nextBtn');
+            nextBtn.textContent = 'Confirm Booking';
+            nextBtn.disabled = false;
+        }
+
+    </script>
+</body>
+
+</html>

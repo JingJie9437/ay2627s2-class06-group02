@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile | QNext</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f7fb;
+      color: #183153;
+    }
+
+    .sidebar {
+      width: 220px;
+      height: 100vh;
+      background: #12365a;
+      color: white;
+      padding: 24px;
+      position: fixed;
+    }
+
+    .sidebar h2 {
+      margin-bottom: 40px;
+      color: #49d1c5;
+    }
+
+    .sidebar a {
+      display: block;
+      color: white;
+      text-decoration: none;
+      padding: 12px;
+      margin-bottom: 8px;
+      border-radius: 6px;
+    }
+
+    .sidebar a.active {
+      background: #2369a3;
+    }
+
+    .main {
+      margin-left: 220px;
+      padding: 40px;
+    }
+
+    .card {
+      background: white;
+      max-width: 650px;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px #00000012;
+    }
+
+    label {
+      display: block;
+      margin-top: 20px;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccd6e0;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+
+    input:disabled {
+      background: #f0f3f6;
+    }
+
+    button {
+      margin-top: 25px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 6px;
+      background: #079b8f;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #087d74;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="sidebar">
+    <h2>QNext</h2>
+    <a href="index.html">Home</a>
+    <a href="booking.html">Book Appointment</a>
+    <a href="#">My Appointments</a>
+    <a href="#">My Queue</a>
+    <a href="#">Notifications</a>
+    <a href="profile.html" class="active">My Profile</a>
+  </div>
+
+  <main class="main">
+    <h1>My Profile</h1>
+    <p>View and manage your personal information.</p>
+
+    <div class="card">
+      <h2>Personal Information</h2>
+
+      <label for="fullName">Full Name</label>
+      <input type="text" id="fullName" value="Alex Tan" disabled>
+
+      <label for="email">Email Address</label>
+      <input type="email" id="email" value="alex@example.com" disabled>
+
+      <label for="phone">Phone Number</label>
+      <input type="tel" id="phone" value="91234567" disabled>
+
+      <button id="editBtn" type="button">
+        Edit Profile
+      </button>
+
+      <button id="saveBtn" type="button" hidden>
+        Save Changes
+      </button>
+
+      <button id="cancelBtn" type="button" hidden>
+        Cancel
+      </button>
+
+      <p id="message" role="status"></p>
+    </div>
+  </main>
+
+  <script>
+    const editBtn = document.getElementById("editBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const message = document.getElementById("message");
+
+    const fullName = document.getElementById("fullName");
+    const email = document.getElementById("email");
+    const phone = document.getElementById("phone");
+
+    editBtn.addEventListener("click", () => {
+      fullName.disabled = false;
+      phone.disabled = false;
+
+      // Email stays read-only for now.
+      editBtn.hidden = true;
+      saveBtn.hidden = false;
+      message.textContent = "";
+    });
+
+    saveBtn.addEventListener("click", () => {
+      if (!fullName.value.trim() || !phone.value.trim()) {
+        message.textContent =
+          "Full name and phone number are required.";
+        return;
+      }
+
+      fullName.disabled = true;
+      phone.disabled = true;
+
+      saveBtn.hidden = true;
+      editBtn.hidden = false;
+
+      message.textContent =
+        "Demo only: Changes are not saved to the database yet.";
+    });
+
+
+    let originalName = fullName.value;
+    let originalPhone = phone.value;
+
+    editBtn.addEventListener("click", () => {
+      originalName = fullName.value;
+      originalPhone = phone.value;
+      cancelBtn.hidden = false;
+    });
+
+    cancelBtn.addEventListener("click", () => {
+      fullName.value = originalName;
+      phone.value = originalPhone;
+
+      fullName.disabled = true;
+      phone.disabled = true;
+
+      editBtn.hidden = false;
+      saveBtn.hidden = true;
+      cancelBtn.hidden = true;
+
+      message.textContent = "";
+    });
+
+    saveBtn.addEventListener("click", () => {
+      if (saveBtn.hidden) return;
+      cancelBtn.hidden = true;
+    });
+
+
+  </script>
+
+</body>
+
+</html>
