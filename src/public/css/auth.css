@@ -1,0 +1,351 @@
+/* ─────────────────────────────────────────────────────────
+   QNext – shared styles for the Login and Sign Up pages (F12)
+   ───────────────────────────────────────────────────────── */
+:root {
+  --navy: #0b2a4a;
+  --navy-light: #12406b;
+  --blue: #1a73e8;
+  --blue-soft: #e8f1fd;
+  --teal: #0f8f7e;
+  --teal-dark: #0b7366;
+  --white: #ffffff;
+  --bg: #f4f7fb;
+  --text: #13233a;
+  --muted: #5b6b80;
+  --border: #d5dde8;
+  --error: #c62828;
+  --error-soft: #fdecec;
+  --success: #1b7f4b;
+  --success-soft: #e7f6ee;
+  --radius: 12px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.auth-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 2fr) 3fr;
+  min-height: 100vh;
+}
+
+/* ── Left: navy welcome panel ─────────────────────────── */
+.auth-hero {
+  background: linear-gradient(160deg, var(--navy) 0%, var(--navy-light) 100%);
+  color: var(--white);
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--teal);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.brand-name {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.brand-tagline {
+  margin: 0;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.auth-hero h1 {
+  font-size: 2.2rem;
+  line-height: 1.2;
+  margin: 24px 0 12px;
+}
+
+.auth-hero p {
+  opacity: 0.85;
+  line-height: 1.6;
+  max-width: 34ch;
+}
+
+.hero-points {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.hero-points li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 0.95rem;
+}
+
+.hero-points span {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* ── Right: form card ─────────────────────────────────── */
+.auth-main {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 24px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 560px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  box-shadow: 0 8px 24px rgba(11, 42, 74, 0.08);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--bg);
+  padding: 6px;
+  border-radius: 10px;
+  margin-bottom: 24px;
+}
+
+.auth-tabs a {
+  text-align: center;
+  padding: 10px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.auth-tabs a.active {
+  background: var(--blue);
+  color: var(--white);
+}
+
+.auth-card h2 {
+  margin: 0 0 4px;
+  font-size: 1.6rem;
+}
+
+.subtitle {
+  margin: 0 0 24px;
+  color: var(--muted);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.field {
+  margin-bottom: 18px;
+}
+
+.field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.field .hint {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.required {
+  color: var(--error);
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 1rem;
+  font-family: inherit;
+  background: var(--white);
+  color: var(--text);
+}
+
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-soft);
+}
+
+.field.invalid input,
+.field.invalid select {
+  border-color: var(--error);
+  background: var(--error-soft);
+}
+
+.field.valid input {
+  border-color: var(--success);
+}
+
+.error-text {
+  display: block;
+  min-height: 1em;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--error);
+}
+
+.ok-text {
+  color: var(--success);
+}
+
+.password-wrap {
+  position: relative;
+}
+
+.password-wrap input {
+  padding-right: 64px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: none;
+  color: var(--blue);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.checkbox-field {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.checkbox-field input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--blue);
+}
+
+.checkbox-field label {
+  font-weight: 400;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background: var(--teal);
+  color: var(--white);
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: var(--teal-dark);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-message {
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+
+.form-message.error {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.form-message.success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.switch-link {
+  text-align: center;
+  margin-top: 18px;
+  color: var(--muted);
+}
+
+.switch-link a {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+/* ── Phones and small tablets ─────────────────────────── */
+@media (max-width: 860px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-points {
+    display: none;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .auth-card {
+    padding: 24px 16px;
+  }
+}
