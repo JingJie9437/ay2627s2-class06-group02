@@ -4,9 +4,11 @@
     "dotenv-cli": "^11.0.0",
     "express": "^5.2.1",
     "http-errors": "^2.0.1",
+    "jsonwebtoken": "^9.0.3",
     "pg": "^8.20.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.16",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.58.2",
     "@types/node": "^25.5.0",
@@ -25,14 +27,16 @@
     "test:unit": "jest --testPathPatterns=__tests__/unit --silent",
     "test:integration": "dotenv -e .env.test -- jest --testPathPatterns=__tests__/integration --globalSetup=./configs/jest-integration-setup.js --silent",
     "test:e2e": "node scripts/clean-test-results.js && dotenv -e .env.test -- playwright test --config=configs/playwright.config.js",
-    "test": "jest --testPathPatterns=__tests__/unit --silent && dotenv -e .env.test -- jest --testPathPatterns=__tests__/integration --globalSetup=./configs/jest-integration-setup.js --silent && node scripts/clean-test-results.js && dotenv -e .env.test -- playwright test --config=configs/playwright.config.js",
+    "test": "npm run test:check-in && jest --testPathPatterns=__tests__/unit --silent && dotenv -e .env.test -- jest --testPathPatterns=__tests__/integration --globalSetup=./configs/jest-integration-setup.js --silent && node scripts/clean-test-results.js && dotenv -e .env.test -- playwright test --config=configs/playwright.config.js",
     "test:trace": "npm run test:e2e -- --reporter=html --trace on",
     "lint": "eslint -c configs/eslint.config.mjs .",
     "lint:fix": "eslint -c configs/eslint.config.mjs . --fix",
     "lint:report": "eslint -c configs/eslint.config.mjs . --format html --output-file reports/eslint-report.html || true",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "report": "node scripts/qa-report.js"
+    "report": "node scripts/qa-report.js",
+    "test:check-in": "node --test tests/check-in.node.test.cjs",
+    "test:check-in-ui": "node tests/check-in-ui.cjs"
   },
   "jest": {
     "testMatch": [

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Patient check-in | QNext</title>
+    <link rel="stylesheet" href="check-in.css" />
+    <script src="check-in.js" defer></script>
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="/">QNext</a>
+      <p>Clinic reception</p>
+      <nav aria-label="Reception">
+        <a href="check-in.html" aria-current="page">Patient check-in</a>
+      </nav>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">RECEPTION</p>
+          <h1>Patient check-in</h1>
+          <p>Confirm arrival and issue a queue number for today's appointment.</p>
+        </div>
+        <button id="refresh" type="button">Refresh</button>
+      </header>
+      <p id="message" role="status" aria-live="polite">Loading today's appointments…</p>
+      <section aria-labelledby="appointments-heading">
+        <div class="section-heading">
+          <h2 id="appointments-heading">Today's appointments</h2>
+          <label
+            >Find a patient<input id="search" type="search" placeholder="Name or appointment ID"
+          /></label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Appointment</th>
+                <th scope="col">Patient</th>
+                <th scope="col">Doctor</th>
+                <th scope="col">Time</th>
+                <th scope="col">Status</th>
+                <th scope="col">Queue</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="appointments"></tbody>
+          </table>
+        </div>
+        <p id="empty" hidden>No appointments match your search.</p>
+      </section>
+    </main>
+  </body>
+</html>

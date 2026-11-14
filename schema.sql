@@ -55,10 +55,30 @@ CREATE TABLE IF NOT EXISTS appointments (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT appointments_status_check
-        CHECK (status IN ('BOOKED', 'CANCELLED', 'COMPLETED'))
+        CHECK (status IN ('BOOKED', 'CHECKED_IN', 'CANCELLED', 'COMPLETED'))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS
     appointments_doctor_slot_unique
 ON appointments (doctor_id, appointment_date, appointment_time)
-WHERE status = 'BOOKED';
+WHERE status IN ('BOOKED', 'CHECKED_IN');
+
+-- Member 4: queue numbering is scoped to a doctor and Singapore calendar day.
+CREATE TABLE IF NOT EXISTS queue_counters (
+    doctor_id INTEGER NOT NULL,
+    queue_date DATE NOT NULL,
+    last_number INTEGER NOT NULL CHECK (last_number > 0),
+    PRIMARY KEY (doctor_id, queue_date)
+);
+
+CREATE TABLE IF NOT EXISTS queue_tickets (
+    ticket_id SERIAL PRIMARY KEY,
+    appointment_id INTEGER NOT NULL UNIQUE REFERENCES appointments(appointment_id),
+    doctor_id INTEGER NOT NULL,
+    queue_date DATE NOT NULL,
+    queue_number INTEGER NOT NULL CHECK (queue_number > 0),
+    status VARCHAR(20) NOT NULL DEFAULT 'WAITING'
+        CHECK (status IN ('WAITING', 'CALLED', 'IN_CONSULTATION', 'COMPLETED')),
+    checked_in_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (doctor_id, queue_date, queue_number)
+);
