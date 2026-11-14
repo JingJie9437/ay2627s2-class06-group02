@@ -349,3 +349,56 @@ body {
     padding: 24px 16px;
   }
 }
+
+.form-message.info {
+  background: var(--blue-soft);
+  color: var(--navy);
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 32px;
+  background: var(--navy);
+  color: var(--white);
+}
+
+.btn-outline {
+  padding: 8px 18px;
+  border: 1px solid var(--white);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--white);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-outline:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.dashboard {
+  max-width: 720px;
+  margin: 40px auto;
+  padding: 0 24px;
+}
+
+.profile-card {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 12px 24px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.profile-card dt {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.profile-card dd {
+  margin: 0;
+}
