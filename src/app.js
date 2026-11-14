@@ -3,8 +3,12 @@ const createError = require('http-errors');
 const path = require('path');
 
 // Import route handlers
+const adminServiceRouter = require('./routers/AdminService.router');
 const somethingRouter = require('./routers/Something.router');
+const serviceRouter = require('./routers/Service.router');
 const personRouter = require('./routers/Person.router');
+
+
 
 const app = express();
 
@@ -18,8 +22,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Browsers automatically request /favicon.ico — return 204 (no content) to avoid 404 noise.
 app.get('/favicon.ico', (req, res) => res.status(204).end());
 
+app.use('/api/admin/services', adminServiceRouter);
 app.use('/somethings', somethingRouter);
+app.use('/api/services', serviceRouter);
 app.use('/persons', personRouter);
+
 
 // 404 handler — if no route above matched the request,
 // create a 404 error and pass it to the error handler below.

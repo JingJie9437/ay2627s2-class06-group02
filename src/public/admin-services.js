@@ -47,4 +47,33 @@ async function loadServices() {
   }
 }
 
+const serviceForm = document.getElementById('serviceForm');
+
+serviceForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  const name = document.getElementById('serviceName').value.trim();
+  const description = document.getElementById('description').value.trim();
+  const durationMinutes = Number(
+    document.getElementById('duration').value
+  );
+
+  if (!name) {
+    alert('Please enter a service name.');
+    return;
+  }
+
+  if (
+    !Number.isInteger(durationMinutes) ||
+    durationMinutes <= 0
+  ) {
+    alert('Duration must be a positive whole number.');
+    return;
+  }
+
+  // Backend creation API will be connected next.
+  alert(`Validated service: ${name} (${durationMinutes} minutes)`);
+});
+
+
 document.addEventListener('DOMContentLoaded', loadServices);
