@@ -2,19 +2,33 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { validateSignup, parseIdentifier } = require('../validators/signup.validator');
-const { createUser, findUserForLogin, findUserById } = require('../models/User.model');
+const {
+  createUser,
+  findUserForLogin,
+  findUserById,
+  recordFailedLogin,
+  resetFailedLogins,
+} = require('../models/User.model');
 const { requireAuth } = require('../middlewares/auth.middleware');
 
 const router = express.Router();
 const SALT_ROUNDS = 10;
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MINUTES = 15;
+const INVALID_LOGIN = 'Invalid email/phone or password.';
 
-// Maps a unique-index name in schema.sql to the form field it belongs to
 const DUPLICATE_FIELDS = {
   User_email_key: { email: 'This email is already registered.' },
   User_phone_key: { phone: 'This phone number is already registered.' },
 };
 
-// F12 – Patient sign-up
+function lockedResponse(res, lockedUntil) {
+  const minutes = Math.max(1, Math.ceil((new Date(lockedUntil) - Date.now()) / 60000));
+  return res.status(423).json({
+    error: `Too many failed attempts. Please try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
+  });
+}
+
 router.post('/signup', async (req, res, next) => {
   const { errors, data } = validateSignup(req.body);
   if (Object.keys(errors).length > 0) {
@@ -26,7 +40,6 @@ router.post('/signup', async (req, res, next) => {
     const user = await createUser({ ...data, passwordHash });
     return res.status(201).json({ message: 'Account created. Please log in.', user });
   } catch (error) {
-    // 23505 = PostgreSQL unique_violation (email or phone already taken)
     if (error.code === '23505' && DUPLICATE_FIELDS[error.constraint]) {
       return res.status(409).json({ errors: DUPLICATE_FIELDS[error.constraint] });
     }
@@ -34,10 +47,6 @@ router.post('/signup', async (req, res, next) => {
   }
 });
 
-// Same message for every failure, so attackers can't tell which accounts exist
-const INVALID_LOGIN = 'Invalid email/phone or password.';
-
-// F12 – Login with email OR phone + password, returns a JWT
 router.post('/login', async (req, res, next) => {
   const { identifier, password } = req.body || {};
   if (!identifier || typeof password !== 'string' || password.length === 0) {
@@ -47,25 +56,41 @@ router.post('/login', async (req, res, next) => {
   try {
     const { field, value } = parseIdentifier(identifier);
     const user = await findUserForLogin(field, value);
-    const passwordOk = user ? await bcrypt.compare(password, user.passwordHash) : false;
-
-    if (!passwordOk || user.status !== 'ACTIVE') {
+    if (!user) {
       return res.status(401).json({ error: INVALID_LOGIN });
     }
+
+    if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
+      return lockedResponse(res, user.lockedUntil);
+    }
+
+    const passwordOk = await bcrypt.compare(password, user.passwordHash);
+    if (!passwordOk) {
+      const attempt = await recordFailedLogin(user.id, MAX_FAILED_LOGINS, LOCK_MINUTES);
+      if (attempt.lockedUntil) {
+        return lockedResponse(res, attempt.lockedUntil);
+      }
+      return res.status(401).json({ error: INVALID_LOGIN });
+    }
+
+    if (user.status !== 'ACTIVE') {
+      return res.status(401).json({ error: INVALID_LOGIN });
+    }
+
+    await resetFailedLogins(user.id);
 
     const token = jwt.sign({ sub: String(user.id), role: user.role }, process.env.JWT_SECRET, {
       expiresIn: process.env.JWT_EXPIRES_IN || '1h',
     });
 
-    // Strip the hash before anything leaves the server
-    const { passwordHash, ...safeUser } = user; // eslint-disable-line no-unused-vars
+    // eslint-disable-next-line no-unused-vars
+    const { passwordHash, lockedUntil, ...safeUser } = user;
     return res.status(200).json({ token, user: safeUser });
   } catch (error) {
     return next(error);
   }
 });
 
-// F12 – Returns the logged-in user (proves the JWT works)
 router.get('/me', requireAuth, async (req, res, next) => {
   try {
     const user = await findUserById(req.user.id);

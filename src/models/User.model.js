@@ -1,6 +1,5 @@
 const pool = require('./db');
 
-// Columns that are safe to send back to the client (never the password hash)
 const PUBLIC_COLUMNS = '"id", "fullName", "email", "phone", "role", "status", "createdAt"';
 
 module.exports.createUser = async function createUser(user) {
@@ -21,11 +20,11 @@ module.exports.createUser = async function createUser(user) {
   return rows[0];
 };
 
-// Login lookup – includes passwordHash, so NEVER send this result to the client
 module.exports.findUserForLogin = async function findUserForLogin(field, value) {
   const column = field === 'email' ? '"email"' : '"phone"';
   const { rows } = await pool.query(
-    `SELECT ${PUBLIC_COLUMNS}, "passwordHash" FROM "User" WHERE ${column} = $1`,
+    `SELECT ${PUBLIC_COLUMNS}, "passwordHash", "lockedUntil"
+     FROM "User" WHERE ${column} = $1`,
     [value],
   );
   return rows[0];
@@ -34,4 +33,30 @@ module.exports.findUserForLogin = async function findUserForLogin(field, value) 
 module.exports.findUserById = async function findUserById(id) {
   const { rows } = await pool.query(`SELECT ${PUBLIC_COLUMNS} FROM "User" WHERE "id" = $1`, [id]);
   return rows[0];
+};
+
+module.exports.recordFailedLogin = async function recordFailedLogin(id, maxAttempts, lockMinutes) {
+  const { rows } = await pool.query(
+    `UPDATE "User" SET
+       "failedLoginCount" = CASE
+         WHEN "lockedUntil" <= NOW() THEN 1
+         ELSE "failedLoginCount" + 1
+       END,
+       "lockedUntil" = CASE
+         WHEN "lockedUntil" <= NOW() THEN NULL
+         WHEN "failedLoginCount" + 1 >= $2 THEN NOW() + make_interval(mins => $3)
+         ELSE "lockedUntil"
+       END
+     WHERE "id" = $1
+     RETURNING "failedLoginCount", "lockedUntil"`,
+    [id, maxAttempts, lockMinutes],
+  );
+  return rows[0];
+};
+
+module.exports.resetFailedLogins = async function resetFailedLogins(id) {
+  await pool.query(
+    `UPDATE "User" SET "failedLoginCount" = 0, "lockedUntil" = NULL WHERE "id" = $1`,
+    [id],
+  );
 };
