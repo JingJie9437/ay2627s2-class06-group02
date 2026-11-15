@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard | QNext</title>
+    <link rel="stylesheet" href="./css/auth.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">+</div>
+        <p class="brand-name">QNext</p>
+      </div>
+      <button type="button" id="logoutButton" class="btn-outline">Log out</button>
+    </header>
+
+    <main class="dashboard">
+      <h1 id="welcome">Loading…</h1>
+      <p class="subtitle">You are logged in to QNext.</p>
+      <p id="receptionLink" hidden><a href="./check-in.html">Open patient check-in</a></p>
+      <dl class="profile-card">
+        <dt>Email</dt>
+        <dd id="userEmail">–</dd>
+        <dt>Phone</dt>
+        <dd id="userPhone">–</dd>
+        <dt>Role</dt>
+        <dd id="userRole">–</dd>
+      </dl>
+    </main>
+
+    <script src="./js/auth-session.js"></script>
+    <script src="./js/dashboard.js"></script>
+  </body>
+</html>

@@ -9,8 +9,10 @@ async function requireStaff(req, res, next) {
     return res.status(403).json({ error: 'Staff access is required.' });
   }
   try {
-    const { rows } = await pool.query('SELECT role FROM users WHERE user_id = $1', [req.user.id]);
-    if (rows[0]?.role !== 'STAFF') {
+    const { rows } = await pool.query('SELECT role, status FROM users WHERE user_id = $1', [
+      req.user.id,
+    ]);
+    if (rows[0]?.role !== 'STAFF' || rows[0]?.status !== 'ACTIVE') {
       return res.status(403).json({ error: 'Staff access is required.' });
     }
     return next();

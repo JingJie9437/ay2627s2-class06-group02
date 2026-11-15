@@ -4,7 +4,7 @@ const path = require('node:path');
 const { once } = require('node:events');
 const { PGlite } = require('@electric-sql/pglite');
 const { chromium, expect } = require('@playwright/test');
-const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 
 async function main() {
   const db = new PGlite();
@@ -20,6 +20,9 @@ async function main() {
       VALUES (1,1,7,(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date,'09:00'),
              (3,1,7,(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date,'09:30'),
              (1,2,8,(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date,'10:00');`);
+    await db.query('UPDATE users SET password_hash=$1 WHERE user_id=2', [
+      await bcrypt.hash('FixturePass123', 4),
+    ]);
     const dbPath = require.resolve('../src/models/db');
     require.cache[dbPath] = {
       id: dbPath,
@@ -42,13 +45,16 @@ async function main() {
     await page.goto(url);
     await expect(page.getByRole('status')).toContainText('Please sign in with your staff account');
     assert.equal(await page.locator('#appointments tr').count(), 0);
-    const token = jwt.sign({ sub: '2', role: 'STAFF' }, process.env.JWT_SECRET, {
-      expiresIn: '5m',
-    });
-    // Match the storage contract used by Ryan's real login session helper.
-    await page.evaluate((value) => localStorage.setItem('qnextToken', value), token);
-    await page.reload();
+    // Use Ryan's actual login page and JWT instead of injecting a fabricated session.
+    await page.goto(new URL('/login.html', url).href);
+    await page.getByLabel('Email or Phone Number', { exact: true }).fill('staff@example.test');
+    await page.getByLabel('Password', { exact: true }).fill('FixturePass123');
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await expect(page.locator('#welcome')).toContainText('Reception staff');
+    await page.getByRole('link', { name: 'Open patient check-in', exact: true }).click();
     await expect(page.locator('#appointments tr')).toHaveCount(3);
+    const token = await page.evaluate(() => localStorage.getItem('qnextToken'));
+    assert.ok(token);
     await page.getByRole('searchbox', { name: 'Find a patient' }).fill('sam');
     await expect(page.locator('#appointments tr')).toHaveCount(1);
     await page.getByRole('button', { name: 'Check in Sam Lee', exact: true }).click();
@@ -94,9 +100,15 @@ async function main() {
     await page.getByRole('button', { name: 'Refresh', exact: true }).click();
     await expect(page.locator('#appointments')).toContainText('<img src=x onerror=alert(1)>');
     assert.equal(await page.locator('#appointments img').count(), 0);
+    await page.goto(new URL('/dashboard.html', url).href);
+    await page.getByRole('button', { name: 'Log out', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('logged out');
+    assert.equal(await page.evaluate(() => localStorage.getItem('qnextToken')), null);
+    await page.goto(url);
+    await expect(page.getByRole('status')).toContainText('Please sign in with your staff account');
     assert.deepEqual(errors, []);
     console.log(
-      'UI checks passed: sign-in gate, search, check-in, persisted ticket, stale conflict, mobile layout and safe text rendering.',
+      'UI checks passed: real staff login, dashboard link, search, check-in, persisted ticket, stale conflict, mobile layout, safe text rendering and logout.',
     );
   } finally {
     if (browser) await browser.close();

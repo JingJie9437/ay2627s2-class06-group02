@@ -20,11 +20,23 @@ CREATE TABLE IF NOT EXISTS users (
     phone VARCHAR(20),
     password_hash TEXT NOT NULL,
     role VARCHAR(20) NOT NULL DEFAULT 'PATIENT',
+    status TEXT NOT NULL DEFAULT 'ACTIVE',
+    date_of_birth DATE,
+    preferred_language TEXT NOT NULL DEFAULT 'en',
+    failed_login_count INTEGER NOT NULL DEFAULT 0,
+    locked_until TIMESTAMPTZ,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT users_role_check
-        CHECK (role IN ('PATIENT', 'STAFF'))
+        CHECK (role IN ('PATIENT', 'DOCTOR', 'STAFF', 'ADMIN')),
+    CONSTRAINT users_status_check
+        CHECK (status IN ('PENDING', 'ACTIVE', 'SUSPENDED', 'INACTIVE')),
+    CONSTRAINT users_phone_sg
+        CHECK (phone IS NULL OR phone ~ '^[89][0-9]{7}$')
 );
+-- Preserve the booking IDs while sharing one account store with Ryan's login.
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key ON users (LOWER(email));
+CREATE UNIQUE INDEX IF NOT EXISTS users_phone_key ON users (phone);
 CREATE TABLE "Something" (
   "id" SERIAL NOT NULL,
   "name" TEXT NOT NULL,

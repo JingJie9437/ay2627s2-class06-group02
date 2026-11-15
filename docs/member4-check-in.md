@@ -1,14 +1,14 @@
 # Member 4 patient check in
 
-This first slice adds staff check-in and queue ticket generation to Saf's foundation at `9103ba5`. It is a draft for team integration; no migration has been applied to a shared database. Queue tracking and calling are later slices. See `database-integration.md` for the inspected database setup and remaining decisions.
+This first slice adds staff check-in and queue ticket generation to Saf's foundation at `9103ba5`. It now includes Ryan's login at `3ea18e2`, with conflicts resolved on this branch. It remains a draft for team review; no migration has been applied to a shared database. Queue tracking and calling are later slices. See `database-integration.md` for the account contract, safe migration path and remaining decisions.
 
 ## Before team integration
 
-- The team must reconcile Ryan's quoted `User` table and camelCase columns with Saf's `users` table and snake_case columns. This branch follows Saf's current schema; it does not merge the two account stores.
-- Authentication middleware is reused from Ryan's `1ca9c0e`, with attribution in the source. Ryan's login endpoints and pages are not included. JWT verification and a current `users.role = 'STAFF'` lookup protect both endpoints. Patient tokens, missing tokens and unknown staff IDs are rejected.
-- The frontend now reads `localStorage.qnextToken`, matching Ryan's `src/public/js/auth-session.js` at `3ea18e2`, fetched on 14 November 2026. His login returns a JWT with `sub` and `role`. Use the same agreed user table, IDs, `STAFF` role and local JWT secret before end-to-end testing; matching browser storage alone does not resolve the database mismatch.
+- Login and booking now share `users.user_id`; Ryan's model aliases its response fields to retain the existing frontend API. Review this integration choice and migration `002-unified-login.sql` with the team before deployment. Populated legacy `User` accounts require a separate explicit identity migration.
+- Authentication middleware is reused from Ryan's `1ca9c0e`, with attribution in the source. His login endpoints and pages are included. JWT verification and a current ACTIVE `users.role = 'STAFF'` lookup protect both check-in endpoints. Patient tokens, missing tokens, unknown staff IDs and inactive accounts are rejected.
+- The frontend reads `localStorage.qnextToken`, matching Ryan's session helper. His login returns a JWT with `sub` and `role`; both now refer to the same database IDs as bookings. The staff dashboard links to check-in.
 - Proposed numbering scope: one sequence per doctor per Singapore calendar day. Confirm with the team; numbers must be shown with the doctor. The pinned mockup's service prefixes are not implemented.
-- Review the additive migration `migrations/001-check-in.sql` before applying it to the agreed database. It preserves booked-slot uniqueness after check-in. No live database migration has been run.
+- Review `migrations/001-check-in.sql` and then `002-unified-login.sql` before applying them to the agreed database. They preserve booked-slot uniqueness and existing user IDs. No live/shared database migration has been run.
 
 ## First slice acceptance criteria
 
@@ -21,19 +21,19 @@ This first slice adds staff check-in and queue ticket generation to Saf's founda
 
 ## Local use
 
-Run `npm ci`. Configure a development-only PostgreSQL database through `.env.dev` and set `JWT_SECRET` to the team's agreed local secret. Keep environment files untracked. For a new disposable database, `schema.sql` defines the complete local structure. For the existing Member 2 structure, use the reviewed migration instead of resetting data.
+Run `npm ci`. Configure a development-only PostgreSQL database through `.env.dev` and set `JWT_SECRET` to the team's agreed local secret. Keep environment files untracked. For a new disposable database, `schema.sql` defines the complete local structure. For the existing Member 2 structure, apply the two reviewed migrations instead of resetting data. If switching from a legacy account store, invalidate its old JWT sessions before enabling the combined app.
 
-Run `npm start`, then open `/check-in.html`. Until staff login is integrated the page deliberately asks for staff sign-in; it does not provide an authentication bypass or a fake successful check-in.
+Run `npm start`, then open `/login.html` with an ACTIVE STAFF fixture account provisioned by the development database owner. Public signup creates PATIENT accounts. After login, the dashboard's **Open patient check-in** link opens `/check-in.html`. A missing login is rejected rather than bypassed.
 
 ## Verification
 
-- `npm run test:check-in`: 14 API and SQL tests use isolated in-memory PostgreSQL through PGlite, including rollback, role checks, duplicate requests, date restrictions, slot protection and migration preservation. They do not connect to a shared database.
+- `npm run test:check-in`: 22 API and SQL tests use isolated in-memory PostgreSQL through PGlite, including real login, shared account IDs, status revocation, signup uniqueness, migration safeguards and the original check-in cases. They do not connect to a shared database.
 - `npm run test:unit`: the 21 starter unit tests pass.
-- `npm run test:check-in-ui`: automated headless tests exercise the real page and API using fixture accounts in an isolated database. They cover search, check-in, persistence after refresh, stale receptionist conflicts, missing login, safe text rendering and the mobile layout. Screenshots go to ignored `test-results/` and show test data, not real patients. This needs the Playwright Chromium browser installed.
+- `npm run test:check-in-ui`: automated headless tests exercise Ryan's real login, staff dashboard link, check-in, persistence after refresh, stale conflicts, missing login, text safety, mobile layout and logout using fixture accounts. Screenshots go to ignored `test-results/` and show test data, not real patients. This needs the Playwright Chromium browser installed.
 - Changed application files pass ESLint and Prettier. Git whitespace checks pass.
 - Compatible transitive dependency updates remove the inherited production dependency audit findings. `npm audit --omit=dev` reports zero vulnerabilities; development dependencies still have inherited audit findings and have not undergone a broad upgrade.
-- PGlite has one database connection. These tests do not verify contention across multiple PostgreSQL connections. Test that and the final staff login integration in a disposable team-compatible database before merging.
-- The starter's PostgreSQL integration and E2E suites reset a configured database. They have not been run against the user's existing database.
+- PGlite has one database connection. Separately on 15 November, six concurrency/rollback scenarios and four login/migration/browser scenarios passed against a disposable real PostgreSQL 17 cluster, including multiple connections. No shared database was used.
+- The full `npm test` passed 71 tests: 22 check-in/login, 21 starter unit, 15 starter PostgreSQL integration and 13 starter E2E tests. Reset-based suites used a disposable database, not the user's existing database.
 
 The new API/SQL checks are included at the start of `npm test`. UI checks remain an explicit command because they require a browser installation.
 

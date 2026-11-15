@@ -5,6 +5,7 @@ const path = require('node:path');
 const { PGlite } = require('@electric-sql/pglite');
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 
 const db = new PGlite();
 // PGlite is an isolated, in-memory PostgreSQL engine with one connection.
@@ -177,4 +178,166 @@ test('the migration preserves bookings and can be applied again', async () => {
   await db.exec(migration);
   assert.equal((await listTodayAppointments()).length, 3);
   assert.equal((await checkInAppointment(1)).status, 'WAITING');
+});
+
+const signupFixture = {
+  fullName: 'New Patient',
+  email: 'new@example.test',
+  phone: '81234567',
+  password: 'FixturePass123',
+  confirmPassword: 'FixturePass123',
+  agreeTerms: true,
+};
+async function loginExistingUser(id = 2) {
+  const hash = await bcrypt.hash('FixturePass123', 4);
+  await db.query('UPDATE users SET password_hash=$1 WHERE user_id=$2', [hash, id]);
+  return request(app)
+    .post('/auth/login')
+    .send({
+      identifier: id === 2 ? 'staff@example.test' : 'patient@example.test',
+      password: 'FixturePass123',
+    });
+}
+
+test('signup writes to the booking user store and preserves the public login response', async () => {
+  const response = await request(app)
+    .post('/auth/signup')
+    .send({ ...signupFixture, role: 'STAFF' });
+  assert.equal(response.status, 201);
+  assert.equal(response.body.user.fullName, signupFixture.fullName);
+  assert.equal(response.body.user.role, 'PATIENT');
+  assert.equal(response.body.user.passwordHash, undefined);
+  const account = (await db.query('SELECT * FROM users WHERE user_id=$1', [response.body.user.id]))
+    .rows[0];
+  assert.equal(account.full_name, signupFixture.fullName);
+  assert.equal(await bcrypt.compare(signupFixture.password, account.password_hash), true);
+  assert.equal(
+    (
+      await db.query(
+        "SELECT count(*)::int AS n FROM information_schema.tables WHERE table_name='User'",
+      )
+    ).rows[0].n,
+    0,
+  );
+});
+
+test('signup reports duplicate email and phone fields after schema unification', async () => {
+  assert.equal((await request(app).post('/auth/signup').send(signupFixture)).status, 201);
+  const duplicateEmail = await request(app)
+    .post('/auth/signup')
+    .send({ ...signupFixture, phone: '81234568' });
+  assert.equal(duplicateEmail.status, 409);
+  assert.ok(duplicateEmail.body.errors.email);
+  const duplicatePhone = await request(app)
+    .post('/auth/signup')
+    .send({ ...signupFixture, email: 'different@example.test' });
+  assert.equal(duplicatePhone.status, 409);
+  assert.ok(duplicatePhone.body.errors.phone);
+});
+
+test('existing mixed-case booking emails log in and cannot be registered again', async () => {
+  await db.query("UPDATE users SET email='PATIENT@example.test' WHERE user_id=1");
+  assert.equal((await loginExistingUser(1)).status, 200);
+  const response = await request(app)
+    .post('/auth/signup')
+    .send({ ...signupFixture, email: 'patient@example.test' });
+  assert.equal(response.status, 409);
+  assert.ok(response.body.errors.email);
+});
+
+test('real staff login identifies the same user and successfully checks in a booking', async () => {
+  const login = await loginExistingUser();
+  assert.equal(login.status, 200);
+  assert.equal(login.body.user.id, 2);
+  assert.equal(login.body.user.fullName, 'Test receptionist');
+  assert.equal(login.body.user.passwordHash, undefined);
+  const header = `Bearer ${login.body.token}`;
+  const me = await request(app).get('/auth/me').set('Authorization', header);
+  assert.equal(me.status, 200);
+  assert.equal(me.body.id, 2);
+  assert.equal(me.body.password_hash, undefined);
+  assert.equal(
+    (await request(app).get('/api/admin/check-in/appointments').set('Authorization', header))
+      .status,
+    200,
+  );
+  const checkIn = await request(app)
+    .post('/api/appointments/1/check-in')
+    .set('Authorization', header);
+  assert.equal(checkIn.status, 201);
+  assert.equal(checkIn.body.ticket.status, 'WAITING');
+  assert.equal(
+    (await request(app).post('/api/appointments/1/check-in').set('Authorization', header)).status,
+    409,
+  );
+});
+
+test('real patient login cannot use staff check-in endpoints', async () => {
+  const login = await loginExistingUser(1);
+  assert.equal(login.status, 200);
+  const header = `Bearer ${login.body.token}`;
+  assert.equal(
+    (await request(app).get('/api/admin/check-in/appointments').set('Authorization', header))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await request(app).post('/api/appointments/1/check-in').set('Authorization', header)).status,
+    403,
+  );
+});
+
+test('inactive accounts cannot log in or reuse an existing staff session', async () => {
+  const login = await loginExistingUser();
+  assert.equal(login.status, 200);
+  for (const status of ['SUSPENDED', 'INACTIVE', 'PENDING']) {
+    await db.query('UPDATE users SET status=$1 WHERE user_id=2', [status]);
+    assert.equal(
+      (
+        await request(app)
+          .post('/auth/login')
+          .send({ identifier: 'staff@example.test', password: 'FixturePass123' })
+      ).status,
+      401,
+    );
+    const header = `Bearer ${login.body.token}`;
+    assert.equal((await request(app).get('/auth/me').set('Authorization', header)).status, 401);
+    assert.equal(
+      (await request(app).post('/api/appointments/1/check-in').set('Authorization', header)).status,
+      403,
+    );
+  }
+});
+
+test('login migration preserves existing account IDs, hashes and appointments and can repeat', async () => {
+  const migration = fs.readFileSync(
+    path.join(__dirname, '../migrations/002-unified-login.sql'),
+    'utf8',
+  );
+  await db.exec(
+    'ALTER TABLE users DROP COLUMN status, DROP COLUMN date_of_birth, DROP COLUMN preferred_language, DROP COLUMN failed_login_count, DROP COLUMN locked_until',
+  );
+  await db.exec(migration);
+  await db.exec(migration);
+  const user = (await db.query('SELECT user_id,password_hash,status FROM users WHERE user_id=1'))
+    .rows[0];
+  assert.deepEqual(user, { user_id: 1, password_hash: 'unused-test-hash', status: 'ACTIVE' });
+  assert.equal((await listTodayAppointments()).length, 3);
+  assert.equal((await loginExistingUser()).status, 200);
+});
+
+test('login migration refuses populated legacy User accounts without changing either store', async () => {
+  const migration = fs.readFileSync(
+    path.join(__dirname, '../migrations/002-unified-login.sql'),
+    'utf8',
+  );
+  await db.exec('CREATE TABLE "User" (id INTEGER PRIMARY KEY); INSERT INTO "User" VALUES (2)');
+  try {
+    await assert.rejects(db.exec(migration), /Reconcile account identities/);
+    await db.exec('ROLLBACK');
+    assert.equal((await db.query('SELECT id FROM "User"')).rows[0].id, 2);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM users')).rows[0].n, 2);
+  } finally {
+    await db.exec('DROP TABLE "User"');
+  }
 });

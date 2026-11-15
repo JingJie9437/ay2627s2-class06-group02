@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign Up | QNext</title>
+    <link rel="stylesheet" href="./css/auth.css" />
+  </head>
+  <body>
+    <div class="auth-layout">
+      <!-- Left: welcome panel -->
+      <aside class="auth-hero">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">+</div>
+          <div>
+            <p class="brand-name">QNext</p>
+            <p class="brand-tagline">Smart Clinic Appointment &amp; Queue Management</p>
+          </div>
+        </div>
+
+        <div>
+          <h1>Welcome to Rivermede Medical Clinic</h1>
+          <p>Book appointments, join the clinic queue, and manage your visits easily with QNext.</p>
+        </div>
+
+        <ul class="hero-points">
+          <li><span aria-hidden="true">📅</span>Book appointments with your preferred doctor</li>
+          <li><span aria-hidden="true">🎫</span>Track your queue number and estimated wait</li>
+          <li><span aria-hidden="true">🔔</span>Get notified about bookings and queue changes</li>
+        </ul>
+      </aside>
+
+      <!-- Right: sign-up form -->
+      <main class="auth-main">
+        <section class="auth-card">
+          <nav class="auth-tabs" aria-label="Login or sign up">
+            <a href="./login.html">Login</a>
+            <a href="./signup.html" class="active" aria-current="page">Sign Up</a>
+          </nav>
+
+          <h2>Patient Sign Up</h2>
+          <p class="subtitle">Create your QNext patient account to get started.</p>
+
+          <div id="formMessage" class="form-message" role="alert" hidden></div>
+
+          <form id="signupForm" novalidate>
+            <div class="field" data-field="fullName">
+              <label for="fullName">Full Name <span class="required">*</span></label>
+              <small class="hint">Enter your full name as it appears on your NRIC.</small>
+              <input id="fullName" name="fullName" type="text" autocomplete="name" required />
+              <small class="error-text"></small>
+            </div>
+
+            <div class="field" data-field="email">
+              <label for="email">Email Address <span class="required">*</span></label>
+              <small class="hint">Used for logging in and appointment updates.</small>
+              <input id="email" name="email" type="email" autocomplete="email" required />
+              <small class="error-text"></small>
+            </div>
+
+            <div class="form-row">
+              <div class="field" data-field="phone">
+                <label for="phone">Phone Number <span class="required">*</span></label>
+                <small class="hint">Singapore mobile, e.g. 9123 4567</small>
+                <input id="phone" name="phone" type="tel" autocomplete="tel" required />
+                <small class="error-text"></small>
+              </div>
+
+              <div class="field" data-field="dateOfBirth">
+                <label for="dateOfBirth"
+                  >Date of Birth <span class="optional">(optional)</span></label
+                >
+                <small class="hint">Helps the clinic verify your records.</small>
+                <input id="dateOfBirth" name="dateOfBirth" type="date" />
+                <small class="error-text"></small>
+              </div>
+            </div>
+
+            <div class="field" data-field="preferredLanguage">
+              <label for="preferredLanguage">
+                Preferred Language <span class="optional">(optional)</span>
+              </label>
+              <select id="preferredLanguage" name="preferredLanguage">
+                <option value="en">English</option>
+                <option value="zh">中文 (Chinese)</option>
+                <option value="ms">Bahasa Melayu</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+              </select>
+              <small class="error-text"></small>
+            </div>
+
+            <div class="field" data-field="password">
+              <label for="password">Password <span class="required">*</span></label>
+              <small class="hint">At least 8 characters, with letters and numbers.</small>
+              <div class="password-wrap">
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                />
+                <button type="button" class="toggle-password" data-target="password">Show</button>
+              </div>
+              <small class="error-text"></small>
+            </div>
+
+            <div class="field" data-field="confirmPassword">
+              <label for="confirmPassword">Confirm Password <span class="required">*</span></label>
+              <div class="password-wrap">
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                />
+                <button type="button" class="toggle-password" data-target="confirmPassword">
+                  Show
+                </button>
+              </div>
+              <small class="error-text"></small>
+            </div>
+
+            <div class="field checkbox-field" data-field="agreeTerms">
+              <input id="agreeTerms" name="agreeTerms" type="checkbox" required />
+              <div>
+                <label for="agreeTerms">
+                  I agree to the QNext Terms of Service and Privacy Policy.
+                  <span class="required">*</span>
+                </label>
+                <small class="error-text"></small>
+              </div>
+            </div>
+
+            <button type="submit" id="submitButton" class="btn-primary">Create Account</button>
+          </form>
+
+          <p class="switch-link">Already have an account? <a href="./login.html">Log in</a></p>
+        </section>
+      </main>
+    </div>
+
+    <script src="./js/signup.js"></script>
+  </body>
+</html>
