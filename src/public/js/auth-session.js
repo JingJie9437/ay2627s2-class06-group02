@@ -5,7 +5,7 @@ const ROLE_HOME = {
   PATIENT: './dashboard.html',
   DOCTOR: './dashboard.html',
   STAFF: './dashboard.html',
-  ADMIN: './dashboard.html',
+  ADMIN: './admin-dashboard.html',
 };
 
 function saveSession(token, user) {

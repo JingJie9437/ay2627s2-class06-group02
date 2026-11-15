@@ -21,7 +21,7 @@ async function listTodayAppointments() {
   return rows;
 }
 
-async function checkInAppointment(appointmentId) {
+async function checkInAppointment(appointmentId, { reuseExisting = false } = {}) {
   if (!Number.isSafeInteger(appointmentId) || appointmentId < 1 || appointmentId > 2147483647) {
     throw createError(400, 'Enter a valid appointment ID.');
   }
@@ -37,11 +37,34 @@ async function checkInAppointment(appointmentId) {
     );
     const appointment = rows[0];
     if (!appointment) throw createError(404, 'Appointment not found.');
+    if (reuseExisting && appointment.status === 'CHECKED_IN' && appointment.is_today) {
+      const existing = await client.query(
+        `SELECT * FROM queue_tickets WHERE appointment_id=$1
+        AND service_id=$2 AND doctor_id=$3 AND queue_date=${CLINIC_TODAY}
+        AND status IN ('WAITING','CALLED','IN_CONSULTATION')`,
+        [appointmentId, appointment.service_id, appointment.doctor_id],
+      );
+      if (!existing.rows[0])
+        throw createError(409, 'Check-in and ticket do not match. Please review this booking.');
+      await client.query('COMMIT');
+      return existing.rows[0];
+    }
     if (appointment.status !== 'BOOKED') {
       throw createError(409, 'Only booked appointments can be checked in.');
     }
     if (!appointment.is_today) {
       throw createError(409, 'Check-in is only available on the appointment date.');
+    }
+
+    const existingTicket = await client.query(
+      'SELECT ticket_id FROM queue_tickets WHERE appointment_id=$1',
+      [appointmentId],
+    );
+    if (existingTicket.rows.length) {
+      throw createError(
+        409,
+        'This booking already has a ticket. Please review its appointment state.',
+      );
     }
 
     // The same transaction and locked appointment feed the patient-tracking allocator.

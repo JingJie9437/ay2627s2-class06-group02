@@ -1,37 +1,44 @@
-# Shared login, booking and queue integration
+# Shared database and Member 4 integration
 
-## Current draft contract — 15 November 2026
+## Ownership correction on 15 November 2026
 
-This branch combines Saf's booking foundation (`9103ba5`), Ryan's login (`3ea18e2`) and LH's queue-tracking branch (`4766bf9`). Teammate authorship is retained. No shared database has been contacted, configured or migrated.
+Current source: QNext_CA2_Implementation_Guide_Updated_Member_Swap.docx (13 November allocation), downloaded/read on 15 November. SHA-256: 7758436baa5024d129942a56b91efa44e3da9857d27c6560c9c4dd891ed5ebf1. JJ confirmed in CICD at 18:20 that Lucas owns queue-ticket work. The older Google Doc allocation and earlier local ownership claims are superseded.
 
-Login and booking share `users.user_id`. Ryan's API still returns its public camelCase fields and uses `/auth/*`, JWT `sub`/`role`, and `localStorage.qnextToken`. Staff check-in and patient tracking check the current database role and ACTIVE account status. Tracking reads the verified JWT ID, not a patient ID supplied in a URL.
+| Member         | Owns                                                                        |
+| -------------- | --------------------------------------------------------------------------- |
+| 1 / JJ         | F03 services; F04 doctors and availability                                  |
+| 2 / Saf        | F01 patient profiles; F02 booking                                           |
+| 3 / Lucas (LH) | F05 My Queue; F06 ticket allocation, queue counters/tickets                 |
+| 4 / Aloysius   | F07 Admin Dashboard/Search; F08 check-in transaction, call-next, completion |
+| 5 / Ryan       | F12 authentication; F09 preferences/inbox; F10 notifications                |
 
-Check-in now uses the queue branch's **service/day** allocator and the same `queue_tickets` store as `GET /api/queue/me`. Ticket numbers start at 1 per service per Singapore day. Different doctors in a service share the sequence; every ticket retains its booked doctor and appointment. Both screens display the same number. This supersedes the earlier doctor/day prototype on this branch and is a concrete integration choice for team review, not a claim of an explicit WhatsApp vote.
+Saf's 9103ba5, Ryan's 3ea18e2 and Lucas's 4766bf9 commits remain attributed dependencies. Integration does not transfer feature ownership. No shared database has been contacted, configured or migrated.
 
-The `services` catalog holds name and duration metadata for the patient view. Missing metadata is displayed as `Service #id` with no fabricated wait estimate. Clinic-service CRUD remains its owner's separate workstream. Displayed waiting-time estimates are approximate.
+## Current data contract
 
-## Sources checked
+Login and booking share users.user_id. Ryan's camelCase API output, /auth/\*, JWT subject/role and localStorage.qnextToken are preserved. Public signup creates PATIENT only. Current CA2 operations use ADMIN rather than STAFF, and every operations request checks the current ACTIVE account. Legacy role changes require Member 5 review; no automatic promotion is performed.
 
-- CICD WhatsApp on 15 November: JJ said only his and Saf's features changed in the updated guides, and that he was creating the database/services frontend; Ryan's latest visible reply was at 11:23. No newer queue-numbering agreement was visible. The Word attachment download did not complete, so its contents are not claimed as read.
-- Pinned team plan: https://docs.google.com/document/d/1cI9aijqLD42VUk3PLaBLV77Dx62mJzWBxaaA-9zEQiA/edit . The allocation assigns check-in, queue generation/tracking/calling to Member 4. Its queue/API tabs specify separate appointments/tickets, `/api/queue/me`, and WAITING -> CALLED -> IN_CONSULTATION -> COMPLETED. The other feature allocation differs between versions; do not reassign teammates based solely on a branch name.
-- Jira KAN board had KAN-4, two placeholders and KAN-5; KAN-5 is the active Member 4 story. No separate agreed database host or queue migration decision was recorded there.
-- The queue branch's executable implementation provides service/day numbering. Its original patient ID, session and booking-column assumptions are adapted to the existing login/booking contract here.
+Saf's existing appointments use user_id, doctor_id, service_id, appointment_date, appointment_time and BOOKED/CHECKED_IN/CANCELLED/COMPLETED. Member 4 consumes these IDs/columns. Display references are QN- labels derived from numeric IDs, not an invented stored booking-reference column.
 
-## Safe development migration
+Lucas owns service/day ticket numbering. Member 4 owns check-in: lock/validate appointment -> call issueQueueTicket with the same transaction client -> mark CHECKED_IN -> commit. The allocator must not independently commit/release. Unique appointment and service/date/number constraints remain; booked doctors are preserved.
 
-For a new disposable database, `schema.sql` defines the combined schema. For an existing booking database, review and apply these additive migrations in order:
+Call Next locks the service/day counter row, rejects another CALLED or legacy IN_CONSULTATION ticket, locks the next WAITING ticket, validates its CHECKED_IN booking and writes CALLED plus one durable queue.called event. Complete locks the same service queue and updates a valid CALLED ticket and booking atomically. Actions never silently choose another service's ticket. Member 5 still owns consuming events and delivering notifications.
 
-1. `001-check-in.sql`: CHECKED_IN, queue tickets/counters and booked-slot protection.
-2. `002-unified-login.sql`: login metadata and uniqueness on the existing users, preserving IDs. Populated legacy `User` accounts require an explicit identity migration; the script refuses them. Invalidate legacy JWT sessions when changing account stores rather than reusing old IDs.
-3. `003-shared-queue.sql`: shared service/day queue structure and doctor linkage. Existing ticket IDs/numbers are preserved. Old doctor counters are archived, service counters never rewind, and existing service counters are retained. Colliding legacy doctor-scoped ticket numbers within the same service/day abort the whole migration for explicit review; there is no silent renumbering. Orphaned or mismatched appointments also abort.
+Missing catalog metadata displays service/doctor IDs; Member 1 owns catalog CRUD and named doctor integration. The service/day order and WAITING -> CALLED -> COMPLETED operations follow the revised guide. Historical IN_CONSULTATION data is retained, not silently transformed.
 
-The database owner still needs to supply development connection details privately and review the contract/migrations with the team. Keep `.env.dev` untracked. Never run `migration:reset` or reset-based tests on a shared database. No live migration or credential change was performed here.
+## Migration review
 
-## Verification
+For a new disposable database use schema.sql. For an existing booking database, the schema owner reviews these in order:
 
-- `npm test`: **87 passed** — 29 check-in/login/queue API+SQL tests, 30 unit tests, 15 PostgreSQL integration tests and 13 starter Chromium E2E tests.
-- Reception/patient UI checks use separate real login sessions, follow dashboard links, verify the identical ticket, render all four statuses, test expiry/logout and mobile layouts.
-- Ten additional disposable PostgreSQL 17 scenarios passed: concurrency/rollback and role checks; repeat-safe migration from the doctor prototype; refusal of colliding legacy numbers without partial writes; migration of the service-based queue foundation; actual staff login -> check-in -> patient queue browser flow. These exercised multiple real PostgreSQL connections.
-- Scoped ESLint, Prettier and Git whitespace checks pass. These are local results, not an automated GitHub CI result.
+1. 001-check-in.sql: historical doctor/day prototype, CHECKED_IN and slot protection.
+2. 002-unified-login.sql: preserve IDs while adding auth fields/uniqueness. Refuses populated legacy User accounts; identities need explicit reconciliation and the owner must invalidate legacy sessions.
+3. 003-shared-queue.sql: service/day counters and doctor linkage; preserve ticket IDs/numbers, archive old doctor counters, retain existing service counters without rewinding. Duplicate service/day numbers, orphan tickets or mismatched bookings abort without partial changes.
+4. 004-admin-operations.sql: PATIENT/ADMIN role constraint and clinic_operation_events. Refuses other roles, including STAFF; no account promotion. Repeat-safe, with no ticket/appointment rewrite.
 
-Calling/completion write endpoints, notifications, a shared host, the complete booking-slot plan and unimplemented teammate pages are outside this integration. Status-rendering tests use explicit fixture updates; they do not imply a call-next feature is finished.
+Keep connection strings private in untracked env files. Never run reset-based tests, migration:reset or schema reset against shared data. The team must agree the dev DB owner, review roles and apply reviewed migrations. This work used disposable local PostgreSQL only.
+
+## Verification and limits
+
+See member4-check-in.md for endpoints and commands. Current results: 99 suite tests; Admin UI and legacy UI regressions; seven additional real PostgreSQL admin scenarios; scoped lint/format/whitespace checks. The prior queue integration's ten PostgreSQL scenarios are historical results, not rerun or counted as new tests. No GitHub CI result is claimed.
+
+Team dependencies remain Member 1's complete catalog, shared deployment/migration approval and Member 5's event consumption/delivery. Member 4's implemented operations are a draft for review. No main/teammate branch merge, shared migration or submission was performed.

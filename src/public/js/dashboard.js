@@ -11,7 +11,7 @@ async function loadCurrentUser() {
     document.getElementById('userEmail').textContent = user.email;
     document.getElementById('userPhone').textContent = user.phone;
     document.getElementById('userRole').textContent = user.role;
-    document.getElementById('receptionLink').hidden = user.role !== 'STAFF';
+    document.getElementById('receptionLink').hidden = user.role !== 'ADMIN';
     document.getElementById('patientQueueLink').hidden = user.role !== 'PATIENT';
   } catch (error) {
     console.error(error.message);

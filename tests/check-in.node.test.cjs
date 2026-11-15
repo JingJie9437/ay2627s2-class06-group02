@@ -30,9 +30,9 @@ const { checkInAppointment, listTodayAppointments } = require('../src/models/che
 const app = require('../src/app');
 const secret = 'isolated-check-in-test-secret-only';
 const originalSecret = process.env.JWT_SECRET;
-const token = (role = 'STAFF', id = 2, options = {}) =>
+const token = (role = 'ADMIN', id = 2, options = {}) =>
   jwt.sign({ sub: String(id), role }, secret, { expiresIn: '5m', ...options });
-const authenticated = (method, url, role = 'STAFF', id = 2) =>
+const authenticated = (method, url, role = 'ADMIN', id = 2) =>
   request(app)
     [method](url)
     .set('Authorization', `Bearer ${token(role, id)}`);
@@ -48,10 +48,10 @@ after(async () => {
   await db.close();
 });
 beforeEach(async () => {
-  await db.exec(`TRUNCATE queue_tickets, queue_counters, appointments, users, services RESTART IDENTITY CASCADE;
+  await db.exec(`TRUNCATE clinic_operation_events, queue_tickets, queue_counters, appointments, users, services RESTART IDENTITY CASCADE;
     INSERT INTO users (full_name, email, password_hash, role) VALUES
     ('Test patient', 'patient@example.test', 'unused-test-hash', 'PATIENT'),
-    ('Test receptionist', 'staff@example.test', 'unused-test-hash', 'STAFF');
+    ('Test receptionist', 'staff@example.test', 'unused-test-hash', 'ADMIN');
     INSERT INTO appointments (user_id, service_id, doctor_id, appointment_date, appointment_time)
     VALUES (1, 1, 7, ${clinicToday}, '09:00'), (1, 1, 7, ${clinicToday}, '09:15'),
            (1, 1, 8, ${clinicToday}, '09:00');`);
@@ -121,16 +121,16 @@ test('missing, invalid and expired credentials return 401', async () => {
     (
       await request(app)
         .post(url)
-        .set('Authorization', `Bearer ${token('STAFF', 2, { expiresIn: -1 })}`)
+        .set('Authorization', `Bearer ${token('ADMIN', 2, { expiresIn: -1 })}`)
     ).status,
     401,
   );
 });
-test('patients, nonexistent staff and revoked staff are rejected', async () => {
+test('patients, nonexistent admins and revoked admins are rejected', async () => {
   const url = '/api/appointments/1/check-in';
   assert.equal((await authenticated('post', url, 'PATIENT', 1)).status, 403);
-  assert.equal((await authenticated('post', url, 'STAFF', 999)).status, 403);
-  assert.equal((await authenticated('post', url, 'STAFF', 1)).status, 403);
+  assert.equal((await authenticated('post', url, 'ADMIN', 999)).status, 403);
+  assert.equal((await authenticated('post', url, 'ADMIN', 1)).status, 403);
   await db.query("UPDATE users SET role='PATIENT' WHERE user_id=2");
   assert.equal((await authenticated('post', url)).status, 403);
 });
@@ -202,7 +202,7 @@ async function loginExistingUser(id = 2) {
 test('signup writes to the booking user store and preserves the public login response', async () => {
   const response = await request(app)
     .post('/auth/signup')
-    .send({ ...signupFixture, role: 'STAFF' });
+    .send({ ...signupFixture, role: 'ADMIN' });
   assert.equal(response.status, 201);
   assert.equal(response.body.user.fullName, signupFixture.fullName);
   assert.equal(response.body.user.role, 'PATIENT');
@@ -245,7 +245,7 @@ test('existing mixed-case booking emails log in and cannot be registered again',
   assert.ok(response.body.errors.email);
 });
 
-test('real staff login identifies the same user and successfully checks in a booking', async () => {
+test('real admin login identifies the same user and successfully checks in a booking', async () => {
   const login = await loginExistingUser();
   assert.equal(login.status, 200);
   assert.equal(login.body.user.id, 2);
@@ -272,7 +272,7 @@ test('real staff login identifies the same user and successfully checks in a boo
   );
 });
 
-test('real patient login cannot use staff check-in endpoints', async () => {
+test('real patient login cannot use admin check-in endpoints', async () => {
   const login = await loginExistingUser(1);
   assert.equal(login.status, 200);
   const header = `Bearer ${login.body.token}`;
@@ -287,7 +287,7 @@ test('real patient login cannot use staff check-in endpoints', async () => {
   );
 });
 
-test('inactive accounts cannot log in or reuse an existing staff session', async () => {
+test('inactive accounts cannot log in or reuse an existing admin session', async () => {
   const login = await loginExistingUser();
   assert.equal(login.status, 200);
   for (const status of ['SUSPENDED', 'INACTIVE', 'PENDING']) {
@@ -363,7 +363,7 @@ test('patient tracking reads the exact ticket created by receptionist check-in',
   assert.notEqual(response.body.ticket.ticketId, first.ticket_id);
 });
 
-test('queue tracking rejects unsigned, staff, forged patient IDs and inactive accounts', async () => {
+test('queue tracking rejects unsigned, admin, forged patient IDs and inactive accounts', async () => {
   const url = '/api/queue/me';
   assert.equal((await request(app).get(url)).status, 401);
   assert.equal((await authenticated('get', url)).status, 403);
@@ -436,4 +436,275 @@ test('shared queue migration can repeat without renumbering or rewinding service
     ticket.ticket_id,
   );
   assert.equal((await checkInAppointment(2)).queue_number, 10);
+});
+
+test('admin summary uses persisted statuses and the selected clinic date', async () => {
+  await checkInAppointment(1);
+  await db.exec(`UPDATE appointments SET status='COMPLETED' WHERE appointment_id=2;
+    UPDATE appointments SET appointment_date=${clinicToday}+1 WHERE appointment_id=3`);
+  const response = await authenticated('get', '/api/admin/dashboard/summary');
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.summary, {
+    appointments: 2,
+    checked_in: 1,
+    completed: 1,
+    waiting: 1,
+  });
+});
+
+test('admin search and doctor/service/status filters combine without exposing credentials', async () => {
+  await db.exec(`INSERT INTO services(service_id,name,duration_minutes) VALUES(1,'Consultation',15);
+    UPDATE appointments SET service_id=2 WHERE appointment_id=3`);
+  const response = await authenticated(
+    'get',
+    '/api/admin/appointments?search=qn-000003&doctorId=8&serviceId=2&status=BOOKED',
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.body.appointments.length, 1);
+  assert.equal(response.body.appointments[0].appointment_id, 3);
+  assert.equal(response.body.appointments[0].service_name, 'Service #2');
+  assert.equal(response.body.appointments[0].password_hash, undefined);
+  assert.equal(
+    (await authenticated('get', '/api/admin/appointments?search=%27%20OR%201%3D1--')).body
+      .appointments.length,
+    0,
+  );
+  assert.equal(
+    (await authenticated('get', '/api/admin/appointments?doctorId=8&serviceId=1')).body.appointments
+      .length,
+    0,
+  );
+});
+
+test('invalid dashboard filters, dates and queue identifiers are rejected', async () => {
+  for (const query of [
+    'date=2026-02-30',
+    'date[]=2026-11-15',
+    'doctorId=0',
+    'serviceId=2147483648',
+    'search[]=x',
+    'status=WAITING',
+  ]) {
+    assert.equal(
+      (await authenticated('get', `/api/admin/appointments?${query}`)).status,
+      400,
+      query,
+    );
+  }
+  assert.equal(
+    (await authenticated('get', '/api/admin/dashboard/summary?date=garbage')).status,
+    400,
+  );
+  assert.equal((await authenticated('get', '/api/admin/queue')).status, 400);
+  assert.equal(
+    (await authenticated('post', '/api/admin/queue/call-next').send({ serviceId: '1' })).status,
+    400,
+  );
+  assert.equal((await authenticated('post', '/api/admin/queue/0/complete')).status, 400);
+  assert.equal((await authenticated('post', '/api/admin/appointments/1e2/check-in')).status, 400);
+});
+
+test('all admin operations reject patients, forged admin identities and old staff tokens', async () => {
+  const endpoints = [
+    ['get', '/api/admin/dashboard/summary'],
+    ['get', '/api/admin/appointments'],
+    ['get', '/api/admin/queue?serviceId=1'],
+    ['post', '/api/admin/appointments/1/check-in'],
+    ['post', '/api/admin/queue/call-next'],
+    ['post', '/api/admin/queue/1/complete'],
+  ];
+  for (const [method, url] of endpoints) {
+    assert.equal((await request(app)[method](url)).status, 401);
+    for (const [role, id] of [
+      ['PATIENT', 1],
+      ['ADMIN', 1],
+      ['ADMIN', 999],
+      ['STAFF', 2],
+    ]) {
+      assert.equal((await authenticated(method, url, role, id)).status, 403, `${role} ${url}`);
+    }
+  }
+  await db.query("UPDATE users SET status='SUSPENDED' WHERE user_id=2");
+  assert.equal(
+    (await authenticated('post', '/api/admin/queue/call-next').send({ serviceId: 1 })).status,
+    403,
+  );
+});
+
+test('canonical admin check-in retries return the same ticket and preserve the counter', async () => {
+  const first = await authenticated('post', '/api/admin/appointments/1/check-in');
+  const second = await authenticated('post', '/api/admin/appointments/1/check-in');
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal(first.body.ticket.ticket_id, second.body.ticket.ticket_id);
+  assert.equal((await db.query('SELECT next_number FROM queue_counters')).rows[0].next_number, 2);
+});
+
+test('call-next and complete update the patient view and booking, preserving other services', async () => {
+  await db.query('UPDATE appointments SET service_id=2 WHERE appointment_id=3');
+  const first = await checkInAppointment(1);
+  await checkInAppointment(2);
+  const other = await checkInAppointment(3);
+  const call = await authenticated('post', '/api/admin/queue/call-next').send({ serviceId: 1 });
+  assert.equal(call.status, 200);
+  assert.equal(call.body.ticket.ticket_id, first.ticket_id);
+  assert.equal(call.body.ticket.status, 'CALLED');
+  assert.ok(call.body.ticket.called_at);
+  const patient = await authenticated('get', '/api/queue/me', 'PATIENT', 1);
+  // The patient endpoint may select a different active booking; the admin view
+  // must still show the exact called ticket without changing another service.
+  assert.equal(patient.status, 200);
+  const queue = await authenticated('get', '/api/admin/queue?serviceId=1');
+  assert.deepEqual(
+    queue.body.tickets.map((t) => t.status),
+    ['CALLED', 'WAITING'],
+  );
+  assert.equal(
+    (await db.query('SELECT status FROM queue_tickets WHERE ticket_id=$1', [other.ticket_id]))
+      .rows[0].status,
+    'WAITING',
+  );
+  const event = (await db.query('SELECT * FROM clinic_operation_events')).rows[0];
+  assert.equal(event.event_key, `queue.called:${first.ticket_id}`);
+  assert.equal(event.payload.ticketId, first.ticket_id);
+  assert.equal(
+    (await authenticated('post', '/api/admin/queue/call-next').send({ serviceId: 1 })).status,
+    409,
+  );
+  const done = await authenticated('post', `/api/admin/queue/${first.ticket_id}/complete`);
+  assert.equal(done.status, 200);
+  assert.equal(done.body.ticket.status, 'COMPLETED');
+  assert.ok(done.body.ticket.completed_at);
+  assert.equal(
+    (await db.query('SELECT status FROM appointments WHERE appointment_id=1')).rows[0].status,
+    'COMPLETED',
+  );
+  assert.equal(
+    (await authenticated('post', `/api/admin/queue/${first.ticket_id}/complete`)).status,
+    409,
+  );
+  assert.equal(
+    (await authenticated('post', '/api/admin/queue/call-next').send({ serviceId: 1 })).body.ticket
+      .queue_number,
+    2,
+  );
+});
+
+test('empty queues and invalid completion transitions leave persistent state unchanged', async () => {
+  assert.equal(
+    (await authenticated('post', '/api/admin/queue/call-next').send({ serviceId: 1 })).status,
+    409,
+  );
+  assert.deepEqual((await authenticated('get', '/api/admin/queue?serviceId=1')).body.tickets, []);
+  assert.equal((await authenticated('post', '/api/admin/queue/999/complete')).status, 404);
+  const ticket = await checkInAppointment(1);
+  assert.equal(
+    (await authenticated('post', `/api/admin/queue/${ticket.ticket_id}/complete`)).status,
+    409,
+  );
+  assert.equal(
+    (await db.query('SELECT status FROM appointments WHERE appointment_id=1')).rows[0].status,
+    'CHECKED_IN',
+  );
+});
+
+test('concurrent calls select only one current patient for a service', async () => {
+  await checkInAppointment(1);
+  await checkInAppointment(2);
+  const calls = await Promise.all(
+    Array.from({ length: 8 }, () =>
+      authenticated('post', '/api/admin/queue/call-next').send({ serviceId: 1 }),
+    ),
+  );
+  assert.equal(calls.filter((r) => r.status === 200).length, 1);
+  assert.equal(calls.filter((r) => r.status === 409).length, 7);
+  assert.equal(
+    (await db.query('SELECT count(*)::int AS n FROM clinic_operation_events')).rows[0].n,
+    1,
+  );
+});
+
+test('failed event persistence rolls back calling and allows a safe retry', async () => {
+  const ticket = await checkInAppointment(1);
+  await db.exec(
+    "ALTER TABLE clinic_operation_events ADD CONSTRAINT fail_event CHECK (event_type <> 'queue.called')",
+  );
+  try {
+    const response = await authenticated('post', '/api/admin/queue/call-next').send({
+      serviceId: 1,
+    });
+    assert.equal(response.status, 500);
+    assert.doesNotMatch(response.body.error, /constraint|SELECT|INSERT/);
+    assert.equal(
+      (await db.query('SELECT status FROM queue_tickets WHERE ticket_id=$1', [ticket.ticket_id]))
+        .rows[0].status,
+      'WAITING',
+    );
+  } finally {
+    await db.exec('ALTER TABLE clinic_operation_events DROP CONSTRAINT fail_event');
+  }
+  assert.equal(
+    (await authenticated('post', '/api/admin/queue/call-next').send({ serviceId: 1 })).status,
+    200,
+  );
+});
+
+test('failed ticket completion rolls back the appointment change', async () => {
+  const ticket = await checkInAppointment(1);
+  await authenticated('post', '/api/admin/queue/call-next').send({ serviceId: 1 });
+  await db.exec(
+    "ALTER TABLE queue_tickets ADD CONSTRAINT fail_complete CHECK (status <> 'COMPLETED')",
+  );
+  try {
+    assert.equal(
+      (await authenticated('post', `/api/admin/queue/${ticket.ticket_id}/complete`)).status,
+      500,
+    );
+    assert.equal(
+      (await db.query('SELECT status FROM appointments WHERE appointment_id=1')).rows[0].status,
+      'CHECKED_IN',
+    );
+    assert.equal(
+      (await db.query('SELECT status FROM queue_tickets WHERE ticket_id=$1', [ticket.ticket_id]))
+        .rows[0].status,
+      'CALLED',
+    );
+  } finally {
+    await db.exec('ALTER TABLE queue_tickets DROP CONSTRAINT fail_complete');
+  }
+});
+
+test('past-date and mismatched tickets cannot be called or completed', async () => {
+  const ticket = await checkInAppointment(1);
+  await db.query('UPDATE queue_tickets SET doctor_id=99 WHERE ticket_id=$1', [ticket.ticket_id]);
+  assert.equal(
+    (await authenticated('post', '/api/admin/queue/call-next').send({ serviceId: 1 })).status,
+    409,
+  );
+  await db.exec(`UPDATE queue_tickets SET doctor_id=7,status='CALLED',queue_date=${clinicToday}-1`);
+  assert.equal(
+    (await authenticated('post', `/api/admin/queue/${ticket.ticket_id}/complete`)).status,
+    409,
+  );
+  assert.equal(
+    (await db.query('SELECT status FROM appointments WHERE appointment_id=1')).rows[0].status,
+    'CHECKED_IN',
+  );
+});
+
+test('admin migration repeats safely and refuses automatic staff promotion', async () => {
+  const migration = fs.readFileSync(
+    path.join(__dirname, '../migrations/004-admin-operations.sql'),
+    'utf8',
+  );
+  await db.exec(migration);
+  await db.exec(migration);
+  await db.exec(
+    "ALTER TABLE users DROP CONSTRAINT users_role_check; UPDATE users SET role='STAFF' WHERE user_id=2",
+  );
+  await assert.rejects(db.exec(migration), /no automatic STAFF-to-ADMIN promotion/);
+  await db.exec('ROLLBACK');
+  assert.equal((await db.query('SELECT role FROM users WHERE user_id=2')).rows[0].role, 'STAFF');
+  await db.exec("UPDATE users SET role='ADMIN' WHERE user_id=2");
+  await db.exec(migration);
 });

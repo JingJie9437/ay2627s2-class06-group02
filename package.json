@@ -37,7 +37,9 @@
     "format:check": "prettier --check .",
     "report": "node scripts/qa-report.js",
     "test:check-in": "node --test tests/check-in.node.test.cjs",
-    "test:check-in-ui": "node tests/check-in-ui.cjs"
+    "test:check-in-ui": "node tests/check-in-ui.cjs",
+    "test:admin-ui": "node tests/admin-operations-ui.cjs",
+    "test:admin-postgres": "node tests/admin-operations-postgres.cjs"
   },
   "jest": {
     "testMatch": [

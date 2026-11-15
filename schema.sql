@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT users_role_check
-        CHECK (role IN ('PATIENT', 'DOCTOR', 'STAFF', 'ADMIN')),
+        CHECK (role IN ('PATIENT', 'ADMIN')),
     CONSTRAINT users_status_check
         CHECK (status IN ('PENDING', 'ACTIVE', 'SUSPENDED', 'INACTIVE')),
     CONSTRAINT users_phone_sg
@@ -105,4 +105,12 @@ CREATE TABLE IF NOT EXISTS queue_tickets (
     called_at TIMESTAMPTZ,
     completed_at TIMESTAMPTZ,
     CONSTRAINT queue_tickets_service_date_number_key UNIQUE (service_id, queue_date, queue_number)
+);
+
+-- Member 4's durable event handoff; Member 5 owns notification delivery/inbox.
+CREATE TABLE IF NOT EXISTS clinic_operation_events (
+    event_key TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL CHECK (event_type = 'queue.called'),
+    payload JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

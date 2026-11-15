@@ -13,7 +13,7 @@ function showMessage(text, error = false) {
 async function request(url, options = {}) {
   // Matches Ryan's auth-session.js at 3ea18e2; the server verifies identity and role.
   const token = localStorage.getItem('qnextToken');
-  if (!token) throw new Error('Please sign in with your staff account to check in patients.');
+  if (!token) throw new Error('Please sign in with your admin account to check in patients.');
   const response = await fetch(url, {
     ...options,
     headers: { Authorization: `Bearer ${token}` },

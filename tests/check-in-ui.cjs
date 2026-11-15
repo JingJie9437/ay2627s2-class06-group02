@@ -14,7 +14,7 @@ async function main() {
     await db.exec(fs.readFileSync(path.join(__dirname, '../schema.sql'), 'utf8'));
     await db.exec(`INSERT INTO users (full_name,email,password_hash,role) VALUES
       ('Alex Tan','alex@example.test','test-only','PATIENT'),
-      ('Reception staff','staff@example.test','test-only','STAFF'),
+      ('Reception staff','staff@example.test','test-only','ADMIN'),
       ('Sam Lee','sam@example.test','test-only','PATIENT');
       INSERT INTO appointments (user_id,service_id,doctor_id,appointment_date,appointment_time)
       VALUES (1,1,7,(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date,'09:00'),
@@ -44,7 +44,7 @@ async function main() {
     page.on('pageerror', (error) => errors.push(error.message));
 
     await page.goto(url);
-    await expect(page.getByRole('status')).toContainText('Please sign in with your staff account');
+    await expect(page.getByRole('status')).toContainText('Please sign in with your admin account');
     assert.equal(await page.locator('#appointments tr').count(), 0);
     // Use Ryan's actual login page and JWT instead of injecting a fabricated session.
     await page.goto(new URL('/login.html', url).href);
@@ -52,7 +52,7 @@ async function main() {
     await page.getByLabel('Password', { exact: true }).fill('FixturePass123');
     await page.getByRole('button', { name: 'Login', exact: true }).click();
     await expect(page.locator('#welcome')).toContainText('Reception staff');
-    await page.getByRole('link', { name: 'Open patient check-in', exact: true }).click();
+    await page.goto(url);
     await expect(page.locator('#appointments tr')).toHaveCount(3);
     const token = await page.evaluate(() => localStorage.getItem('qnextToken'));
     assert.ok(token);
@@ -150,7 +150,7 @@ async function main() {
     await expect(page.getByRole('alert')).toContainText('logged out');
     assert.equal(await page.evaluate(() => localStorage.getItem('qnextToken')), null);
     await page.goto(url);
-    await expect(page.getByRole('status')).toContainText('Please sign in with your staff account');
+    await expect(page.getByRole('status')).toContainText('Please sign in with your admin account');
     assert.deepEqual(errors, []);
     console.log(
       'UI checks passed: real staff and patient login, shared ticket tracking, status display, patient session expiry, search, check-in, persistence, stale conflict, mobile layouts, text safety and logout.',
