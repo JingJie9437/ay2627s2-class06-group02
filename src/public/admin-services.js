@@ -10,9 +10,20 @@ async function loadServices() {
     }
 
     const services = await response.json();
+    const searchText = document
+    .getElementById('serviceSearch')
+    .value.trim()
+    .toLowerCase();
+
+    const filteredServices = services.filter((service) => {
+      return (
+        service.name.toLowerCase().includes(searchText) ||
+        (service.description || '').toLowerCase().includes(searchText)
+      );
+    });
     table.innerHTML = '';
 
-    if (services.length === 0) {
+    if (filteredServices.length === 0) {
       const row = table.insertRow();
       const cell = row.insertCell();
       cell.colSpan = 5;
@@ -20,7 +31,7 @@ async function loadServices() {
       return;
     }
 
-    services.forEach((service) => {
+    filteredServices.forEach((service) => {
       const row = table.insertRow();
 
       const values = [
@@ -77,3 +88,6 @@ serviceForm.addEventListener('submit', async (event) => {
 
 
 document.addEventListener('DOMContentLoaded', loadServices);
+document
+  .getElementById('serviceSearch')
+  .addEventListener('input', loadServices);
