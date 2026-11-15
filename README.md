@@ -175,6 +175,17 @@ The app runs at `http://localhost:3000` by default.
 
 ## API Endpoints
 
+### Patient queue
+
+| Method | Endpoint        | Description                                         | Status Codes  |
+| ------ | --------------- | --------------------------------------------------- | ------------- |
+| `GET`  | `/api/queue/me` | Get the signed-in patient's queue ticket and status | 200, 401, 403 |
+
+The route expects authentication middleware to populate `req.user` with `user_id` and `role`.
+Queue tickets are created by the Admin check-in transaction through the internal allocation
+helper; patients cannot create tickets directly. Estimated wait time uses the service duration
+multiplied by the number of tickets ahead.
+
 ### Somethings (CRUD)
 
 | Method   | Endpoint          | Description        | Status Codes |
@@ -326,3 +337,55 @@ After running `npm run report`, the following reports are generated:
 | `playwright-report/index.html` | Playwright E2E test report |
 
 On push to `main`, these reports are automatically published to GitHub Pages.
+
+## Authentication (F12)
+
+### Environment variables
+Add to both `.env.dev` and `.env.test` (use a different secret in each):
+```
+JWT_SECRET=<long random string>
+JWT_EXPIRES_IN=1h
+```
+Generate a secret: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`
+
+### Endpoints
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/auth/signup` | – | Create a patient account. 201 created, 400 validation errors, 409 email/phone taken |
+| POST | `/auth/login` | – | Body: `{ identifier, password }` (email or SG phone). Returns `{ token, user }` |
+| GET | `/auth/me` | Bearer | Returns the logged-in user |
+
+### Protecting a backend route
+```js
+const { requireAuth } = require('../middlewares/auth.middleware');
+
+router.get('/my-appointments', requireAuth, async (req, res) => {
+  // req.user = { id, role }
+});
+```
+Missing, invalid or expired token → `401`. Do not build separate logins.
+
+### Calling a protected route from a page
+Load the helper before your page script:
+```html
+<script src="./js/auth-session.js"></script>
+<script src="./js/your-page.js"></script>
+```
+In your script:
+```js
+/* global QNextAuth */
+const response = await QNextAuth.authFetch('/appointments');
+```
+`authFetch` adds the token and redirects to login if the session has expired.
+
+| Helper | Use |
+|---|---|
+| `QNextAuth.authFetch(url, options)` | `fetch` with the token attached |
+| `QNextAuth.getStoredUser()` | `{ id, fullName, email, phone, role }` of the logged-in user |
+| `QNextAuth.logout()` | Clears the session and returns to login |
+
+### Roles
+`PATIENT` (public sign-up), `DOCTOR`, `STAFF`, `ADMIN`. After login, users go to the page set in `ROLE_HOME` in `src/public/js/auth-session.js`. Update it when your dashboard is ready.
+
+### Pages
+`/signup.html`, `/login.html`, `/dashboard.html` (temporary landing page after login)

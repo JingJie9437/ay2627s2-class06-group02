@@ -1,0 +1,143 @@
+@import url('./check-in.css');
+nav a {
+  background: transparent;
+  margin-bottom: 8px;
+}
+nav a[aria-current='page'] {
+  background: #0d9488;
+}
+aside > button {
+  margin-top: 32px;
+  width: 100%;
+  background: #294667;
+}
+header p {
+  margin-bottom: 0;
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.kpis section {
+  padding: 20px;
+  margin-top: 12px;
+}
+.kpis p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+}
+.kpis strong {
+  font-size: 32px;
+  color: #142b49;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+select {
+  font: inherit;
+  padding: 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background: white;
+  max-width: 100%;
+}
+.filters input {
+  max-width: 240px;
+}
+th {
+  white-space: nowrap;
+}
+.actions button {
+  padding: 7px 10px;
+  margin: 3px;
+}
+a,
+button,
+input,
+select {
+  touch-action: manipulation;
+}
+.now-calling {
+  border-left: 4px solid #0d9488;
+  padding: 8px 20px;
+  margin-top: 24px;
+}
+.now-calling h2 {
+  font-size: 40px;
+  margin: 0;
+}
+.muted {
+  color: #64748b;
+}
+dialog {
+  max-width: min(540px, 90vw);
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 28px;
+}
+dialog::backdrop {
+  background: #142b4966;
+}
+dt {
+  font-weight: bold;
+}
+dd {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+[hidden] {
+  display: none !important;
+}
+select:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+@media (max-width: 800px) {
+  nav {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  nav a {
+    padding: 8px;
+    font-size: 14px;
+    margin: 0;
+  }
+  aside > button {
+    margin-top: 8px;
+    width: auto;
+    padding: 6px 12px;
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters {
+    align-items: stretch;
+  }
+  .filters label {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .filters input {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .filters button {
+    width: 100%;
+  }
+  header {
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 26px;
+  }
+  .section-heading {
+    gap: 12px;
+  }
+}

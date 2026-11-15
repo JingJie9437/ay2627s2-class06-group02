@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Admin dashboard | QNext</title>
+    <link rel="stylesheet" href="admin.css" />
+    <script src="js/auth-session.js" defer></script>
+    <script src="admin-common.js" defer></script>
+    <script src="admin-dashboard.js" defer></script>
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="admin-dashboard.html">QNext</a>
+      <p>Clinic administration</p>
+      <nav aria-label="Admin">
+        <a href="admin-dashboard.html" aria-current="page">Dashboard &amp; search</a
+        ><a href="admin-queue.html">Queue console</a>
+      </nav>
+      <button id="logout" type="button">Log out</button>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">CLINIC OPERATIONS</p>
+          <h1>Admin dashboard</h1>
+          <p id="welcome">Verifying your account…</p>
+        </div>
+        <button id="refresh" type="button">Refresh</button>
+      </header>
+      <p id="message" role="status" aria-live="polite"></p>
+      <div id="protectedContent" hidden>
+        <div class="kpis" aria-label="Appointment summary">
+          <section>
+            <p>Appointments</p>
+            <strong id="totalCount">—</strong>
+          </section>
+          <section>
+            <p>Checked in</p>
+            <strong id="checkedInCount">—</strong>
+          </section>
+          <section>
+            <p>Waiting</p>
+            <strong id="waitingCount">—</strong>
+          </section>
+          <section>
+            <p>Completed</p>
+            <strong id="completedCount">—</strong>
+          </section>
+        </div>
+        <section>
+          <h2>Appointments</h2>
+          <form id="filters" class="filters">
+            <label>Date<input id="date" type="date" required /></label
+            ><label
+              >Find a patient<input
+                id="search"
+                type="search"
+                maxlength="100"
+                placeholder="Name, reference or appointment ID" /></label
+            ><label
+              >Doctor<select id="doctor" aria-label="Doctor">
+                <option value="">All doctors</option>
+              </select></label
+            ><label
+              >Service<select id="service" aria-label="Service">
+                <option value="">All services</option>
+              </select></label
+            ><label
+              >Status<select id="status" aria-label="Status">
+                <option value="">All statuses</option>
+                <option>BOOKED</option>
+                <option>CHECKED_IN</option>
+                <option>COMPLETED</option>
+                <option>CANCELLED</option>
+              </select></label
+            ><button type="submit">Apply filters</button>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Patient</th>
+                  <th>Doctor</th>
+                  <th>Service</th>
+                  <th>Time</th>
+                  <th>Status</th>
+                  <th>Ticket</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="appointments"></tbody>
+            </table>
+          </div>
+          <p id="empty" hidden>No appointments match these filters.</p>
+          <p id="resultCount"></p>
+        </section>
+      </div>
+      <dialog id="details">
+        <h2>Appointment details</h2>
+        <dl id="detailFields"></dl>
+        <button id="closeDetails" type="button">Close</button>
+      </dialog>
+    </main>
+  </body>
+</html>
