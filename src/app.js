@@ -9,6 +9,8 @@ const profileRouter = require('./routers/profileRouter');
 const appointmentRouter = require('./routers/appointmentRouter');
 const checkInRouter = require('./routers/checkInRouter');
 const authRouter = require('./routers/Auth.router');
+const queueRouter = require('./routers/Queue.router');
+const { requireAuth } = require('./middlewares/auth.middleware');
 
 const app = express();
 
@@ -28,6 +30,7 @@ app.use('/auth', authRouter);
 app.use('/api/users', profileRouter);
 app.use('/api/appointments', appointmentRouter);
 app.use('/api', checkInRouter);
+app.use('/api/queue', requireAuth, queueRouter);
 
 // 404 handler — if no route above matched the request,
 // create a 404 error and pass it to the error handler below.

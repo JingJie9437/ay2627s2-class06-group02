@@ -36,9 +36,12 @@ function renderAppointments() {
       `#${appointment.appointment_id}`,
       appointment.full_name,
       `#${appointment.doctor_id}`,
+      appointment.service_name,
       appointment.appointment_time.slice(0, 5),
       appointment.status.replaceAll('_', ' '),
-      appointment.queue_number ? `#${appointment.queue_number}` : 'Not issued',
+      appointment.queue_number
+        ? `Q-${String(appointment.queue_number).padStart(3, '0')}`
+        : 'Not issued',
     ];
     for (const value of values) {
       const cell = document.createElement('td');
@@ -102,7 +105,9 @@ async function checkIn(id) {
         ? { ...appointment, status: 'CHECKED_IN', queue_number: ticket.queue_number }
         : appointment,
     );
-    showMessage(`Patient checked in. Doctor #${ticket.doctor_id}, queue #${ticket.queue_number}.`);
+    showMessage(
+      `Patient checked in. Service #${ticket.service_id}, doctor #${ticket.doctor_id}, queue Q-${String(ticket.queue_number).padStart(3, '0')}.`,
+    );
   } catch (error) {
     showMessage(error.message, true);
     // A second receptionist may already have checked in the same patient.

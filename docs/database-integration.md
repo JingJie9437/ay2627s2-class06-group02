@@ -1,33 +1,37 @@
-# Database integration for the check-in and login draft
+# Shared login, booking and queue integration
 
-## Integration resolution on 15 November 2026
+## Current draft contract — 15 November 2026
 
-This branch incorporates Ryan's login at `3ea18e2` into Member 4's check-in draft. The four Git conflicts are resolved while retaining Saf's booking foundation. The shared account store on this branch is `users`, with the original `users.user_id` values. This is a draft integration choice for team review, not a claim that the group has approved a database deployment.
+This branch combines Saf's booking foundation (`9103ba5`), Ryan's login (`3ea18e2`) and LH's queue-tracking branch (`4766bf9`). Teammate authorship is retained. No shared database has been contacted, configured or migrated.
 
-Ryan's login model now reads/writes `users` and returns its existing camelCase public response (`id`, `fullName`, `createdAt`). Its API paths and browser session contract remain `/auth/*` and `localStorage.qnextToken`. Login account status, password hashing and role restrictions are preserved. Check-in requires a current ACTIVE STAFF account. No second `User` account store or guessed ID mapping is used.
+Login and booking share `users.user_id`. Ryan's API still returns its public camelCase fields and uses `/auth/*`, JWT `sub`/`role`, and `localStorage.qnextToken`. Staff check-in and patient tracking check the current database role and ACTIVE account status. Tracking reads the verified JWT ID, not a patient ID supplied in a URL.
 
-`migrations/002-unified-login.sql` adds account metadata and uniqueness rules to the booking account store without renumbering users or changing appointment references. Run it after `001-check-in.sql` on a reviewed development database. Duplicate case-insensitive emails, duplicate non-null phones or invalid non-null phone formats abort the transaction. A populated legacy `User` table also aborts: its accounts need an explicitly reviewed identity migration. Never combine stores solely because their numeric IDs match. When changing from a legacy account store, invalidate old login sessions by rotating the development JWT secret before enabling the combined app; legacy JWT IDs must not be reused against the new store.
+Check-in now uses the queue branch's **service/day** allocator and the same `queue_tickets` store as `GET /api/queue/me`. Ticket numbers start at 1 per service per Singapore day. Different doctors in a service share the sequence; every ticket retains its booked doctor and appointment. Both screens display the same number. This supersedes the earlier doctor/day prototype on this branch and is a concrete integration choice for team review, not a claim of an explicit WhatsApp vote.
 
-No shared database has been contacted or migrated. The owner must still supply the development connection details privately and agree migration order. Keep `.env.dev` untracked and never run `migration:reset` against shared data.
+The `services` catalog holds name and duration metadata for the patient view. Missing metadata is displayed as `Service #id` with no fabricated wait estimate. Clinic-service CRUD remains its owner's separate workstream. Displayed waiting-time estimates are approximate.
 
-## Original evidence checked on 14 November 2026
+## Sources checked
 
-- `src/models/db.js` creates a PostgreSQL pool from `process.env.DATABASE_URL`. GitHub shares the schema and migrations, not a running database or its connection details.
-- This working copy has no `.env*` configuration files. The inspected team plan's **Database tables** and **What to build first** tabs describe structure and build order, but do not identify a shared database host. This does not establish whether a teammate has already provisioned one elsewhere.
-- Team plan: https://docs.google.com/document/d/1cI9aijqLD42VUk3PLaBLV77Dx62mJzWBxaaA-9zEQiA/edit
-- Saf's booking foundation `9103ba5` uses `users.user_id`, `users.full_name`, `users.password_hash` and `appointments.user_id`. This check-in draft follows that implemented schema. The plan also names `users`, but its appointment-slot design is more extensive than the current booking implementation.
-- Ryan's login branch `3ea18e2` uses quoted `User.id`, `User.fullName`, `User.passwordHash` and account status. Its JWT contains `sub` and `role`, and its browser helper stores the token as `localStorage.qnextToken`. Check-in now reads that same key, but cannot safely treat an ID from a different user store as the same person.
+- CICD WhatsApp on 15 November: JJ said only his and Saf's features changed in the updated guides, and that he was creating the database/services frontend; Ryan's latest visible reply was at 11:23. No newer queue-numbering agreement was visible. The Word attachment download did not complete, so its contents are not claimed as read.
+- Pinned team plan: https://docs.google.com/document/d/1cI9aijqLD42VUk3PLaBLV77Dx62mJzWBxaaA-9zEQiA/edit . The allocation assigns check-in, queue generation/tracking/calling to Member 4. Its queue/API tabs specify separate appointments/tickets, `/api/queue/me`, and WAITING -> CALLED -> IN_CONSULTATION -> COMPLETED. The other feature allocation differs between versions; do not reassign teammates based solely on a branch name.
+- Jira KAN board had KAN-4, two placeholders and KAN-5; KAN-5 is the active Member 4 story. No separate agreed database host or queue migration decision was recorded there.
+- The queue branch's executable implementation provides service/day numbering. Its original patient ID, session and booking-column assumptions are adapted to the existing login/booking contract here.
 
-## Remaining team integration
+## Safe development migration
 
-1. Review this branch's `users` account contract and migrations with the owners of booking and login before team deployment. For any already populated legacy account store, plan and test the data migration separately.
-2. Decide whether development uses separate local databases or one shared development database. For a shared database, its owner supplies the connection details privately and coordinates migrations. Each developer keeps their own untracked `.env.dev`; `.gitignore` already excludes `.env*`.
-3. Agree the doctor/service identifiers and queue numbering scope. This slice provisionally numbers per doctor per Singapore day, without service prefixes.
-4. Review both `001-check-in.sql` and `002-unified-login.sql`. Neither implements the full slot-based team plan or automatically imports legacy `User` accounts.
-5. A newly fetched Member 3 queue-tracking branch (`4766bf9`) numbers by service/day and uses a different counter structure. This branch still proposes doctor/day numbering. That workstream is not merged here; agree its contract before combining it.
+For a new disposable database, `schema.sql` defines the combined schema. For an existing booking database, review and apply these additive migrations in order:
 
-## Verified integration
+1. `001-check-in.sql`: CHECKED_IN, queue tickets/counters and booked-slot protection.
+2. `002-unified-login.sql`: login metadata and uniqueness on the existing users, preserving IDs. Populated legacy `User` accounts require an explicit identity migration; the script refuses them. Invalidate legacy JWT sessions when changing account stores rather than reusing old IDs.
+3. `003-shared-queue.sql`: shared service/day queue structure and doctor linkage. Existing ticket IDs/numbers are preserved. Old doctor counters are archived, service counters never rewind, and existing service counters are retained. Colliding legacy doctor-scoped ticket numbers within the same service/day abort the whole migration for explicit review; there is no silent renumbering. Orphaned or mismatched appointments also abort.
 
-On 15 November, a disposable real PostgreSQL 17 cluster passed staff login -> dashboard -> check-in -> one ticket, API role/status enforcement, repeat-safe migration of Saf's original schema, refusal of populated legacy accounts and rollback on duplicate legacy emails. Six real PostgreSQL concurrency/rollback scenarios passed as well. `npm test` passed 71 tests (22 check-in/login, 21 unit, 15 integration, 13 starter E2E); the explicit UI checks now use the real login page and test logout. These are local test results, not a GitHub CI result.
+The database owner still needs to supply development connection details privately and review the contract/migrations with the team. Keep `.env.dev` untracked. Never run `migration:reset` or reset-based tests on a shared database. No live migration or credential change was performed here.
 
-No database connection has been created, shared, or migrated by this draft. Do not run `migration:reset` or the starter reset-based integration/E2E suites against a shared database. Use a disposable database for those commands. Local isolated checks are `npm run test:check-in`, `npm run test:unit` and `npm run test:check-in-ui`.
+## Verification
+
+- `npm test`: **87 passed** — 29 check-in/login/queue API+SQL tests, 30 unit tests, 15 PostgreSQL integration tests and 13 starter Chromium E2E tests.
+- Reception/patient UI checks use separate real login sessions, follow dashboard links, verify the identical ticket, render all four statuses, test expiry/logout and mobile layouts.
+- Ten additional disposable PostgreSQL 17 scenarios passed: concurrency/rollback and role checks; repeat-safe migration from the doctor prototype; refusal of colliding legacy numbers without partial writes; migration of the service-based queue foundation; actual staff login -> check-in -> patient queue browser flow. These exercised multiple real PostgreSQL connections.
+- Scoped ESLint, Prettier and Git whitespace checks pass. These are local results, not an automated GitHub CI result.
+
+Calling/completion write endpoints, notifications, a shared host, the complete booking-slot plan and unimplemented teammate pages are outside this integration. Status-rendering tests use explicit fixture updates; they do not imply a call-next feature is finished.

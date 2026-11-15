@@ -20,9 +20,10 @@ async function main() {
       VALUES (1,1,7,(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date,'09:00'),
              (3,1,7,(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date,'09:30'),
              (1,2,8,(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date,'10:00');`);
-    await db.query('UPDATE users SET password_hash=$1 WHERE user_id=2', [
-      await bcrypt.hash('FixturePass123', 4),
-    ]);
+    await db.exec(
+      "INSERT INTO services(service_id,name,duration_minutes) VALUES(1,'General Consultation',15),(2,'Screening',20)",
+    );
+    await db.query('UPDATE users SET password_hash=$1', [await bcrypt.hash('FixturePass123', 4)]);
     const dbPath = require.resolve('../src/models/db');
     require.cache[dbPath] = {
       id: dbPath,
@@ -58,7 +59,7 @@ async function main() {
     await page.getByRole('searchbox', { name: 'Find a patient' }).fill('sam');
     await expect(page.locator('#appointments tr')).toHaveCount(1);
     await page.getByRole('button', { name: 'Check in Sam Lee', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Doctor #7, queue #1');
+    await expect(page.getByRole('status')).toContainText('Service #1, doctor #7, queue Q-001');
     await expect(page.locator('#appointments')).toContainText('CHECKED IN');
     await expect(page.locator('#appointments')).toContainText('Ticket issued');
     await page.getByRole('searchbox').fill('nobody');
@@ -80,6 +81,50 @@ async function main() {
     await expect(page.getByRole('status')).toContainText('Only booked appointments');
     await expect(page.locator('#appointments tr').first()).toContainText('Ticket issued');
     assert.equal((await db.query('SELECT count(*)::int AS n FROM queue_tickets')).rows[0].n, 2);
+
+    // A separate real patient session must see the very ticket reception issued.
+    const patientContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const patientPage = await patientContext.newPage();
+    patientPage.on('pageerror', (error) => errors.push(error.message));
+    await patientPage.goto(new URL('/login.html', url).href);
+    await patientPage.getByLabel('Email or Phone Number', { exact: true }).fill('sam@example.test');
+    await patientPage.getByLabel('Password', { exact: true }).fill('FixturePass123');
+    await patientPage.getByRole('button', { name: 'Login', exact: true }).click();
+    await expect(patientPage.locator('#welcome')).toContainText('Sam Lee');
+    await patientPage.getByRole('link', { name: 'View my queue', exact: true }).click();
+    await expect(patientPage.locator('#ticketNumber')).toHaveText('Q-001');
+    await expect(patientPage.locator('#serviceName')).toHaveText('General Consultation');
+    await expect(patientPage.locator('#bookedDoctor')).toContainText('doctor #7');
+    await expect(patientPage.locator('#ticketStatus')).toHaveText('Waiting');
+    await patientPage.screenshot({
+      path: path.join(__dirname, '../test-results/my-queue-desktop.png'),
+      fullPage: true,
+    });
+    await patientPage.setViewportSize({ width: 390, height: 844 });
+    assert.equal(
+      await patientPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await patientPage.screenshot({
+      path: path.join(__dirname, '../test-results/my-queue-mobile.png'),
+      fullPage: true,
+    });
+    // These status changes are fixtures, not a claim that calling/completion APIs exist.
+    for (const [status, label] of [
+      ['CALLED', 'Called'],
+      ['IN_CONSULTATION', 'In consultation'],
+      ['COMPLETED', 'Completed'],
+    ]) {
+      await db.query('UPDATE queue_tickets SET status=$1 WHERE appointment_id=2', [status]);
+      await patientPage.getByRole('button', { name: 'Refresh', exact: true }).click();
+      await expect(patientPage.locator('#ticketStatus')).toHaveText(label);
+    }
+    await patientPage.evaluate(() => localStorage.removeItem('qnextToken'));
+    await patientPage.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(
+      patientPage.getByRole('heading', { name: 'Login to Your Account', exact: true }),
+    ).toBeVisible();
+    await patientContext.close();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Refresh', exact: true }).click();
@@ -108,7 +153,7 @@ async function main() {
     await expect(page.getByRole('status')).toContainText('Please sign in with your staff account');
     assert.deepEqual(errors, []);
     console.log(
-      'UI checks passed: real staff login, dashboard link, search, check-in, persisted ticket, stale conflict, mobile layout, safe text rendering and logout.',
+      'UI checks passed: real staff and patient login, shared ticket tracking, status display, patient session expiry, search, check-in, persistence, stale conflict, mobile layouts, text safety and logout.',
     );
   } finally {
     if (browser) await browser.close();

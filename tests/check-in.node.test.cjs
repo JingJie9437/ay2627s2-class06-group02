@@ -48,7 +48,7 @@ after(async () => {
   await db.close();
 });
 beforeEach(async () => {
-  await db.exec(`TRUNCATE queue_tickets, queue_counters, appointments, users RESTART IDENTITY CASCADE;
+  await db.exec(`TRUNCATE queue_tickets, queue_counters, appointments, users, services RESTART IDENTITY CASCADE;
     INSERT INTO users (full_name, email, password_hash, role) VALUES
     ('Test patient', 'patient@example.test', 'unused-test-hash', 'PATIENT'),
     ('Test receptionist', 'staff@example.test', 'unused-test-hash', 'STAFF');
@@ -79,7 +79,7 @@ test('simultaneous requests for one appointment issue only one ticket', async ()
   assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
   assert.equal(results.find((result) => result.status === 'rejected').reason.status, 409);
 });
-test('different appointments receive consecutive doctor-specific numbers', async () => {
+test('different doctors in one service receive consecutive service-specific numbers', async () => {
   const tickets = await Promise.all([
     checkInAppointment(1),
     checkInAppointment(2),
@@ -87,7 +87,7 @@ test('different appointments receive consecutive doctor-specific numbers', async
   ]);
   assert.deepEqual(
     tickets.map((ticket) => ticket.queue_number),
-    [1, 2, 1],
+    [1, 2, 3],
   );
 });
 test('past and future appointments cannot be checked in', async () => {
@@ -340,4 +340,100 @@ test('login migration refuses populated legacy User accounts without changing ei
   } finally {
     await db.exec('DROP TABLE "User"');
   }
+});
+
+test('patient tracking reads the exact ticket created by receptionist check-in', async () => {
+  await db.exec(
+    "INSERT INTO services(service_id,name,duration_minutes) VALUES(1,'Consultation',15)",
+  );
+  const first = await checkInAppointment(1);
+  await db.exec(
+    "INSERT INTO users(full_name,email,password_hash) VALUES('Other patient','other@example.test','unused')",
+  );
+  await db.query('UPDATE appointments SET user_id=3 WHERE appointment_id=2');
+  const second = await checkInAppointment(2);
+  const response = await authenticated('get', '/api/queue/me?user_id=1', 'PATIENT', 3);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.ticket.ticketId, second.ticket_id);
+  assert.equal(response.body.ticket.appointmentId, 2);
+  assert.equal(response.body.ticket.doctorId, 7);
+  assert.equal(response.body.ticket.serviceName, 'Consultation');
+  assert.equal(response.body.ticket.ticketsAhead, 1);
+  assert.equal(response.body.ticket.estimatedWaitMinutes, 15);
+  assert.notEqual(response.body.ticket.ticketId, first.ticket_id);
+});
+
+test('queue tracking rejects unsigned, staff, forged patient IDs and inactive accounts', async () => {
+  const url = '/api/queue/me';
+  assert.equal((await request(app).get(url)).status, 401);
+  assert.equal((await authenticated('get', url)).status, 403);
+  assert.equal((await authenticated('get', url, 'PATIENT', 999)).status, 403);
+  assert.equal((await authenticated('get', url, 'PATIENT', 2)).status, 403);
+  await db.query("UPDATE users SET status='SUSPENDED' WHERE user_id=1");
+  assert.equal((await authenticated('get', url, 'PATIENT', 1)).status, 403);
+});
+
+test("a patient without a ticket gets null and cannot request somebody else's ticket", async () => {
+  await checkInAppointment(1);
+  await db.exec(
+    "INSERT INTO users(full_name,email,password_hash) VALUES('Other patient','other@example.test','unused')",
+  );
+  const response = await authenticated('get', '/api/queue/me?patient_id=1', 'PATIENT', 3);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.ticket, null);
+});
+
+test('one service shares numbers across doctors and different services start independently', async () => {
+  await db.query('UPDATE appointments SET service_id=2 WHERE appointment_id=2');
+  const tickets = await Promise.all([
+    checkInAppointment(1),
+    checkInAppointment(2),
+    checkInAppointment(3),
+  ]);
+  assert.deepEqual(
+    tickets.map((ticket) => ticket.queue_number),
+    [1, 1, 2],
+  );
+  assert.deepEqual(
+    tickets.map((ticket) => ticket.doctor_id),
+    [7, 7, 8],
+  );
+});
+
+test('patient view supports consultation status and unavailable service duration', async () => {
+  const ticket = await checkInAppointment(1);
+  await db.query("UPDATE queue_tickets SET status='IN_CONSULTATION' WHERE ticket_id=$1", [
+    ticket.ticket_id,
+  ]);
+  const response = await authenticated('get', '/api/queue/me', 'PATIENT', 1);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.ticket.status, 'IN_CONSULTATION');
+  assert.equal(response.body.ticket.serviceName, 'Service #1');
+  assert.equal(response.body.ticket.estimatedWaitMinutes, null);
+});
+
+test('patient view prefers an active visit over an already completed ticket', async () => {
+  const waiting = await checkInAppointment(1);
+  const completed = await checkInAppointment(2);
+  await db.query("UPDATE queue_tickets SET status='COMPLETED' WHERE ticket_id=$1", [
+    completed.ticket_id,
+  ]);
+  const response = await authenticated('get', '/api/queue/me', 'PATIENT', 1);
+  assert.equal(response.body.ticket.ticketId, waiting.ticket_id);
+});
+
+test('shared queue migration can repeat without renumbering or rewinding service counters', async () => {
+  const ticket = await checkInAppointment(1);
+  await db.exec('UPDATE queue_counters SET next_number=10');
+  const migration = fs.readFileSync(
+    path.join(__dirname, '../migrations/003-shared-queue.sql'),
+    'utf8',
+  );
+  await db.exec(migration);
+  await db.exec(migration);
+  assert.equal(
+    (await db.query('SELECT ticket_id,queue_number FROM queue_tickets')).rows[0].ticket_id,
+    ticket.ticket_id,
+  );
+  assert.equal((await checkInAppointment(2)).queue_number, 10);
 });

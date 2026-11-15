@@ -75,22 +75,34 @@ CREATE UNIQUE INDEX IF NOT EXISTS
 ON appointments (doctor_id, appointment_date, appointment_time)
 WHERE status IN ('BOOKED', 'CHECKED_IN');
 
--- Member 4: queue numbering is scoped to a doctor and Singapore calendar day.
+-- Shared catalog metadata for queue display; clinic-service CRUD remains its owner's work.
+CREATE TABLE IF NOT EXISTS services (
+    service_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    description TEXT,
+    duration_minutes INTEGER NOT NULL CHECK (duration_minutes > 0),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- Share Member 3's service/day ticket allocator; retain each booked doctor on the ticket.
 CREATE TABLE IF NOT EXISTS queue_counters (
-    doctor_id INTEGER NOT NULL,
+    service_id INTEGER NOT NULL,
     queue_date DATE NOT NULL,
-    last_number INTEGER NOT NULL CHECK (last_number > 0),
-    PRIMARY KEY (doctor_id, queue_date)
+    next_number INTEGER NOT NULL CHECK (next_number > 0),
+    PRIMARY KEY (service_id, queue_date)
 );
 
 CREATE TABLE IF NOT EXISTS queue_tickets (
     ticket_id SERIAL PRIMARY KEY,
     appointment_id INTEGER NOT NULL UNIQUE REFERENCES appointments(appointment_id),
     doctor_id INTEGER NOT NULL,
+    service_id INTEGER NOT NULL,
     queue_date DATE NOT NULL,
     queue_number INTEGER NOT NULL CHECK (queue_number > 0),
     status VARCHAR(20) NOT NULL DEFAULT 'WAITING'
         CHECK (status IN ('WAITING', 'CALLED', 'IN_CONSULTATION', 'COMPLETED')),
     checked_in_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (doctor_id, queue_date, queue_number)
+    called_at TIMESTAMPTZ,
+    completed_at TIMESTAMPTZ,
+    CONSTRAINT queue_tickets_service_date_number_key UNIQUE (service_id, queue_date, queue_number)
 );
