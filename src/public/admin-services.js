@@ -1,6 +1,7 @@
 
 async function loadServices() {
   const table = document.getElementById('servicesTable');
+  const searchInput = document.getElementById('serviceSearch');
 
   try {
     const response = await fetch('/api/services');
@@ -10,10 +11,8 @@ async function loadServices() {
     }
 
     const services = await response.json();
-    const searchText = document
-    .getElementById('serviceSearch')
-    .value.trim()
-    .toLowerCase();
+
+    const searchText = searchInput.value.trim().toLowerCase();
 
     const filteredServices = services.filter((service) => {
       return (
@@ -21,16 +20,24 @@ async function loadServices() {
         (service.description || '').toLowerCase().includes(searchText)
       );
     });
+
+    // Clear previous table rows.
     table.innerHTML = '';
 
+    // Display a message when no services match.
     if (filteredServices.length === 0) {
       const row = table.insertRow();
       const cell = row.insertCell();
+
       cell.colSpan = 5;
-      cell.textContent = 'No active services found.';
+      cell.textContent = searchText
+        ? 'No matching services found.'
+        : 'No active services found.';
+
       return;
     }
 
+    // Display the matching services.
     filteredServices.forEach((service) => {
       const row = table.insertRow();
 
@@ -47,16 +54,20 @@ async function loadServices() {
         cell.textContent = value;
       });
     });
+
   } catch (error) {
-    console.error(error);
+    console.error('Error loading services:', error);
+
     table.innerHTML = '';
 
     const row = table.insertRow();
     const cell = row.insertCell();
+
     cell.colSpan = 5;
     cell.textContent = 'Unable to load services.';
   }
 }
+
 
 const serviceForm = document.getElementById('serviceForm');
 
