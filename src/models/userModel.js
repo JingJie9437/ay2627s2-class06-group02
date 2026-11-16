@@ -3,9 +3,9 @@ const pool = require('./db');
 // Retrieve a patient's profile by user ID
 async function getUserById(userId) {
   const { rows } = await pool.query(
-    `SELECT user_id, full_name, email, phone, role
-     FROM users
-     WHERE user_id = $1`,
+    `SELECT "id", "fullName", "email", "phone", "role"
+     FROM "User"
+     WHERE "id" = $1 AND "role" = 'PATIENT'`,
     [userId],
   );
 
@@ -23,11 +23,11 @@ async function updateUserProfile(userId, fullName, phone) {
   }
 
   const { rows } = await pool.query(
-    `UPDATE users
-     SET full_name = $1, phone = $2
-     WHERE user_id = $3 AND role = 'PATIENT'
-     RETURNING user_id, full_name, email, phone, role`,
-    [fullName, phone, userId],
+    `UPDATE "User"
+     SET "fullName" = $1, "phone" = $2
+     WHERE "id" = $3 AND "role" = 'PATIENT'
+     RETURNING "id", "fullName", "email", "phone", "role"`,
+    [fullName.trim(), phone.trim(), userId],
   );
 
   return rows[0] || null;

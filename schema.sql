@@ -1,52 +1,69 @@
--- ─────────────────────────────────────────────────────────
---  Database Schema
--- ─────────────────────────────────────────────────────────
---  Single source of truth for the database structure.
---  Update this file whenever you add, remove, or change
---  tables, columns, or indexes.
---
---  Used by: scripts/reset.js
--- ─────────────────────────────────────────────────────────
 
--- Drop existing tables
+-- Database Schema
+-- Shared authentication schema and Member 2 appointment booking
+
+-- Drop tables in dependency order
+DROP TABLE IF EXISTS appointments CASCADE;
+DROP TABLE IF EXISTS "User" CASCADE;
+DROP TABLE IF EXISTS users CASCADE;
 DROP TABLE IF EXISTS "Something" CASCADE;
 DROP TABLE IF EXISTS "Person" CASCADE;
 
--- Create tables
-CREATE TABLE IF NOT EXISTS users (
-    user_id SERIAL PRIMARY KEY,
-    full_name VARCHAR(100) NOT NULL,
-    email VARCHAR(255) UNIQUE NOT NULL,
-    phone VARCHAR(20),
-    password_hash TEXT NOT NULL,
-    role VARCHAR(20) NOT NULL DEFAULT 'PATIENT',
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+-- Authentication (Member 5)
+-- Shared roles: PATIENT and ADMIN
+CREATE TABLE "User" (
+    "id" SERIAL NOT NULL,
+    "fullName" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "phone" CHAR(8) NOT NULL,
+    "dateOfBirth" DATE,
+    "preferredLanguage" TEXT NOT NULL DEFAULT 'en',
+    "passwordHash" TEXT NOT NULL,
+    "role" TEXT NOT NULL DEFAULT 'PATIENT',
+    "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+    "failedLoginCount" INTEGER NOT NULL DEFAULT 0,
+    "lockedUntil" TIMESTAMPTZ,
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
-    CONSTRAINT users_role_check
-        CHECK (role IN ('PATIENT', 'STAFF'))
+    CONSTRAINT "User_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "User_email_lowercase"
+        CHECK ("email" = LOWER("email")),
+    CONSTRAINT "User_phone_sg"
+        CHECK ("phone" ~ '^[89][0-9]{7}$'),
+    CONSTRAINT "User_role_check"
+        CHECK ("role" IN ('PATIENT', 'ADMIN')),
+    CONSTRAINT "User_status_check"
+        CHECK ("status" IN ('PENDING', 'ACTIVE', 'SUSPENDED', 'INACTIVE'))
 );
+
+CREATE UNIQUE INDEX "User_email_key"
+ON "User"("email");
+
+CREATE UNIQUE INDEX "User_phone_key"
+ON "User"("phone");
+
+-- Existing template tables
 CREATE TABLE "Something" (
-  "id" SERIAL NOT NULL,
-  "name" TEXT NOT NULL,
-  CONSTRAINT "Something_pkey" PRIMARY KEY ("id")
+    "id" SERIAL NOT NULL,
+    "name" TEXT NOT NULL,
+    CONSTRAINT "Something_pkey" PRIMARY KEY ("id")
 );
 
 CREATE TABLE "Person" (
-  "id" SERIAL NOT NULL,
-  "email" TEXT NOT NULL,
-  "name" TEXT NOT NULL,
-  "avatar" TEXT,
-  CONSTRAINT "Person_pkey" PRIMARY KEY ("id")
+    "id" SERIAL NOT NULL,
+    "email" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "avatar" TEXT,
+    CONSTRAINT "Person_pkey" PRIMARY KEY ("id")
 );
 
--- Indexes
-CREATE UNIQUE INDEX "Person_email_key" ON "Person"("email");
-
+CREATE UNIQUE INDEX "Person_email_key"
+ON "Person"("email");
 
 -- Appointment Booking (Member 2)
-CREATE TABLE IF NOT EXISTS appointments (
+CREATE TABLE appointments (
     appointment_id SERIAL PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES users(user_id),
+    user_id INTEGER NOT NULL REFERENCES "User"("id"),
     service_id INTEGER NOT NULL,
     doctor_id INTEGER NOT NULL,
     appointment_date DATE NOT NULL,
@@ -58,7 +75,7 @@ CREATE TABLE IF NOT EXISTS appointments (
         CHECK (status IN ('BOOKED', 'CANCELLED', 'COMPLETED'))
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS
-    appointments_doctor_slot_unique
+-- Prevent double booking of the same doctor and time slot
+CREATE UNIQUE INDEX appointments_doctor_slot_unique
 ON appointments (doctor_id, appointment_date, appointment_time)
 WHERE status = 'BOOKED';
