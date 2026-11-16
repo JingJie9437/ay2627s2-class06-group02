@@ -1,220 +1,272 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Profile | QNext</title>
 
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Profile | QNext</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #f4f7fb;
+        color: #183153;
+      }
 
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f4f7fb;
-      color: #183153;
-    }
+      .sidebar {
+        width: 220px;
+        height: 100vh;
+        background: #12365a;
+        color: white;
+        padding: 24px;
+        position: fixed;
+      }
 
-    .sidebar {
-      width: 220px;
-      height: 100vh;
-      background: #12365a;
-      color: white;
-      padding: 24px;
-      position: fixed;
-    }
+      .sidebar h2 {
+        margin-bottom: 40px;
+        color: #49d1c5;
+      }
 
-    .sidebar h2 {
-      margin-bottom: 40px;
-      color: #49d1c5;
-    }
+      .sidebar a {
+        display: block;
+        color: white;
+        text-decoration: none;
+        padding: 12px;
+        margin-bottom: 8px;
+        border-radius: 6px;
+      }
 
-    .sidebar a {
-      display: block;
-      color: white;
-      text-decoration: none;
-      padding: 12px;
-      margin-bottom: 8px;
-      border-radius: 6px;
-    }
+      .sidebar a.active {
+        background: #2369a3;
+      }
 
-    .sidebar a.active {
-      background: #2369a3;
-    }
+      .main {
+        margin-left: 220px;
+        padding: 40px;
+      }
 
-    .main {
-      margin-left: 220px;
-      padding: 40px;
-    }
+      .card {
+        background: white;
+        max-width: 650px;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px #00000012;
+      }
 
-    .card {
-      background: white;
-      max-width: 650px;
-      padding: 30px;
-      border-radius: 12px;
-      box-shadow: 0 3px 12px #00000012;
-    }
+      label {
+        display: block;
+        margin-top: 20px;
+        margin-bottom: 8px;
+        font-weight: bold;
+      }
 
-    label {
-      display: block;
-      margin-top: 20px;
-      margin-bottom: 8px;
-      font-weight: bold;
-    }
+      input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ccd6e0;
+        border-radius: 6px;
+        font-size: 15px;
+      }
 
-    input {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #ccd6e0;
-      border-radius: 6px;
-      font-size: 15px;
-    }
+      input:disabled {
+        background: #f0f3f6;
+      }
 
-    input:disabled {
-      background: #f0f3f6;
-    }
+      button {
+        margin-top: 25px;
+        padding: 12px 20px;
+        border: none;
+        border-radius: 6px;
+        background: #079b8f;
+        color: white;
+        cursor: pointer;
+      }
 
-    button {
-      margin-top: 25px;
-      padding: 12px 20px;
-      border: none;
-      border-radius: 6px;
-      background: #079b8f;
-      color: white;
-      cursor: pointer;
-    }
+      button:hover {
+        background: #087d74;
+      }
 
-    button:hover {
-      background: #087d74;
-    }
-  </style>
-</head>
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
 
-<body>
+      #message {
+        margin-top: 18px;
+      }
+    </style>
+  </head>
 
-  <div class="sidebar">
-    <h2>QNext</h2>
-    <a href="index.html">Home</a>
-    <a href="booking.html">Book Appointment</a>
-    <a href="#">My Appointments</a>
-    <a href="#">My Queue</a>
-    <a href="#">Notifications</a>
-    <a href="profile.html" class="active">My Profile</a>
-  </div>
-
-  <main class="main">
-    <h1>My Profile</h1>
-    <p>View and manage your personal information.</p>
-
-    <div class="card">
-      <h2>Personal Information</h2>
-
-      <label for="fullName">Full Name</label>
-      <input type="text" id="fullName" value="Alex Tan" disabled>
-
-      <label for="email">Email Address</label>
-      <input type="email" id="email" value="alex@example.com" disabled>
-
-      <label for="phone">Phone Number</label>
-      <input type="tel" id="phone" value="91234567" disabled>
-
-      <button id="editBtn" type="button">
-        Edit Profile
-      </button>
-
-      <button id="saveBtn" type="button" hidden>
-        Save Changes
-      </button>
-
-      <button id="cancelBtn" type="button" hidden>
-        Cancel
-      </button>
-
-      <p id="message" role="status"></p>
+  <body>
+    <div class="sidebar">
+      <h2>QNext</h2>
+      <a href="index.html">Home</a>
+      <a href="booking.html">Book Appointment</a>
+      <a href="#">My Appointments</a>
+      <a href="#">My Queue</a>
+      <a href="#">Notifications</a>
+      <a href="profile.html" class="active">My Profile</a>
     </div>
-  </main>
 
-  <script>
-    const editBtn = document.getElementById("editBtn");
-    const cancelBtn = document.getElementById("cancelBtn");
-    const message = document.getElementById("message");
+    <main class="main">
+      <h1>My Profile</h1>
+      <p>View and manage your personal information.</p>
 
-    const fullName = document.getElementById("fullName");
-    const email = document.getElementById("email");
-    const phone = document.getElementById("phone");
+      <div class="card">
+        <h2>Personal Information</h2>
 
-    editBtn.addEventListener("click", () => {
-      fullName.disabled = false;
-      phone.disabled = false;
+        <label for="fullName">Full Name</label>
+        <input type="text" id="fullName" value="" maxlength="100" disabled />
 
-      // Email stays read-only for now.
-      editBtn.hidden = true;
-      saveBtn.hidden = false;
-      message.textContent = "";
-    });
+        <label for="email">Email Address</label>
+        <input type="email" id="email" value="" disabled />
 
-    saveBtn.addEventListener("click", () => {
-      if (!fullName.value.trim() || !phone.value.trim()) {
-        message.textContent =
-          "Full name and phone number are required.";
-        return;
+        <label for="phone">Phone Number</label>
+        <input type="tel" id="phone" value="" maxlength="8" disabled />
+
+        <button id="editBtn" type="button" disabled>Edit Profile</button>
+
+        <button id="saveBtn" type="button" hidden>Save Changes</button>
+
+        <button id="cancelBtn" type="button" hidden>Cancel</button>
+
+        <p id="message" role="status" aria-live="polite"></p>
+      </div>
+    </main>
+
+    <script src="./js/auth-session.js"></script>
+
+    <script>
+      const editBtn = document.getElementById('editBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const cancelBtn = document.getElementById('cancelBtn');
+      const message = document.getElementById('message');
+
+      const fullName = document.getElementById('fullName');
+      const email = document.getElementById('email');
+      const phone = document.getElementById('phone');
+
+      let originalName = '';
+      let originalPhone = '';
+
+      function showMessage(text, isError = false) {
+        message.textContent = text;
+        message.style.color = isError ? '#b42318' : '#087d74';
       }
 
+      function setEditing(editing) {
+        fullName.disabled = !editing;
+        phone.disabled = !editing;
 
-      const phoneNumber = phone.value.trim();
-
-      if (!/^[89]\d{7}$/.test(phoneNumber)) {
-        message.textContent =
-          "Enter a valid 8-digit Singapore mobile number starting with 8 or 9.";
-        return;
+        editBtn.hidden = editing;
+        saveBtn.hidden = !editing;
+        cancelBtn.hidden = !editing;
       }
 
+      async function loadProfile() {
+        showMessage('Loading profile...');
+        editBtn.disabled = true;
 
-      fullName.disabled = true;
-      phone.disabled = true;
+        try {
+          const response = await QNextAuth.authFetch('/api/users/me');
 
-      saveBtn.hidden = true;
-      editBtn.hidden = false;
+          if (!response.ok) {
+            throw new Error('Failed to load patient profile');
+          }
 
-      message.textContent =
-        "Demo only: Changes are not saved to the database yet.";
-    });
+          const user = await response.json();
 
+          fullName.value = user.fullName;
+          email.value = user.email;
+          phone.value = user.phone.trim();
 
-    let originalName = fullName.value;
-    let originalPhone = phone.value;
+          originalName = fullName.value;
+          originalPhone = phone.value;
 
-    editBtn.addEventListener("click", () => {
-      originalName = fullName.value;
-      originalPhone = phone.value;
-      cancelBtn.hidden = false;
-    });
+          setEditing(false);
+          editBtn.disabled = false;
 
-    cancelBtn.addEventListener("click", () => {
-      fullName.value = originalName;
-      phone.value = originalPhone;
+          showMessage('');
+        } catch (error) {
+          showMessage(error.message, true);
+        }
+      }
 
-      fullName.disabled = true;
-      phone.disabled = true;
+      editBtn.addEventListener('click', () => {
+        originalName = fullName.value;
+        originalPhone = phone.value;
 
-      editBtn.hidden = false;
-      saveBtn.hidden = true;
-      cancelBtn.hidden = true;
+        setEditing(true);
+        showMessage('');
+      });
 
-      message.textContent = "";
-    });
+      cancelBtn.addEventListener('click', () => {
+        fullName.value = originalName;
+        phone.value = originalPhone;
 
-    saveBtn.addEventListener("click", () => {
-      if (saveBtn.hidden) return;
-      cancelBtn.hidden = true;
-    });
+        setEditing(false);
+        showMessage('');
+      });
 
+      saveBtn.addEventListener('click', async () => {
+        const name = fullName.value.trim();
+        const phoneNumber = phone.value.trim();
 
-  </script>
+        if (!name || name.length > 100) {
+          showMessage('Enter a valid full name (1–100 characters).', true);
+          return;
+        }
 
-</body>
+        if (!/^[89]\d{7}$/.test(phoneNumber)) {
+          showMessage('Enter a valid 8-digit Singapore mobile number starting with 8 or 9.', true);
+          return;
+        }
 
+        saveBtn.disabled = true;
+        cancelBtn.disabled = true;
+        showMessage('Saving changes...');
+
+        try {
+          const response = await QNextAuth.authFetch('/api/users/me', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              fullName: name,
+              phone: phoneNumber,
+            }),
+          });
+
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(result.error || 'Failed to update profile');
+          }
+
+          fullName.value = result.fullName;
+          email.value = result.email;
+          phone.value = result.phone.trim();
+
+          originalName = fullName.value;
+          originalPhone = phone.value;
+
+          setEditing(false);
+
+          showMessage('Profile updated successfully.');
+        } catch (error) {
+          showMessage(error.message, true);
+        } finally {
+          saveBtn.disabled = false;
+          cancelBtn.disabled = false;
+        }
+      });
+
+      loadProfile();
+    </script>
+  </body>
 </html>

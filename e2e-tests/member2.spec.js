@@ -1,4 +1,32 @@
 const { test, expect } = require('@playwright/test');
+const jwt = require('jsonwebtoken');
+
+const BASE_URL = 'http://127.0.0.1:3000';
+
+function createTestToken() {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET is missing from the test environment');
+  }
+
+  return jwt.sign(
+    {
+      role: 'PATIENT',
+    },
+    process.env.JWT_SECRET,
+    {
+      subject: '1',
+      expiresIn: '1h',
+    },
+  );
+}
+
+async function establishPatientSession(page) {
+  const token = createTestToken();
+
+  await page.addInitScript((sessionToken) => {
+    localStorage.setItem('qnextToken', sessionToken);
+  }, token);
+}
 
 // ==========================================
 // Member 2 - Patient Profile
@@ -6,7 +34,8 @@ const { test, expect } = require('@playwright/test');
 
 test.describe('Member 2 - Patient Profile', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('http://127.0.0.1:3000/profile.html');
+    await establishPatientSession(page);
+    await page.goto(`${BASE_URL}/profile.html`);
   });
 
   test('should display the patient profile page', async ({ page }) => {
@@ -37,7 +66,8 @@ test.describe('Member 2 - Patient Profile', () => {
 
 test.describe('Member 2 - Appointment Booking', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('http://127.0.0.1:3000/booking.html');
+    await establishPatientSession(page);
+    await page.goto(`${BASE_URL}/booking.html`);
   });
 
   test('should display booking services', async ({ page }) => {
