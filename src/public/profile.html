@@ -163,6 +163,16 @@
         return;
       }
 
+
+      const phoneNumber = phone.value.trim();
+
+      if (!/^[89]\d{7}$/.test(phoneNumber)) {
+        message.textContent =
+          "Enter a valid 8-digit Singapore mobile number starting with 8 or 9.";
+        return;
+      }
+
+
       fullName.disabled = true;
       phone.disabled = true;
 

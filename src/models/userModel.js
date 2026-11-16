@@ -15,6 +15,22 @@ async function getUserById(userId) {
 
 // Update a patient's name and phone number
 async function updateUserProfile(userId, fullName, phone) {
+
+  if (
+    typeof fullName !== 'string' ||
+    !fullName.trim() ||
+    fullName.trim().length > 100
+  ) {
+    throw new Error('Invalid full name');
+  }
+
+  if (
+    typeof phone !== 'string' ||
+    !/^[89]\d{7}$/.test(phone.trim())
+  ) {
+    throw new Error('Invalid Singapore mobile number');
+  }
+
   const { rows } = await pool.query(
     `UPDATE users
      SET full_name = $1, phone = $2
