@@ -41,18 +41,48 @@ async function loadServices() {
     filteredServices.forEach((service) => {
       const row = table.insertRow();
 
+      
       const values = [
         service.name,
         service.description || '-',
         `${service.duration_minutes} minutes`,
-        service.is_active ? 'Active' : 'Inactive',
-        '—'
+        service.is_active ? 'Active' : 'Inactive'
       ];
 
       values.forEach((value) => {
         const cell = row.insertCell();
         cell.textContent = value;
       });
+
+      // Create an Edit button.
+      const actionsCell = row.insertCell();
+
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.textContent = 'Edit';
+
+      editButton.addEventListener('click', () => {
+        // Fill the existing form with the selected service.
+        document.getElementById('serviceName').value = service.name;
+        document.getElementById('description').value =
+          service.description || '';
+        document.getElementById('duration').value =
+          service.duration_minutes;
+
+        // Remember which service is being edited.
+        const form = document.getElementById('serviceForm');
+        form.dataset.editingId = service.service_id;
+
+        // Change the submit button label.
+        const submitButton = form.querySelector('button[type="submit"]');
+
+        if (submitButton) {
+          submitButton.textContent = 'Save Changes';
+        }
+      });
+
+      actionsCell.appendChild(editButton);
+
     });
 
   } catch (error) {
@@ -71,31 +101,84 @@ async function loadServices() {
 
 const serviceForm = document.getElementById('serviceForm');
 
-serviceForm.addEventListener('submit', async (event) => {
+
+document.getElementById('serviceForm').addEventListener('submit', async (event) => {
   event.preventDefault();
+
+  const form = document.getElementById('serviceForm');
 
   const name = document.getElementById('serviceName').value.trim();
   const description = document.getElementById('description').value.trim();
-  const durationMinutes = Number(
-    document.getElementById('duration').value
-  );
+  const duration = Number(document.getElementById('duration').value);
 
-  if (!name) {
-    alert('Please enter a service name.');
+  // Validate the form.
+  if (!name || name.length > 100) {
+    alert('Enter a service name between 1 and 100 characters.');
     return;
   }
 
-  if (
-    !Number.isInteger(durationMinutes) ||
-    durationMinutes <= 0
-  ) {
+  if (!Number.isInteger(duration) || duration <= 0) {
     alert('Duration must be a positive whole number.');
     return;
   }
 
-  // Backend creation API will be connected next.
-  alert(`Validated service: ${name} (${durationMinutes} minutes)`);
+  // Check whether the Admin is adding or editing.
+  const editingId = form.dataset.editingId;
+  const isEditing = Boolean(editingId);
+
+  const url = isEditing
+    ? `/api/admin/services/${editingId}`
+    : '/api/admin/services';
+
+  const method = isEditing ? 'PUT' : 'POST';
+
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        name: name,
+        description: description,
+        duration_minutes: duration
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        alert('Please log in as Admin before saving services.');
+      } else if (response.status === 403) {
+        alert('Only Admin users can manage services.');
+      } else {
+        alert(result.error || 'Unable to save service.');
+      }
+      return;
+    }
+
+    alert(isEditing
+      ? 'Service updated successfully!'
+      : 'Service added successfully!'
+    );
+
+    // Reset the form after a successful save.
+    form.reset();
+    delete form.dataset.editingId;
+
+    const submitButton = form.querySelector('button[type="submit"]');
+    submitButton.textContent = 'Add Service';
+
+    // Refresh the displayed services.
+    await loadServices();
+
+  } catch (error) {
+    console.error('Error saving service:', error);
+    alert('Unable to connect to the server.');
+  }
 });
+
 
 
 document.addEventListener('DOMContentLoaded', loadServices);
