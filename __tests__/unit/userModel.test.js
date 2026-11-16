@@ -1,6 +1,5 @@
-
 jest.mock('../../src/models/db', () => ({
-  query: jest.fn()
+  query: jest.fn(),
 }));
 
 const pool = require('../../src/models/db');
@@ -12,25 +11,23 @@ describe('Patient Profile Validation', () => {
   });
 
   test('rejects an empty full name', async () => {
-    await expect(
-      updateUserProfile(1, '   ', '91234567')
-    ).rejects.toThrow('Invalid full name');
+    await expect(updateUserProfile(1, '   ', '91234567')).rejects.toThrow('Invalid full name');
 
     expect(pool.query).not.toHaveBeenCalled();
   });
 
   test('rejects a full name exceeding 100 characters', async () => {
-    await expect(
-      updateUserProfile(1, 'A'.repeat(101), '91234567')
-    ).rejects.toThrow('Invalid full name');
+    await expect(updateUserProfile(1, 'A'.repeat(101), '91234567')).rejects.toThrow(
+      'Invalid full name',
+    );
 
     expect(pool.query).not.toHaveBeenCalled();
   });
 
   test('rejects an invalid Singapore mobile number', async () => {
-    await expect(
-      updateUserProfile(1, 'Alex Tan', '12345678')
-    ).rejects.toThrow('Invalid Singapore mobile number');
+    await expect(updateUserProfile(1, 'Alex Tan', '12345678')).rejects.toThrow(
+      'Invalid Singapore mobile number',
+    );
 
     expect(pool.query).not.toHaveBeenCalled();
   });
@@ -41,18 +38,14 @@ describe('Patient Profile Validation', () => {
       full_name: 'Alex Tan',
       email: 'alex@example.com',
       phone: '91234567',
-      role: 'PATIENT'
+      role: 'PATIENT',
     };
 
     pool.query.mockResolvedValueOnce({
-      rows: [mockUser]
+      rows: [mockUser],
     });
 
-    const result = await updateUserProfile(
-      1,
-      'Alex Tan',
-      '91234567'
-    );
+    const result = await updateUserProfile(1, 'Alex Tan', '91234567');
 
     expect(result).toEqual(mockUser);
     expect(pool.query).toHaveBeenCalledTimes(1);

@@ -1,17 +1,12 @@
-
 const express = require('express');
-const {
-    getUserById,
-    updateUserProfile
-} = require('../models/userModel');
 
 const router = express.Router();
 
 // Temporary endpoint to test the Profile Router
 router.get('/test', (req, res) => {
-    res.status(200).json({
-        message: 'Patient Profile API is working'
-    });
+  res.status(200).json({
+    message: 'Patient Profile API is working',
+  });
 });
 
 // Retrieve the authenticated patient's profile.

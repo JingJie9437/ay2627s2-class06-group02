@@ -1,4 +1,3 @@
-
 const pool = require('./db');
 
 // Retrieve a patient's profile by user ID
@@ -7,7 +6,7 @@ async function getUserById(userId) {
     `SELECT user_id, full_name, email, phone, role
      FROM users
      WHERE user_id = $1`,
-    [userId]
+    [userId],
   );
 
   return rows[0] || null;
@@ -15,19 +14,11 @@ async function getUserById(userId) {
 
 // Update a patient's name and phone number
 async function updateUserProfile(userId, fullName, phone) {
-
-  if (
-    typeof fullName !== 'string' ||
-    !fullName.trim() ||
-    fullName.trim().length > 100
-  ) {
+  if (typeof fullName !== 'string' || !fullName.trim() || fullName.trim().length > 100) {
     throw new Error('Invalid full name');
   }
 
-  if (
-    typeof phone !== 'string' ||
-    !/^[89]\d{7}$/.test(phone.trim())
-  ) {
+  if (typeof phone !== 'string' || !/^[89]\d{7}$/.test(phone.trim())) {
     throw new Error('Invalid Singapore mobile number');
   }
 
@@ -36,7 +27,7 @@ async function updateUserProfile(userId, fullName, phone) {
      SET full_name = $1, phone = $2
      WHERE user_id = $3 AND role = 'PATIENT'
      RETURNING user_id, full_name, email, phone, role`,
-    [fullName, phone, userId]
+    [fullName, phone, userId],
   );
 
   return rows[0] || null;
@@ -44,5 +35,5 @@ async function updateUserProfile(userId, fullName, phone) {
 
 module.exports = {
   getUserById,
-  updateUserProfile
+  updateUserProfile,
 };
