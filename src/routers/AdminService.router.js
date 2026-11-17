@@ -1,8 +1,10 @@
 
 const express = require('express');
 const {
+  getAllServices,
   createService,
-  updateService
+  updateService,
+  deactivateService
 } = require('../models/Service.model');
 
 const router = express.Router();
@@ -24,6 +26,17 @@ function requireAdmin(req, res, next) {
 
   next();
 }
+
+ // GET /api/admin/services
+ router.get('/', requireAdmin, async (req, res, next) => {
+   try {
+     const services = await getAllServices();
+
+     return res.status(200).json(services);
+   } catch (error) {
+     next(error);
+   }
+ });
 
 // POST /api/admin/services
 router.post('/', requireAdmin, async (req, res, next) => {
@@ -76,7 +89,8 @@ router.post('/', requireAdmin, async (req, res, next) => {
   }
 });
 
-router.put('/:id', requireAdmin, async (req, res, next) => {
+
+router.patch('/:id', requireAdmin, async (req, res, next) => {
   try {
     const serviceId = Number(req.params.id);
 
@@ -86,7 +100,33 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
       });
     }
 
-    const { name, description, duration_minutes } = req.body;
+    const body = req.body || {};
+
+    // DEACTIVATE SERVICE
+    if (Object.prototype.hasOwnProperty.call(body, 'is_active')) {
+      // Only allow an explicit deactivation request.
+      if (
+        body.is_active !== false ||
+        Object.keys(body).length !== 1
+      ) {
+        return res.status(400).json({
+          error: 'Invalid deactivation request.'
+        });
+      }
+
+      const service = await deactivateService(serviceId);
+
+      if (!service) {
+        return res.status(404).json({
+          error: 'Service not found.'
+        });
+      }
+
+      return res.status(200).json(service);
+    }
+
+    // EDIT SERVICE
+    const { name, description, duration_minutes } = body;
 
     if (
       typeof name !== 'string' ||
@@ -94,7 +134,7 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
       name.trim().length > 100
     ) {
       return res.status(400).json({
-        error: 'Enter a valid service name (1–100 characters).'
+        error: 'Enter a valid service name (1-100 characters).'
       });
     }
 
@@ -110,20 +150,20 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
       });
     }
 
-    const updatedService = await updateService(
+    const service = await updateService(
       serviceId,
       name.trim(),
       description?.trim() || '',
       duration_minutes
     );
 
-    if (!updatedService) {
+    if (!service) {
       return res.status(404).json({
         error: 'Service not found.'
       });
     }
 
-    return res.status(200).json(updatedService);
+    return res.status(200).json(service);
 
   } catch (error) {
     if (error.code === '23505') {
@@ -132,8 +172,16 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
       });
     }
 
+    // Booking conflict or missing appointment data.
+    if (error.status === 409 || error.status === 503) {
+      return res.status(error.status).json({
+        error: error.message
+      });
+    }
+
     next(error);
   }
 });
+
 
 module.exports = router;

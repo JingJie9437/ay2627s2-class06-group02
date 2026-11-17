@@ -83,6 +83,58 @@ async function loadServices() {
 
       actionsCell.appendChild(editButton);
 
+      const deactivateButton = document.createElement('button');
+      deactivateButton.type = 'button';
+      deactivateButton.textContent = 'Deactivate';
+
+      deactivateButton.addEventListener('click', async () => {
+        const confirmed = confirm(
+          `Are you sure you want to deactivate ${service.name}?`
+        );
+
+        if (!confirmed) {
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            `/api/admin/services/${service.service_id}`,
+            {
+              method: 'PATCH',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                is_active: false
+              })
+            }
+          );
+
+          const result = await response.json();
+
+          if (!response.ok) {
+            if (response.status === 401) {
+              alert('Please log in as Admin before deactivating services.');
+            } else if (response.status === 403) {
+              alert('Only Admin users can deactivate services.');
+            } else {
+              alert(result.error || 'Unable to deactivate service.');
+            }
+            return;
+          }
+
+          alert('Service deactivated successfully.');
+          await loadServices();
+
+        } catch (error) {
+          console.error('Error deactivating service:', error);
+          alert('Unable to connect to the server.');
+        }
+      });
+
+      actionsCell.appendChild(deactivateButton);
+
+
     });
 
   } catch (error) {
@@ -130,7 +182,7 @@ document.getElementById('serviceForm').addEventListener('submit', async (event) 
     ? `/api/admin/services/${editingId}`
     : '/api/admin/services';
 
-  const method = isEditing ? 'PUT' : 'POST';
+  const method = isEditing ? 'PATCH' : 'POST';
 
   try {
     const response = await fetch(url, {
