@@ -144,11 +144,48 @@ async function deactivateDoctor(id) {
   }
 }
 
+
+ // Get the services assigned to a doctor.
+async function getDoctorServices(doctorId) {
+  const { rows } = await pool.query(
+    `SELECT s.service_id, s.name, s.description,
+            s.duration_minutes, s.is_active
+     FROM doctor_services ds
+     JOIN services s ON ds.service_id = s.service_id
+     WHERE ds.doctor_id = $1
+     ORDER BY s.name`,
+    [doctorId]
+  );
+
+  return rows;
+}
+
+// Assign an active doctor to an active clinic service.
+async function assignDoctorToService(doctorId, serviceId) {
+  const { rows } = await pool.query(
+    `INSERT INTO doctor_services (doctor_id, service_id)
+     SELECT d.doctor_id, s.service_id
+     FROM doctors d
+     CROSS JOIN services s
+     WHERE d.doctor_id = $1
+       AND d.is_active = TRUE
+       AND s.service_id = $2
+       AND s.is_active = TRUE
+     ON CONFLICT (doctor_id, service_id) DO NOTHING
+     RETURNING *`,
+    [doctorId, serviceId]
+  );
+
+  return rows[0] || null;
+}
+
 module.exports = {
   getAllDoctors,
   getActiveDoctors,
   getDoctorsByService,
   createDoctor,
   updateDoctor,
-  deactivateDoctor
+  deactivateDoctor,
+  getDoctorServices,
+  assignDoctorToService
 };

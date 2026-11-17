@@ -5,9 +5,10 @@ const {
   getAllDoctors,
   createDoctor,
   updateDoctor,
-  deactivateDoctor
+  deactivateDoctor,
+  getDoctorServices,
+  assignDoctorToService
 } = require('../models/Doctor.model');
-
 const router = express.Router();
 
 // Requires verified authentication middleware
@@ -155,6 +156,63 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
 
     next(error);
     }
+});
+
+
+ // GET /api/admin/doctors/:id/services
+// View the services assigned to a doctor.
+router.get('/:id/services', requireAdmin, async (req, res, next) => {
+  try {
+    const doctorId = Number(req.params.id);
+
+    if (!Number.isSafeInteger(doctorId) || doctorId <= 0) {
+      return res.status(400).json({
+        error: 'Invalid doctor ID.'
+      });
+    }
+
+    const services = await getDoctorServices(doctorId);
+
+    return res.status(200).json(services);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST /api/admin/doctors/:id/services
+// Assign a doctor to a clinic service.
+router.post('/:id/services', requireAdmin, async (req, res, next) => {
+  try {
+    const doctorId = Number(req.params.id);
+    const serviceId = req.body?.service_id;
+
+    if (!Number.isSafeInteger(doctorId) || doctorId <= 0) {
+      return res.status(400).json({
+        error: 'Invalid doctor ID.'
+      });
+    }
+
+    if (!Number.isSafeInteger(serviceId) || serviceId <= 0) {
+      return res.status(400).json({
+        error: 'Invalid service ID.'
+      });
+    }
+
+    const assignment = await assignDoctorToService(
+      doctorId,
+      serviceId
+    );
+
+    if (!assignment) {
+      return res.status(409).json({
+        error: 'Assignment already exists, or doctor/service is unavailable.'
+      });
+    }
+
+    return res.status(201).json(assignment);
+  } catch (error) {
+    next(error);
+  }
 });
 
 

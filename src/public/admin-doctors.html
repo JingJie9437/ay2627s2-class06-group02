@@ -40,7 +40,7 @@
       font-weight: bold;
     }
 
-    input {
+    input, select {
       padding: 10px;
       margin-top: 6px;
       width: 100%;
@@ -83,6 +83,24 @@
 
   <main>
     <section>
+
+      <section>
+        <h2>Assign Doctor to Service</h2>
+
+        <form id="assignmentForm">
+          <label for="assignedDoctor">Select Doctor</label>
+          <select id="assignedDoctor" required>
+            <option value="">Select a doctor</option>
+          </select>
+
+          <label for="assignedService">Select Service</label>
+          <select id="assignedService" required>
+            <option value="">Select a service</option>
+          </select>
+
+          <button type="submit">Assign Service</button>
+        </form>
+      </section>
       <h2>Add New Doctor</h2>
 
       <form id="doctorForm">

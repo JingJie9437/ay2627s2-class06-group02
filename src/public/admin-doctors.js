@@ -212,4 +212,113 @@ document.getElementById('doctorForm').addEventListener('submit', async (event) =
   }
 });
 
+
+async function loadAssignmentOptions() {
+  const doctorSelect = document.getElementById('assignedDoctor');
+  const serviceSelect = document.getElementById('assignedService');
+
+  try {
+    // Retrieve active doctors and services.
+    const [doctorResponse, serviceResponse] = await Promise.all([
+      fetch('/api/doctors'),
+      fetch('/api/services')
+    ]);
+
+    if (!doctorResponse.ok || !serviceResponse.ok) {
+      throw new Error('Failed to load doctors or services.');
+    }
+
+    const doctors = await doctorResponse.json();
+    const services = await serviceResponse.json();
+
+    // Clear old options, keeping the placeholders.
+    doctorSelect.length = 1;
+    serviceSelect.length = 1;
+
+    // Add doctor choices.
+    doctors.forEach((doctor) => {
+      const option = document.createElement('option');
+      option.value = doctor.doctor_id;
+      option.textContent = doctor.name;
+      doctorSelect.appendChild(option);
+    });
+
+    // Add service choices.
+    services.forEach((service) => {
+      const option = document.createElement('option');
+      option.value = service.service_id;
+      option.textContent = service.name;
+      serviceSelect.appendChild(option);
+    });
+
+  } catch (error) {
+    console.error('Error loading assignment options:', error);
+    alert('Unable to load doctor and service options.');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadAssignmentOptions);
+
 document.addEventListener('DOMContentLoaded', loadDoctors);
+
+
+document.getElementById('assignmentForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  const doctorId = Number(
+    document.getElementById('assignedDoctor').value
+  );
+
+  const serviceId = Number(
+    document.getElementById('assignedService').value
+  );
+
+  // Validate the selections.
+  if (
+    !Number.isSafeInteger(doctorId) || doctorId <= 0 ||
+    !Number.isSafeInteger(serviceId) || serviceId <= 0
+  ) {
+    alert('Please select a doctor and a service.');
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      `/api/admin/doctors/${doctorId}/services`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          service_id: serviceId
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        alert('Please log in as Admin before assigning services.');
+      } else if (response.status === 403) {
+        alert('Only Admin users can assign services.');
+      } else if (response.status === 409) {
+        alert(result.error || 'This assignment already exists.');
+      } else {
+        alert(result.error || 'Unable to assign service.');
+      }
+
+      return;
+    }
+
+    alert('Doctor successfully assigned to service!');
+
+    // Reset dropdowns after a successful assignment.
+    document.getElementById('assignmentForm').reset();
+
+  } catch (error) {
+    console.error('Error assigning doctor to service:', error);
+    alert('Unable to connect to the server.');
+  }
+});
