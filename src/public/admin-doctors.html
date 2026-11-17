@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QNext - Doctor Management</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f7fb;
+      color: #173052;
+    }
+
+    header {
+      background: #102b50;
+      color: white;
+      padding: 22px 30px;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+
+    section {
+      background: white;
+      padding: 24px;
+      margin-bottom: 24px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px #00000012;
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+
+    input {
+      padding: 10px;
+      margin-top: 6px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    button {
+      background: #008f8b;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      margin-top: 16px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #ddd;
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background: #eaf1f8;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>QNext - Doctor Management</h1>
+    <p>Rivermede Medical Clinic</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Add New Doctor</h2>
+
+      <form id="doctorForm">
+        <label for="doctorName">Doctor Name</label>
+        <input
+          type="text"
+          id="doctorName"
+          maxlength="100"
+          required
+          placeholder="e.g. Dr Tan"
+        >
+
+        <label for="specialisation">Specialisation</label>
+        <input
+          type="text"
+          id="specialisation"
+          maxlength="100"
+          required
+          placeholder="e.g. General Practice"
+        >
+
+        <button type="submit">Add Doctor</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Doctor Profiles</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Doctor Name</th>
+            <th>Specialisation</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody id="doctorsTable">
+          <tr>
+            <td colspan="4">
+              Doctor records will appear here.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <script src="/admin-doctors.js"></script>
+</body>
+</html>

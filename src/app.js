@@ -4,10 +4,11 @@ const path = require('path');
 
 // Import route handlers
 const adminServiceRouter = require('./routers/AdminService.router');
+const adminDoctorRouter = require('./routers/AdminDoctor.router');
 const somethingRouter = require('./routers/Something.router');
 const serviceRouter = require('./routers/Service.router');
 const personRouter = require('./routers/Person.router');
-
+const doctorRouter = require('./routers/Doctor.router');
 
 
 const app = express();
@@ -23,9 +24,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/favicon.ico', (req, res) => res.status(204).end());
 
 app.use('/api/admin/services', adminServiceRouter);
+app.use('/api/admin/doctors', adminDoctorRouter);
 app.use('/somethings', somethingRouter);
 app.use('/api/services', serviceRouter);
 app.use('/persons', personRouter);
+app.use('/api/doctors', doctorRouter);
 
 
 // 404 handler — if no route above matched the request,
