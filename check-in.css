@@ -1,0 +1,312 @@
+@import url('./css/workspace.css');
+
+.reception-page {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.reception-page main {
+  min-width: 0;
+  padding: 32px;
+}
+.reception-page header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.reception-page header h1 {
+  font-size: 31px;
+  margin-bottom: 9px;
+}
+.reception-page header p:not(.eyebrow) {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.reception-page header .eyebrow {
+  font-size: 9px;
+}
+#message {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin: 26px 0 22px;
+  color: #47718b;
+  font-size: 12px;
+}
+#message::before {
+  content: '';
+  display: block;
+  flex-shrink: 0;
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: #008b83;
+}
+#message[data-error='true'] {
+  color: #a0443a;
+}
+#message[data-error='true']::before {
+  background: #b46153;
+}
+.appointments-panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 25px 25px 24px;
+}
+.section-heading h2 {
+  font-size: 18px;
+}
+.section-heading label {
+  display: grid;
+  gap: 5px;
+  color: #63748a;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+input {
+  width: 230px;
+  max-width: 100%;
+  padding: 10px 13px;
+  border: 1px solid #dce5f0;
+  border-radius: 8px;
+  background: #f9fbfe;
+  color: var(--ink);
+  font-size: 12px;
+}
+input::placeholder {
+  color: #7d8da2;
+}
+input:focus {
+  background: #fff;
+  border-color: #65a9d2;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+}
+th {
+  background: #f3f7fd;
+  border-top: 1px solid #e7edf5;
+  border-bottom: 1px solid #e1e8f1;
+  padding: 13px 17px;
+  color: #637b96;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+td {
+  padding: 20px 17px;
+  border-bottom: 1px solid #edf1f7;
+  font-size: 12px;
+  color: #536b85;
+}
+td:first-child {
+  color: #71869d;
+  font-size: 11px;
+}
+td:nth-child(2) {
+  font-weight: 600;
+  color: #193859;
+  white-space: normal;
+  min-width: 120px;
+  overflow-wrap: anywhere;
+  max-width: 220px;
+}
+td:nth-child(5),
+td:nth-child(7) {
+  font-variant-numeric: tabular-nums;
+}
+tbody tr:hover {
+  background: #f8fbff;
+}
+tbody tr:last-child td {
+  border-bottom: none;
+}
+.status-pill {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 9px;
+  letter-spacing: 0.4px;
+  color: #007b72;
+  background: #e1f6f0;
+  font-weight: 650;
+}
+.status-booked {
+  background: #f5f0df;
+  color: #9d7b2b;
+}
+td button {
+  border: 1px solid #008b83;
+  border-radius: 7px;
+  padding: 7px 12px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 650;
+}
+td button:hover:not(:disabled) {
+  background: var(--teal);
+  color: #fff;
+  border-color: var(--teal);
+}
+.table-footer {
+  padding: 15px 25px;
+  border-top: 1px solid #e7edf5;
+  color: #6c8199;
+  font-size: 10px;
+}
+#empty {
+  text-align: center;
+  padding: 35px 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 1100px) {
+  .reception-page {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .reception-page main {
+    padding: 32px 25px;
+  }
+}
+@media (max-width: 800px) {
+  .reception-page {
+    display: block;
+  }
+  .reception-page main {
+    padding: 28px 20px;
+  }
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .section-heading label,
+  .section-heading input {
+    width: 100%;
+  }
+  .reception-page header h1 {
+    font-size: 27px;
+  }
+}
+@media (max-width: 650px) {
+  .reception-page main {
+    padding: 25px 17px;
+  }
+  .reception-page header {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .reception-page header .button-secondary {
+    padding: 9px;
+    font-size: 11px;
+  }
+  .reception-page header .button-secondary svg {
+    width: 14px;
+  }
+  .reception-page header h1 {
+    font-size: 25px;
+  }
+  .reception-page header p:not(.eyebrow) {
+    max-width: 220px;
+    font-size: 12px;
+  }
+  .section-heading {
+    padding: 22px;
+  }
+  .table-wrap {
+    padding: 0 20px 20px;
+  }
+  table,
+  tbody {
+    display: block;
+    white-space: normal;
+  }
+  thead {
+    display: none;
+  }
+  tbody {
+    display: grid;
+    gap: 14px;
+  }
+  tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--line);
+    padding: 16px;
+    border-radius: 10px;
+    gap: 10px 15px;
+  }
+  td {
+    display: block;
+    border: 0;
+    padding: 0;
+    font-size: 12px;
+  }
+  td::before {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 9px;
+    font-weight: 400;
+    color: #6e8199;
+  }
+  td:first-child::before {
+    content: 'Appointment';
+  }
+  td:nth-child(2)::before {
+    content: 'Patient';
+  }
+  td:nth-child(3)::before {
+    content: 'Doctor';
+  }
+  td:nth-child(4)::before {
+    content: 'Service';
+  }
+  td:nth-child(5)::before {
+    content: 'Time';
+  }
+  td:nth-child(6)::before {
+    content: 'Status';
+  }
+  td:nth-child(7)::before {
+    content: 'Queue';
+  }
+  td:nth-child(2) {
+    min-width: 0;
+  }
+  td:last-child {
+    grid-column: 1 / -1;
+    margin-top: 5px;
+  }
+  td button {
+    width: 100%;
+    padding: 10px;
+  }
+  .table-footer {
+    padding: 15px 20px;
+  }
+}
+
+@media (max-width: 800px) {
+  .reception-sidebar nav a:first-child {
+    display: none;
+  }
+}

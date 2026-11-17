@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Check-in frontend demo | QNext</title>
+    <link rel="stylesheet" href="check-in.css" />
+    <script src="check-in.js" defer></script>
+  </head>
+  <body class="reception-page">
+    <aside class="reception-sidebar">
+      <a class="workspace-brand" href="index.html" aria-label="QNext home"
+        ><span class="brand-symbol" aria-hidden="true">+</span>QNext</a
+      >
+      <p class="brand-caption">Clinic appointment &amp;<br />queue management</p>
+      <p class="sidebar-caption">CLINIC WORKSPACE</p>
+      <nav aria-label="Reception">
+        <a href="index.html"><span aria-hidden="true">⌂</span>Overview</a>
+        <a href="check-in.html" aria-current="page"
+          ><svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+          >
+            <rect x="4" y="5" width="16" height="16" rx="3" />
+            <path d="M8 3v4m8-4v4M4 11h16m-12 5 2 2 5-5" /></svg
+          >Patient check-in</a
+        >
+      </nav>
+      <div class="sidebar-footer">
+        <strong>Care, without the wait.</strong>
+        <p>Your clinic day, made simpler.</p>
+      </div>
+    </aside>
+    <div class="reception-shell">
+      <div class="workspace-topbar">
+        <div class="clinic-identity">
+          <span class="clinic-mark" aria-hidden="true">+</span>
+          <div>
+            <strong>QNext Medical Clinic</strong><span>Appointments &amp; queue management</span>
+          </div>
+        </div>
+        <a class="button-secondary" href="index.html">Overview</a>
+      </div>
+      <main>
+        <p class="demo-note">
+          Frontend prototype · Sample data only. Check-ins stay on this page and reset when it
+          reloads.
+        </p>
+        <header>
+          <div>
+            <p class="eyebrow">RECEPTION / ARRIVALS</p>
+            <h1>Patient check-in</h1>
+            <p>Confirm arrival and issue a queue number for today's appointment.</p>
+          </div>
+          <button id="refresh" type="button" class="button-secondary">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+            >
+              <path d="M20 7v5h-5M4 17v-5h5" />
+              <path d="M6 6a8 8 0 0 1 13 3M18 18a8 8 0 0 1-13-3" /></svg
+            >Reset demo data
+          </button>
+        </header>
+        <p id="message" role="status" aria-live="polite">Sample appointments are ready.</p>
+        <section class="appointments-panel" aria-labelledby="appointments-heading">
+          <div class="section-heading">
+            <div>
+              <h2 id="appointments-heading">Today's appointments</h2>
+              <p class="muted">Try searching and checking in a sample patient.</p>
+            </div>
+            <label
+              >Find a patient<input id="search" type="search" placeholder="Name or appointment ID"
+            /></label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Appointment</th>
+                  <th scope="col">Patient</th>
+                  <th scope="col">Doctor</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Queue</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody id="appointments"></tbody>
+            </table>
+          </div>
+          <p id="empty" hidden>No appointments match your search.</p>
+          <div class="table-footer">
+            Queue numbers here are simulated for the frontend demonstration.
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
