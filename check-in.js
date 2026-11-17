@@ -1,39 +1,25 @@
-// Fictional examples for a frontend-only prototype. No API or persistence.
-const sampleAppointments = [
-  {
-    id: 1,
-    patient: 'Alex Tan',
-    doctor: 'Dr Lim Wei Han',
-    service: 'General consultation',
-    time: '09:00',
-  },
-  {
-    id: 2,
-    patient: 'Sam Lee',
-    doctor: 'Dr Lim Wei Han',
-    service: 'General consultation',
-    time: '09:30',
-  },
-  {
-    id: 3,
-    patient: 'Jamie Ong',
-    doctor: 'Dr Sarah Lee',
-    service: 'Health screening',
-    time: '10:00',
-  },
-];
-
+// The API supplies fictional samples. Check-in still changes browser memory only.
 const rowsElement = document.getElementById('appointments');
 const searchElement = document.getElementById('search');
 const serviceFilter = document.getElementById('service-filter');
 const messageElement = document.getElementById('message');
-let appointments;
+const resetButton = document.getElementById('refresh');
+const appointmentsPanel = document.querySelector('.appointments-panel');
+let appointments = [];
+let loading = false;
 
-for (const service of new Set(sampleAppointments.map((appointment) => appointment.service))) {
-  const option = document.createElement('option');
-  option.value = service;
-  option.textContent = service;
-  serviceFilter.append(option);
+function renderServices() {
+  serviceFilter.replaceChildren();
+  const all = document.createElement('option');
+  all.value = '';
+  all.textContent = 'All services';
+  serviceFilter.append(all);
+  for (const service of new Set(appointments.map((appointment) => appointment.service))) {
+    const option = document.createElement('option');
+    option.value = service;
+    option.textContent = service;
+    serviceFilter.append(option);
+  }
 }
 
 function renderAppointments() {
@@ -89,15 +75,63 @@ function renderAppointments() {
   }
 }
 
-function resetDemo() {
-  appointments = sampleAppointments.map((appointment) => ({ ...appointment }));
+async function resetDemo() {
+  if (loading) return;
+  loading = true;
+  resetButton.disabled = true;
+  searchElement.disabled = true;
+  serviceFilter.disabled = true;
+  appointmentsPanel.setAttribute('aria-busy', 'true');
+  appointments = [];
+  rowsElement.replaceChildren();
+  document.getElementById('empty').hidden = true;
   searchElement.value = '';
-  serviceFilter.value = '';
-  messageElement.textContent = 'Sample appointments are ready.';
-  renderAppointments();
+  renderServices();
+  messageElement.dataset.error = 'false';
+  messageElement.textContent = 'Loading sample appointments…';
+  let loaded = false;
+  try {
+    const response = await fetch('/api/appointments');
+    if (!response.ok) throw new Error('The sample API is unavailable.');
+    const data = await response.json();
+    if (
+      !Array.isArray(data.appointments) ||
+      !data.appointments.every(
+        (row) =>
+          row &&
+          Number.isInteger(row.id) &&
+          ['patient', 'doctor', 'service', 'time'].every((key) => typeof row[key] === 'string'),
+      )
+    ) {
+      throw new Error('The sample API returned an unexpected response.');
+    }
+    appointments = data.appointments.map(({ id, patient, doctor, service, time }) => ({
+      id,
+      patient,
+      doctor,
+      service,
+      time,
+    }));
+    renderServices();
+    renderAppointments();
+    loaded = true;
+    messageElement.textContent = appointments.length
+      ? 'Sample appointments loaded from the API.'
+      : 'The sample API returned no appointments.';
+  } catch {
+    messageElement.dataset.error = 'true';
+    messageElement.textContent =
+      'Unable to load appointments. Start the demo server with npm start, then select Reset demo data to retry.';
+  } finally {
+    loading = false;
+    resetButton.disabled = false;
+    searchElement.disabled = !loaded;
+    serviceFilter.disabled = !loaded;
+    appointmentsPanel.setAttribute('aria-busy', 'false');
+  }
 }
 
 searchElement.addEventListener('input', renderAppointments);
 serviceFilter.addEventListener('change', renderAppointments);
-document.getElementById('refresh').addEventListener('click', resetDemo);
+resetButton.addEventListener('click', resetDemo);
 resetDemo();

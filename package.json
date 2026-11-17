@@ -1,0 +1,13 @@
+{
+  "name": "qnext-member4-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QNext check-in prototype with a read-only sample appointments API",
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test tests/sample-api.node.test.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
