@@ -1,10 +1,12 @@
 /* global QNextAuth */
 
+QNextAuth.guardPage(['PATIENT', 'ADMIN']);
+
 document.getElementById('logoutButton').addEventListener('click', QNextAuth.logout);
 
 async function loadCurrentUser() {
   try {
-    const response = await QNextAuth.authFetch('/auth/me');
+    const response = await QNextAuth.authFetch('/api/auth/me');
     const user = await response.json();
     document.getElementById('welcome').textContent = `Welcome back, ${user.fullName}`;
     document.getElementById('userEmail').textContent = user.email;

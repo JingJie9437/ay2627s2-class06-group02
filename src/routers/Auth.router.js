@@ -8,8 +8,9 @@ const {
   findUserById,
   recordFailedLogin,
   resetFailedLogins,
+  listUsers,
 } = require('../models/User.model');
-const { requireAuth } = require('../middlewares/auth.middleware');
+const { requireAuth, requireRole } = require('../middlewares/auth.middleware');
 
 const router = express.Router();
 const SALT_ROUNDS = 10;
@@ -18,8 +19,8 @@ const LOCK_MINUTES = 15;
 const INVALID_LOGIN = 'Invalid email/phone or password.';
 
 const DUPLICATE_FIELDS = {
-  User_email_key: { email: 'This email is already registered.' },
-  User_phone_key: { phone: 'This phone number is already registered.' },
+  users_email_key: { email: 'This email is already registered.' },
+  users_phone_key: { phone: 'This phone number is already registered.' },
 };
 
 function lockedResponse(res, lockedUntil) {
@@ -29,7 +30,7 @@ function lockedResponse(res, lockedUntil) {
   });
 }
 
-router.post('/signup', async (req, res, next) => {
+router.post('/register', async (req, res, next) => {
   const { errors, data } = validateSignup(req.body);
   if (Object.keys(errors).length > 0) {
     return res.status(400).json({ errors });
@@ -98,6 +99,15 @@ router.get('/me', requireAuth, async (req, res, next) => {
       return res.status(401).json({ error: 'Please log in to continue.' });
     }
     return res.status(200).json(user);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/users', requireAuth, requireRole('ADMIN'), async (req, res, next) => {
+  try {
+    const users = await listUsers();
+    return res.status(200).json(users);
   } catch (error) {
     return next(error);
   }

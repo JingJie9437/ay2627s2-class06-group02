@@ -3,8 +3,6 @@ const USER_KEY = 'qnextUser';
 
 const ROLE_HOME = {
   PATIENT: './dashboard.html',
-  DOCTOR: './dashboard.html',
-  STAFF: './dashboard.html',
   ADMIN: './dashboard.html',
 };
 
@@ -43,6 +41,19 @@ function logout() {
   goToLogin('loggedOut');
 }
 
+function guardPage(allowedRoles) {
+  const user = getStoredUser();
+  if (!getToken() || !user) {
+    goToLogin();
+    return null;
+  }
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    window.location.href = homeForRole(user.role);
+    return null;
+  }
+  return user;
+}
+
 async function authFetch(url, options = {}) {
   const token = getToken();
   if (!token) {
@@ -67,5 +78,6 @@ window.QNextAuth = {
   clearSession,
   homeForRole,
   logout,
+  guardPage,
   authFetch,
 };

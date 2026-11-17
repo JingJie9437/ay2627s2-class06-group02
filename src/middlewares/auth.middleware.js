@@ -1,7 +1,5 @@
 const jwt = require('jsonwebtoken');
 
-// F12 – Blocks the request unless it carries a valid, unexpired JWT.
-// On success, req.user = { id, role } for the route to use.
 module.exports.requireAuth = function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const [scheme, token] = header.split(' ');
@@ -20,4 +18,16 @@ module.exports.requireAuth = function requireAuth(req, res, next) {
         : 'Please log in to continue.';
     return res.status(401).json({ error: message });
   }
+};
+
+module.exports.requireRole = function requireRole(...allowedRoles) {
+  return function checkRole(req, res, next) {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Please log in to continue.' });
+    }
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ error: 'You do not have permission to access this.' });
+    }
+    return next();
+  };
 };
