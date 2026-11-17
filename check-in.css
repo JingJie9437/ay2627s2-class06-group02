@@ -59,13 +59,20 @@
 }
 .section-heading {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
   padding: 25px 25px 24px;
 }
 .section-heading h2 {
   font-size: 18px;
+}
+.appointment-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+  width: min(100%, 422px);
 }
 .section-heading label {
   display: grid;
@@ -74,8 +81,10 @@
   font-size: 10px;
   flex-shrink: 0;
 }
-input {
-  width: 230px;
+input,
+select {
+  font: inherit;
+  width: 100%;
   max-width: 100%;
   padding: 10px 13px;
   border: 1px solid #dce5f0;
@@ -87,9 +96,14 @@ input {
 input::placeholder {
   color: #7d8da2;
 }
-input:focus {
+input:focus,
+select:focus {
   background: #fff;
   border-color: #65a9d2;
+}
+select:focus-visible {
+  outline: 3px solid #258cdc;
+  outline-offset: 4px;
 }
 .table-wrap {
   overflow-x: auto;
@@ -200,11 +214,17 @@ td button:hover:not(:disabled) {
     gap: 20px;
   }
   .section-heading label,
-  .section-heading input {
+  .section-heading input,
+  .appointment-filters {
     width: 100%;
   }
   .reception-page header h1 {
     font-size: 27px;
+  }
+}
+@media (max-width: 500px) {
+  .appointment-filters {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 650px) {

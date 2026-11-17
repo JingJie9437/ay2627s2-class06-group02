@@ -75,9 +75,19 @@
               <h2 id="appointments-heading">Today's appointments</h2>
               <p class="muted">Try searching and checking in a sample patient.</p>
             </div>
-            <label
-              >Find a patient<input id="search" type="search" placeholder="Name or appointment ID"
-            /></label>
+            <div class="appointment-filters">
+              <label
+                >Find a patient<input
+                  id="search"
+                  type="search"
+                  placeholder="Name or appointment ID"
+              /></label>
+              <label
+                >Service<select id="service-filter">
+                  <option value="">All services</option>
+                </select></label
+              >
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -96,7 +106,7 @@
               <tbody id="appointments"></tbody>
             </table>
           </div>
-          <p id="empty" hidden>No appointments match your search.</p>
+          <p id="empty" hidden>No appointments match your search or service filter.</p>
           <div class="table-footer">
             Queue numbers here are simulated for the frontend demonstration.
           </div>

@@ -25,15 +25,25 @@ const sampleAppointments = [
 
 const rowsElement = document.getElementById('appointments');
 const searchElement = document.getElementById('search');
+const serviceFilter = document.getElementById('service-filter');
 const messageElement = document.getElementById('message');
 let appointments;
+
+for (const service of new Set(sampleAppointments.map((appointment) => appointment.service))) {
+  const option = document.createElement('option');
+  option.value = service;
+  option.textContent = service;
+  serviceFilter.append(option);
+}
 
 function renderAppointments() {
   rowsElement.replaceChildren();
   const query = searchElement.value.trim().toLowerCase();
-  const visible = appointments.filter((appointment) =>
-    `${appointment.id} ${appointment.patient}`.toLowerCase().includes(query),
-  );
+  const visible = appointments.filter((appointment) => {
+    const matchesSearch = `${appointment.id} ${appointment.patient}`.toLowerCase().includes(query);
+    const matchesService = !serviceFilter.value || appointment.service === serviceFilter.value;
+    return matchesSearch && matchesService;
+  });
   document.getElementById('empty').hidden = visible.length > 0;
 
   for (const appointment of visible) {
@@ -82,10 +92,12 @@ function renderAppointments() {
 function resetDemo() {
   appointments = sampleAppointments.map((appointment) => ({ ...appointment }));
   searchElement.value = '';
+  serviceFilter.value = '';
   messageElement.textContent = 'Sample appointments are ready.';
   renderAppointments();
 }
 
 searchElement.addEventListener('input', renderAppointments);
+serviceFilter.addEventListener('change', renderAppointments);
 document.getElementById('refresh').addEventListener('click', resetDemo);
 resetDemo();

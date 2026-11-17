@@ -9,7 +9,7 @@ Open `index.html` directly in a browser. No installation, login, API server or d
 ## What works
 
 - Overview and sample admin profile.
-- Appointment search by patient name or appointment ID.
+- Appointment search by patient name or appointment ID, combined with a service filter.
 - Simulated check-in with a status badge and queue number.
 - Reset demo data and empty search results.
 - Responsive desktop table and mobile appointment cards.
