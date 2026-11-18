@@ -10,7 +10,12 @@ const {
   resetFailedLogins,
   listUsers,
 } = require('../models/User.model');
-const { requireAuth, requireRole } = require('../middlewares/auth.middleware');
+const {
+  requireAuth,
+  requireRole,
+  setSessionCookie,
+  clearSessionCookie,
+} = require('../middlewares/auth.middleware');
 
 const router = express.Router();
 const SALT_ROUNDS = 10;
@@ -22,6 +27,14 @@ const DUPLICATE_FIELDS = {
   users_email_key: { email: 'This email is already registered.' },
   users_phone_key: { phone: 'This phone number is already registered.' },
 };
+
+function startSession(res, user) {
+  const token = jwt.sign({ sub: String(user.id), role: user.role }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES_IN || '1h',
+  });
+  setSessionCookie(res, token);
+  return token;
+}
 
 function lockedResponse(res, lockedUntil) {
   const minutes = Math.max(1, Math.ceil((new Date(lockedUntil) - Date.now()) / 60000));
@@ -39,7 +52,8 @@ router.post('/register', async (req, res, next) => {
   try {
     const passwordHash = await bcrypt.hash(data.password, SALT_ROUNDS);
     const user = await createUser({ ...data, passwordHash });
-    return res.status(201).json({ message: 'Account created. Please log in.', user });
+    const token = startSession(res, user);
+    return res.status(201).json({ message: 'Account created.', user, token });
   } catch (error) {
     if (error.code === '23505' && DUPLICATE_FIELDS[error.constraint]) {
       return res.status(409).json({ errors: DUPLICATE_FIELDS[error.constraint] });
@@ -80,9 +94,7 @@ router.post('/login', async (req, res, next) => {
 
     await resetFailedLogins(user.id);
 
-    const token = jwt.sign({ sub: String(user.id), role: user.role }, process.env.JWT_SECRET, {
-      expiresIn: process.env.JWT_EXPIRES_IN || '1h',
-    });
+    const token = startSession(res, user);
 
     // eslint-disable-next-line no-unused-vars
     const { passwordHash, lockedUntil, ...safeUser } = user;
@@ -90,6 +102,11 @@ router.post('/login', async (req, res, next) => {
   } catch (error) {
     return next(error);
   }
+});
+
+router.post('/logout', (req, res) => {
+  clearSessionCookie(res);
+  return res.status(200).json({ message: 'Logged out.' });
 });
 
 router.get('/me', requireAuth, async (req, res, next) => {

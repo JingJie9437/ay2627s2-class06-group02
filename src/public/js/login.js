@@ -16,9 +16,9 @@ function setFieldError(name, message) {
   box.querySelector('.error-text').textContent = message || '';
 }
 
-if (QNextAuth.getToken()) {
-  const user = QNextAuth.getStoredUser();
-  window.location.href = QNextAuth.homeForRole(user && user.role);
+const storedUser = QNextAuth.getStoredUser();
+if (storedUser) {
+  window.location.href = QNextAuth.homeForRole(storedUser.role);
 }
 
 const params = new URLSearchParams(window.location.search);
@@ -59,7 +59,7 @@ form.addEventListener('submit', async (event) => {
     const result = await response.json();
 
     if (response.ok) {
-      QNextAuth.saveSession(result.token, result.user);
+      QNextAuth.saveSession(result.user);
       window.location.href = QNextAuth.homeForRole(result.user.role);
       return;
     }

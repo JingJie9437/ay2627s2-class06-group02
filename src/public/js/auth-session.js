@@ -1,4 +1,3 @@
-const TOKEN_KEY = 'qnextToken';
 const USER_KEY = 'qnextUser';
 
 const ROLE_HOME = {
@@ -6,13 +5,8 @@ const ROLE_HOME = {
   ADMIN: './dashboard.html',
 };
 
-function saveSession(token, user) {
-  localStorage.setItem(TOKEN_KEY, token);
+function saveSession(user) {
   localStorage.setItem(USER_KEY, JSON.stringify(user));
-}
-
-function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
 }
 
 function getStoredUser() {
@@ -24,7 +18,6 @@ function getStoredUser() {
 }
 
 function clearSession() {
-  localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
 }
 
@@ -37,13 +30,17 @@ function goToLogin(reason) {
   window.location.href = reason ? `./login.html?${reason}=1` : './login.html';
 }
 
-function logout() {
-  goToLogin('loggedOut');
+async function logout() {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST' });
+  } finally {
+    goToLogin('loggedOut');
+  }
 }
 
 function guardPage(allowedRoles) {
   const user = getStoredUser();
-  if (!getToken() || !user) {
+  if (!user) {
     goToLogin();
     return null;
   }
@@ -55,15 +52,7 @@ function guardPage(allowedRoles) {
 }
 
 async function authFetch(url, options = {}) {
-  const token = getToken();
-  if (!token) {
-    goToLogin();
-    throw new Error('Not logged in');
-  }
-  const response = await fetch(url, {
-    ...options,
-    headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` },
-  });
+  const response = await fetch(url, { ...options, credentials: 'same-origin' });
   if (response.status === 401) {
     goToLogin('expired');
     throw new Error('Session expired');
@@ -73,7 +62,6 @@ async function authFetch(url, options = {}) {
 
 window.QNextAuth = {
   saveSession,
-  getToken,
   getStoredUser,
   clearSession,
   homeForRole,

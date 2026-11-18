@@ -1,6 +1,4 @@
-// F12 – Patient sign-up page
-// Quick checks run in the browser for instant feedback; the server
-// (POST /auth/signup) re-checks everything, so these are for UX only.
+/* global QNextAuth */
 
 const form = document.getElementById('signupForm');
 const submitButton = document.getElementById('submitButton');
@@ -49,12 +47,10 @@ function checkField(name) {
   return !message;
 }
 
-// Live feedback: check a field once the user leaves it
 Object.keys(CHECKS).forEach((name) => {
   form[name].addEventListener('blur', () => checkField(name));
 });
 
-// Live "Passwords match" indicator
 form.confirmPassword.addEventListener('input', () => {
   const box = fieldBox('confirmPassword');
   const errorText = box.querySelector('.error-text');
@@ -70,7 +66,6 @@ form.confirmPassword.addEventListener('input', () => {
   }
 });
 
-// Show / hide password buttons
 document.querySelectorAll('.toggle-password').forEach((button) => {
   button.addEventListener('click', () => {
     const input = document.getElementById(button.dataset.target);
@@ -113,15 +108,15 @@ form.addEventListener('submit', async (event) => {
     const result = await response.json();
 
     if (response.status === 201) {
-      showMessage('success', 'Account created! Taking you to the login page…');
+      QNextAuth.saveSession(result.user);
+      showMessage('success', 'Account created! Taking you to your dashboard…');
       form.reset();
       setTimeout(() => {
-        window.location.href = './login.html?registered=1';
+        window.location.href = QNextAuth.homeForRole(result.user.role);
       }, 1500);
       return;
     }
 
-    // 400 (validation) or 409 (email/phone taken): show each error under its field
     if (result.errors) {
       Object.entries(result.errors).forEach(([name, message]) => setFieldError(name, message));
       showMessage('error', 'Please fix the highlighted fields.');
