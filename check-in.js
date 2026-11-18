@@ -26,8 +26,11 @@ function renderAppointments() {
   if (appointments === null) return;
   rowsElement.replaceChildren();
   const query = searchElement.value.trim().toLowerCase();
+  const appointmentReference = query.match(/^#?(\d+)$/);
   const visible = appointments.filter((appointment) => {
-    const matchesSearch = `${appointment.id} ${appointment.patient}`.toLowerCase().includes(query);
+    const matchesSearch = appointmentReference
+      ? appointment.id === Number(appointmentReference[1])
+      : appointment.patient.toLowerCase().includes(query);
     const matchesService = !serviceFilter.value || appointment.service === serviceFilter.value;
     return matchesSearch && matchesService;
   });
