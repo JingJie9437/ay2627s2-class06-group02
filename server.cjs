@@ -1,7 +1,7 @@
 const http = require('node:http');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
-const appointments = require('./data/sample-appointments.cjs');
+const sampleAppointments = require('./data/sample-appointments.cjs');
 
 // Serve only the prototype's public assets, never the repository directory.
 const publicFiles = new Map([
@@ -13,7 +13,7 @@ const publicFiles = new Map([
   ['/css/workspace.css', ['css/workspace.css', 'text/css; charset=utf-8']],
 ]);
 
-function createServer() {
+function createServer(listAppointments = () => sampleAppointments) {
   return http.createServer(async (request, response) => {
     const send = (status, type, body, headers = {}) => {
       response.writeHead(status, {
@@ -41,7 +41,12 @@ function createServer() {
       );
     }
     if (pathname === '/api/appointments') {
-      return json(200, { appointments });
+      try {
+        const appointments = await listAppointments();
+        return json(200, { appointments });
+      } catch {
+        return json(503, { error: 'Appointments are temporarily unavailable.' });
+      }
     }
     if (pathname === '/favicon.ico') {
       response.writeHead(204);
@@ -58,13 +63,27 @@ function createServer() {
   });
 }
 
-if (require.main === module) {
+async function start() {
   const port = Number(process.env.PORT || 4173);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('PORT must be an integer between 1 and 65535.');
   }
-  createServer().listen(port, '127.0.0.1', () => {
-    console.log(`QNext sample API prototype: http://localhost:${port}`);
+  let listAppointments;
+  if (process.argv.includes('--database')) {
+    const { createDemoDatabase, listBookedAppointments } = require('./data/demo-database.cjs');
+    const db = await createDemoDatabase();
+    listAppointments = () => listBookedAppointments(db);
+  }
+  const mode = listAppointments ? 'local database' : 'sample data';
+  createServer(listAppointments).listen(port, '127.0.0.1', () => {
+    console.log(`QNext demo (${mode}): http://localhost:${port}`);
+  });
+}
+
+if (require.main === module) {
+  start().catch((error) => {
+    console.error('Unable to start QNext:', error.message);
+    process.exitCode = 1;
   });
 }
 

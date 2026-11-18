@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { after, before, test } = require('node:test');
 const { createServer } = require('../server.cjs');
+const { createDemoDatabase, listBookedAppointments } = require('../data/demo-database.cjs');
 
 let server;
 let base;
@@ -58,6 +59,7 @@ test('does not expose server code, dependencies, configuration or arbitrary path
   for (const file of [
     '/server.cjs',
     '/data/sample-appointments.cjs',
+    '/data/demo-database.cjs',
     '/package.json',
     '/.env',
     '/.git/config',
@@ -66,4 +68,38 @@ test('does not expose server code, dependencies, configuration or arbitrary path
   ]) {
     assert.equal((await fetch(`${base}${file}`)).status, 404, file);
   }
+});
+
+test('database mode reads current bookings and excludes other dates and cancelled visits', async (t) => {
+  const db = await createDemoDatabase();
+  const dbServer = createServer(() => listBookedAppointments(db));
+  t.after(async () => {
+    await new Promise((resolve) => dbServer.close(resolve));
+    await db.close();
+  });
+  await new Promise((resolve) => dbServer.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${dbServer.address().port}/api/appointments`;
+
+  const response = await fetch(url);
+  assert.equal(response.status, 200);
+  const original = await (await fetch(`${base}/api/appointments`)).json();
+  assert.deepEqual(await response.json(), original);
+
+  await db.exec(`
+    UPDATE appointments SET status = 'CANCELLED' WHERE appointment_id = 1;
+    UPDATE appointments SET appointment_date = appointment_date + 1 WHERE appointment_id = 2;
+    UPDATE services SET name = 'Updated demo service' WHERE service_id = 2;
+  `);
+  const updated = await fetch(url);
+  assert.equal(updated.status, 200);
+  assert.deepEqual(await updated.json(), {
+    appointments: [{ ...original.appointments[2], service: 'Updated demo service' }],
+  });
+
+  await db.exec('DROP TABLE appointments');
+  const unavailable = await fetch(url);
+  assert.equal(unavailable.status, 503);
+  assert.deepEqual(await unavailable.json(), {
+    error: 'Appointments are temporarily unavailable.',
+  });
 });

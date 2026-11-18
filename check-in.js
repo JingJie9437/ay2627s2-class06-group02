@@ -122,7 +122,7 @@ async function resetDemo() {
     messageElement.dataset.error = 'true';
     messageElement.textContent =
       appointments === null
-        ? 'Unable to load appointments. Start the demo server with npm start, then select Reset demo data to retry.'
+        ? 'Unable to load appointments. Start the demo server, then select Reset demo data to retry.'
         : 'Unable to reset demo data. Your current appointments and check-ins are still here. Select Reset demo data to retry.';
   } finally {
     loading = false;
