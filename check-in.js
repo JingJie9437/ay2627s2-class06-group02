@@ -5,7 +5,7 @@ const serviceFilter = document.getElementById('service-filter');
 const messageElement = document.getElementById('message');
 const resetButton = document.getElementById('refresh');
 const appointmentsPanel = document.querySelector('.appointments-panel');
-let appointments = [];
+let appointments = null;
 let loading = false;
 
 function renderServices() {
@@ -23,6 +23,7 @@ function renderServices() {
 }
 
 function renderAppointments() {
+  if (appointments === null) return;
   rowsElement.replaceChildren();
   const query = searchElement.value.trim().toLowerCase();
   const visible = appointments.filter((appointment) => {
@@ -59,12 +60,14 @@ function renderAppointments() {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = 'Check in';
+      button.disabled = loading;
       button.setAttribute('aria-label', `Check in ${appointment.patient}`);
       button.addEventListener('click', () => {
         // Page-local simulation; this is not a real ticket allocation service.
-        if (appointment.queue) return;
+        if (loading || appointment.queue) return;
         const next = appointments.filter((item) => item.queue).length + 1;
         appointment.queue = `Q-${String(next).padStart(3, '0')}`;
+        messageElement.dataset.error = 'false';
         messageElement.textContent = `Demo check-in complete: ${appointment.patient}, queue ${appointment.queue}.`;
         renderAppointments();
       });
@@ -82,14 +85,9 @@ async function resetDemo() {
   searchElement.disabled = true;
   serviceFilter.disabled = true;
   appointmentsPanel.setAttribute('aria-busy', 'true');
-  appointments = [];
-  rowsElement.replaceChildren();
-  document.getElementById('empty').hidden = true;
-  searchElement.value = '';
-  renderServices();
+  renderAppointments();
   messageElement.dataset.error = 'false';
   messageElement.textContent = 'Loading sample appointments…';
-  let loaded = false;
   try {
     const response = await fetch('/api/appointments');
     if (!response.ok) throw new Error('The sample API is unavailable.');
@@ -112,21 +110,23 @@ async function resetDemo() {
       service,
       time,
     }));
+    searchElement.value = '';
     renderServices();
-    renderAppointments();
-    loaded = true;
     messageElement.textContent = appointments.length
       ? 'Sample appointments loaded from the API.'
       : 'The sample API returned no appointments.';
   } catch {
     messageElement.dataset.error = 'true';
     messageElement.textContent =
-      'Unable to load appointments. Start the demo server with npm start, then select Reset demo data to retry.';
+      appointments === null
+        ? 'Unable to load appointments. Start the demo server with npm start, then select Reset demo data to retry.'
+        : 'Unable to reset demo data. Your current appointments and check-ins are still here. Select Reset demo data to retry.';
   } finally {
     loading = false;
     resetButton.disabled = false;
-    searchElement.disabled = !loaded;
-    serviceFilter.disabled = !loaded;
+    searchElement.disabled = appointments === null;
+    serviceFilter.disabled = appointments === null;
+    renderAppointments();
     appointmentsPanel.setAttribute('aria-busy', 'false');
   }
 }
