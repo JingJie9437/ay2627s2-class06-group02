@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Patient Dashboard | QNext</title>
+    <style>
+      :root {
+        font-family: Arial, sans-serif;
+        color: #18314d;
+        background: #f3f7fb;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+      }
+
+      .layout {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        width: 235px;
+        flex-shrink: 0;
+        padding: 28px 18px;
+        background: #092e50;
+        color: white;
+      }
+
+      .brand {
+        font-size: 26px;
+        font-weight: 700;
+        margin-bottom: 42px;
+      }
+
+      .brand span {
+        color: #37c9bd;
+      }
+
+      .nav-link {
+        display: block;
+        color: #dceaf6;
+        padding: 13px 14px;
+        margin-bottom: 7px;
+        text-decoration: none;
+        border-radius: 8px;
+      }
+
+      .nav-link:hover,
+      .nav-link.active {
+        background: #15527b;
+        color: white;
+      }
+
+      main {
+        flex: 1;
+        min-width: 0;
+        padding: 35px;
+      }
+
+      .subtitle {
+        color: #60748a;
+        line-height: 1.5;
+      }
+
+      .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+        margin-top: 28px;
+      }
+
+      .card {
+        background: white;
+        padding: 28px;
+        border-radius: 14px;
+        box-shadow: 0 4px 18px #102d4810;
+      }
+
+      .card h2 {
+        margin-top: 0;
+        font-size: 20px;
+      }
+
+      .card p {
+        line-height: 1.6;
+      }
+
+      .wide {
+        grid-column: 1 / -1;
+      }
+
+      .button {
+        display: inline-block;
+        padding: 12px 18px;
+        border-radius: 8px;
+        background: #15527b;
+        color: white;
+        text-decoration: none;
+        font-weight: 600;
+        margin-top: 12px;
+      }
+
+      .button:hover {
+        background: #092e50;
+      }
+
+      .shortcuts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .status {
+        color: #60748a;
+      }
+
+      .error {
+        color: #b42318;
+      }
+
+      .logout {
+        margin-top: 25px;
+        padding: 12px 14px;
+        width: 100%;
+        border: 1px solid #aac4d8;
+        border-radius: 8px;
+        background: transparent;
+        color: white;
+        cursor: pointer;
+        font: inherit;
+        text-align: left;
+      }
+
+      .logout:hover {
+        background: #15527b;
+      }
+
+      @media (max-width: 800px) {
+        .layout {
+          flex-direction: column;
+        }
+
+        .sidebar {
+          width: 100%;
+          padding: 18px;
+        }
+
+        .brand {
+          margin-bottom: 20px;
+        }
+
+        main {
+          padding: 22px;
+        }
+
+        .dashboard-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">Q<span>Next</span></div>
+
+        <nav aria-label="Patient navigation">
+          <a class="nav-link active" href="patient-dashboard.html" aria-current="page">Dashboard</a>
+          <a class="nav-link" href="booking.html">Book Appointment</a>
+          <a class="nav-link" href="my-appointments.html">My Appointments</a>
+          <a class="nav-link" href="my-queue.html">My Queue</a>
+          <a class="nav-link" href="notifications.html">Notifications</a>
+          <a class="nav-link" href="profile.html">My Profile</a>
+        </nav>
+
+        <button class="logout" id="logoutButton" type="button">Log Out</button>
+      </aside>
+
+      <main>
+        <h1 id="welcomeMessage">Welcome to QNext</h1>
+
+        <p class="subtitle">Manage your appointments and access your clinic services.</p>
+
+        <p id="profileStatus" class="status" role="status">Loading your profile...</p>
+
+        <div class="dashboard-grid">
+          <section class="card wide" aria-labelledby="appointmentHeading">
+            <h2 id="appointmentHeading">Next Appointment</h2>
+
+            <p id="appointmentStatus" class="status" role="status">
+              Appointment information is not available yet.
+            </p>
+
+            <a class="button" href="my-appointments.html"> View My Appointments </a>
+          </section>
+
+          <section class="card" aria-labelledby="bookingHeading">
+            <h2 id="bookingHeading">Book an Appointment</h2>
+
+            <p>Schedule a consultation at Rivermede Medical Clinic.</p>
+
+            <a class="button" href="booking.html"> Book Appointment </a>
+          </section>
+
+          <section class="card" aria-labelledby="profileHeading">
+            <h2 id="profileHeading">My Profile</h2>
+
+            <p>Review and update your personal information.</p>
+
+            <a class="button" href="profile.html"> Manage Profile </a>
+          </section>
+
+          <section class="card wide" aria-labelledby="shortcutsHeading">
+            <h2 id="shortcutsHeading">Quick Access</h2>
+
+            <div class="shortcuts">
+              <a class="button" href="my-appointments.html"> My Appointments </a>
+
+              <a class="button" href="my-queue.html"> My Queue </a>
+
+              <a class="button" href="notifications.html"> Notifications </a>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script src="./js/auth-session.js"></script>
+    <script>
+      'use strict';
+
+      const currentUser = QNextAuth.guardPage(['PATIENT']);
+
+      if (currentUser) {
+        const welcomeMessage = document.getElementById('welcomeMessage');
+        const profileStatus = document.getElementById('profileStatus');
+
+        document.getElementById('logoutButton').addEventListener('click', () => {
+          QNextAuth.logout();
+        });
+
+        async function loadDashboard() {
+          try {
+            const response = await QNextAuth.authFetch('/api/patients/me');
+
+            if (!response.ok) {
+              throw new Error('Unable to load patient profile.');
+            }
+
+            const profile = await response.json();
+
+            welcomeMessage.textContent = `Welcome, ${profile.fullName}`;
+            profileStatus.textContent = 'Your patient dashboard is ready.';
+          } catch (error) {
+            profileStatus.textContent = error.message;
+            profileStatus.classList.add('error');
+          }
+        }
+
+        loadDashboard();
+      }
+    </script>
+  </body>
+</html>
