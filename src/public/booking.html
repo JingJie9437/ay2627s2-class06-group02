@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Book Appointment | QNext</title>
+    <style>
+      :root {
+        font-family: Arial, sans-serif;
+        color: #172b4d;
+        background: #f4f7fb;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+      }
+
+      .layout {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      aside {
+        width: 245px;
+        padding: 28px 20px;
+        background: #102a43;
+        color: white;
+      }
+
+      aside h1 {
+        margin: 0 0 35px;
+        color: #5eead4;
+      }
+
+      nav a {
+        display: block;
+        padding: 13px;
+        margin-bottom: 8px;
+        color: #e2e8f0;
+        text-decoration: none;
+        border-radius: 8px;
+      }
+
+      nav a:hover,
+      nav a.active {
+        background: #1d4966;
+      }
+
+      main {
+        flex: 1;
+        padding: 45px;
+      }
+
+      .card {
+        max-width: 720px;
+        padding: 32px;
+        background: white;
+        border-radius: 14px;
+        box-shadow: 0 4px 20px #102a4312;
+      }
+
+      h2 {
+        margin-top: 0;
+      }
+
+      .subtitle {
+        color: #64748b;
+        margin-bottom: 30px;
+      }
+
+      label {
+        display: block;
+        margin: 20px 0 8px;
+        font-weight: 600;
+      }
+
+      select,
+      input {
+        width: 100%;
+        padding: 13px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 15px;
+        background: white;
+      }
+
+      button {
+        padding: 13px 22px;
+        border: 0;
+        border-radius: 8px;
+        background: #0d9488;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        background: #94a3b8;
+        cursor: not-allowed;
+      }
+
+      .actions {
+        margin-top: 28px;
+      }
+
+      .message {
+        margin-top: 20px;
+        padding: 14px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        white-space: pre-wrap;
+      }
+
+      .message:empty {
+        display: none;
+      }
+
+      .note {
+        margin-top: 20px;
+        color: #64748b;
+        font-size: 13px;
+      }
+
+      @media (max-width: 700px) {
+        .layout {
+          flex-direction: column;
+        }
+
+        aside {
+          width: 100%;
+        }
+
+        main {
+          padding: 20px;
+        }
+
+        .card {
+          padding: 22px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="layout">
+      <aside>
+        <h1>QNext</h1>
+        <nav aria-label="Patient navigation">
+          <a href="./patient-dashboard.html">Dashboard</a>
+          <a class="active" href="./booking.html">Book Appointment</a>
+          <a href="./my-appointments.html">My Appointments</a>
+          <a href="./profile.html">My Profile</a>
+        </nav>
+      </aside>
+
+      <main>
+        <div class="card">
+          <h2>Book an Appointment</h2>
+          <p class="subtitle">Rivermede Medical Clinic</p>
+
+          <form id="bookingForm">
+            <label for="service">1. Select Service</label>
+            <select id="service" required disabled>
+              <option value="">Loading services...</option>
+            </select>
+
+            <label for="doctor">2. Select Doctor</label>
+            <select id="doctor" required disabled>
+              <option value="">Select a service first</option>
+            </select>
+
+            <label for="date">3. Appointment Date</label>
+            <input id="date" type="date" required />
+
+            <label for="time">4. Appointment Time</label>
+            <input id="time" type="time" required />
+
+            <div class="actions">
+              <button id="submitButton" type="submit" disabled>Request Appointment</button>
+            </div>
+          </form>
+
+          <div id="message" class="message" role="status" aria-live="polite"></div>
+
+          <p class="note">
+            Appointment requests require server-side availability confirmation. Selecting a date and
+            time does not guarantee that the slot is available.
+          </p>
+        </div>
+      </main>
+    </div>
+
+    <script src="./js/auth-session.js"></script>
+
+    <script>
+      'use strict';
+
+      QNextAuth.guardPage(['PATIENT']);
+
+      const serviceSelect = document.getElementById('service');
+      const doctorSelect = document.getElementById('doctor');
+      const dateInput = document.getElementById('date');
+      const timeInput = document.getElementById('time');
+      const form = document.getElementById('bookingForm');
+      const submitButton = document.getElementById('submitButton');
+      const message = document.getElementById('message');
+
+      function showMessage(text) {
+        message.textContent = text;
+      }
+
+      function updateSubmitState() {
+        submitButton.disabled =
+          !serviceSelect.value || !doctorSelect.value || !dateInput.value || !timeInput.value;
+      }
+
+      function populateOptions(select, items, idField) {
+        select.replaceChildren();
+
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Please select';
+        select.appendChild(placeholder);
+
+        for (const item of items) {
+          const option = document.createElement('option');
+          option.value = item[idField];
+          option.textContent = item.name;
+          select.appendChild(option);
+        }
+
+        select.disabled = items.length === 0;
+      }
+
+      async function loadServices() {
+        try {
+          const response = await QNextAuth.authFetch('/api/services');
+
+          if (!response.ok) {
+            throw new Error('Unable to load services.');
+          }
+
+          const services = await response.json();
+
+          if (!Array.isArray(services)) {
+            throw new Error('Invalid service response.');
+          }
+
+          populateOptions(serviceSelect, services, 'service_id');
+
+          if (services.length === 0) {
+            showMessage('No active services are currently available.');
+          }
+        } catch (error) {
+          serviceSelect.disabled = true;
+          showMessage(error.message);
+        }
+      }
+
+      async function loadDoctors() {
+        const serviceId = serviceSelect.value;
+
+        doctorSelect.disabled = true;
+        doctorSelect.replaceChildren();
+        updateSubmitState();
+        showMessage('');
+
+        if (!serviceId) {
+          return;
+        }
+
+        try {
+          const response = await QNextAuth.authFetch(
+            `/api/doctors?serviceId=${encodeURIComponent(serviceId)}`,
+          );
+
+          if (!response.ok) {
+            throw new Error('Unable to load doctors.');
+          }
+
+          const doctors = await response.json();
+
+          if (!Array.isArray(doctors)) {
+            throw new Error('Invalid doctor response.');
+          }
+
+          populateOptions(doctorSelect, doctors, 'doctor_id');
+
+          if (doctors.length === 0) {
+            showMessage('No active doctors provide this service.');
+          }
+        } catch (error) {
+          showMessage(error.message);
+        }
+      }
+
+      serviceSelect.addEventListener('change', loadDoctors);
+      doctorSelect.addEventListener('change', updateSubmitState);
+      dateInput.addEventListener('change', updateSubmitState);
+      timeInput.addEventListener('change', updateSubmitState);
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        if (submitButton.disabled) {
+          return;
+        }
+
+        submitButton.disabled = true;
+        showMessage('Submitting appointment request...');
+
+        const booking = {
+          serviceId: Number(serviceSelect.value),
+          doctorId: Number(doctorSelect.value),
+          appointmentDate: dateInput.value,
+          appointmentTime: timeInput.value,
+        };
+
+        try {
+          const response = await QNextAuth.authFetch('/api/appointments', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(booking),
+          });
+
+          const result = await response.json();
+
+          if (!response.ok) {
+            showMessage(result.error || 'Appointment request failed.');
+            return;
+          }
+
+          showMessage(`Appointment confirmed. Reference: ${result.appointmentId}`);
+          form.reset();
+          doctorSelect.disabled = true;
+        } catch (error) {
+          showMessage(`Appointment request failed: ${error.message}`);
+        } finally {
+          updateSubmitState();
+        }
+      });
+
+      loadServices();
+    </script>
+  </body>
+</html>
