@@ -186,6 +186,11 @@ Queue tickets are created by the Admin check-in transaction through the internal
 helper; patients cannot create tickets directly. Estimated wait time uses the service duration
 multiplied by the number of tickets ahead.
 
+For a UI-only sample ticket that does not read or write the database, open
+`/my-queue.html?demo=1`. Add `&status=CALLED` or `&status=COMPLETED` to preview those states; the
+default demo status is `WAITING`. The page labels demo data clearly, and normal queue behavior is
+unchanged when `demo=1` is omitted.
+
 ### Somethings (CRUD)
 
 | Method   | Endpoint          | Description        | Status Codes |

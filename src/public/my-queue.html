@@ -73,6 +73,16 @@
             </button>
           </div>
 
+          <div class="demo-notice" id="demoNotice" role="note" hidden>
+            <strong>Demo mode</strong>
+            <span>Sample ticket only; this does not create or change a database record.</span>
+            <nav aria-label="Demo ticket status">
+              <a data-demo-status="WAITING">Waiting</a>
+              <a data-demo-status="CALLED">Called</a>
+              <a data-demo-status="COMPLETED">Completed</a>
+            </nav>
+          </div>
+
           <div class="queue-layout" id="queueContent" aria-live="polite" aria-busy="true">
             <section class="ticket-card" aria-labelledby="ticket-heading">
               <div class="ticket-card-top">

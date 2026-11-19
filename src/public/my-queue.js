@@ -3,7 +3,19 @@ const queueContent = document.getElementById('queueContent');
 const queueMessage = document.getElementById('queueMessage');
 const messageText = document.getElementById('messageText');
 const lastUpdated = document.getElementById('lastUpdated');
+const demoNotice = document.getElementById('demoNotice');
 let refreshTimer;
+
+function getClinicDate() {
+  const dateParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Singapore',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
 
 function formatQueueNumber(number) {
   return `Q-${String(number).padStart(3, '0')}`;
@@ -86,6 +98,37 @@ async function loadQueue() {
   refreshButton.disabled = true;
   queueContent.setAttribute('aria-busy', 'true');
   try {
+    const searchParams = new URLSearchParams(window.location.search);
+    if (searchParams.get('demo') === '1') {
+      const requestedStatus = searchParams.get('status') || 'WAITING';
+      const demoStatus = ['WAITING', 'CALLED', 'COMPLETED'].find(
+        (status) => status === requestedStatus.toUpperCase(),
+      );
+      if (!demoStatus) {
+        throw new Error('Unsupported demo status. Choose WAITING, CALLED, or COMPLETED.');
+      }
+
+      demoNotice.hidden = false;
+      demoNotice.querySelectorAll('[data-demo-status]').forEach((link) => {
+        const status = link.dataset.demoStatus;
+        link.href = `?demo=1&status=${status}`;
+        if (status === demoStatus) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+
+      renderTicket({
+        serviceName: 'General Consultation',
+        queueDate: getClinicDate(),
+        queueNumber: 15,
+        status: demoStatus,
+        nowCalling: demoStatus === 'WAITING' ? 12 : demoStatus === 'CALLED' ? 15 : null,
+        ticketsAhead: demoStatus === 'WAITING' ? 3 : 0,
+        estimatedWaitMinutes: demoStatus === 'WAITING' ? 45 : null,
+      });
+      lastUpdated.textContent = 'Sample data · not connected to the database';
+      return;
+    }
+
     const response = await fetch('/api/queue/me', {
       headers: { Accept: 'application/json' },
       credentials: 'same-origin',
