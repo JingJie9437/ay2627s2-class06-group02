@@ -9,6 +9,7 @@
 -- ─────────────────────────────────────────────────────────
 
 -- Drop existing tables
+DROP TABLE IF EXISTS appointments CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 DROP TABLE IF EXISTS "Something" CASCADE;
 DROP TABLE IF EXISTS "Person" CASCADE;
@@ -49,3 +50,23 @@ CREATE TABLE users (
 
 -- Indexes
 CREATE UNIQUE INDEX "Person_email_key" ON "Person"("email");
+-- Appointment booking
+
+CREATE TABLE appointments (
+    appointment_id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(user_id),
+    service_id INTEGER NOT NULL,
+    doctor_id INTEGER NOT NULL,
+    appointment_date DATE NOT NULL,
+    appointment_time TIME NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'BOOKED',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT appointments_status_check
+        CHECK (status IN ('BOOKED', 'CANCELLED', 'COMPLETED'))
+);
+
+-- Prevent double booking of the same doctor and time slot
+CREATE UNIQUE INDEX appointments_doctor_slot_unique
+ON appointments (doctor_id, appointment_date, appointment_time)
+WHERE status = 'BOOKED';
