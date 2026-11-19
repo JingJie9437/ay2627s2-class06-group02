@@ -2,7 +2,7 @@ const USER_KEY = 'qnextUser';
 
 const ROLE_HOME = {
   PATIENT: './dashboard.html',
-  ADMIN: './dashboard.html',
+  ADMIN: './admin-dashboard.html',
 };
 
 function saveSession(user) {

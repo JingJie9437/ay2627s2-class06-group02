@@ -65,13 +65,13 @@ CREATE TABLE appointments (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT appointments_status_check
-        CHECK (status IN ('BOOKED', 'CANCELLED', 'COMPLETED'))
+        CHECK (status IN ('BOOKED', 'CHECKED_IN', 'CANCELLED', 'COMPLETED'))
 );
 
 -- Prevent double booking of the same doctor and time slot
 CREATE UNIQUE INDEX appointments_doctor_slot_unique
 ON appointments (doctor_id, appointment_date, appointment_time)
-WHERE status = 'BOOKED';
+WHERE status IN ('BOOKED', 'CHECKED_IN');
 
 -- QNext F03: Clinic Services Management
 -- Owned by Member 1

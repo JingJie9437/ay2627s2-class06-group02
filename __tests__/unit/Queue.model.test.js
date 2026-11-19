@@ -77,7 +77,7 @@ describe('Queue.model - getMyQueue', () => {
     });
     expect(pool.query).toHaveBeenNthCalledWith(
       1,
-      expect.stringContaining('appointment.patient_id = $1'),
+      expect.stringContaining('appointment.user_id = $1'),
       [3],
     );
   });
