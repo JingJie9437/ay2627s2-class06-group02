@@ -70,3 +70,54 @@ CREATE TABLE appointments (
 CREATE UNIQUE INDEX appointments_doctor_slot_unique
 ON appointments (doctor_id, appointment_date, appointment_time)
 WHERE status = 'BOOKED';
+
+-- QNext F03: Clinic Services Management
+-- Owned by Member 1
+CREATE TABLE IF NOT EXISTS services (
+    service_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    description TEXT,
+    duration_minutes INTEGER NOT NULL CHECK (duration_minutes > 0),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- QNext F04: Doctor Profile Management
+-- Owned by Member 1
+
+CREATE TABLE IF NOT EXISTS doctors (
+    doctor_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    specialisation VARCHAR(100) NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+-- QNext F04: Doctor-Service Assignments
+-- Records which services each doctor provides
+CREATE TABLE IF NOT EXISTS doctor_services (
+    doctor_id INTEGER NOT NULL,
+    service_id INTEGER NOT NULL,
+
+    PRIMARY KEY (doctor_id, service_id),
+
+    FOREIGN KEY (doctor_id)
+        REFERENCES doctors(doctor_id),
+
+    FOREIGN KEY (service_id)
+        REFERENCES services(service_id)
+);
+
+-- QNext F04: Doctor Working Schedules
+-- Owned by Member 1
+
+CREATE TABLE IF NOT EXISTS doctor_schedules (
+    schedule_id SERIAL PRIMARY KEY,
+    doctor_id INTEGER NOT NULL,
+    date DATE NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+
+    FOREIGN KEY (doctor_id)
+        REFERENCES doctors(doctor_id),
+
+    CONSTRAINT valid_schedule_time
+        CHECK (start_time < end_time)
+);

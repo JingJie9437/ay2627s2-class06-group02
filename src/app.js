@@ -7,6 +7,11 @@ const somethingRouter = require('./routers/Something.router');
 const personRouter = require('./routers/Person.router');
 const profileRouter = require('./routers/profileRouter');
 const appointmentRouter = require('./routers/appointmentRouter');
+const adminServiceRouter = require('./routers/AdminService.router');
+const adminDoctorRouter = require('./routers/AdminDoctor.router');
+const serviceRouter = require('./routers/Service.router');
+const doctorRouter = require('./routers/Doctor.router');
+const { requireAuth } = require('./middlewares/auth.middleware');
 const authRouter = require('./routers/Auth.router');
 const app = express();
 
@@ -23,6 +28,10 @@ app.get('/favicon.ico', (req, res) => res.status(204).end());
 app.use('/somethings', somethingRouter);
 app.use('/persons', personRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/admin/services', requireAuth, adminServiceRouter);
+app.use('/api/admin/doctors', requireAuth, adminDoctorRouter);
+app.use('/api/services', serviceRouter);
+app.use('/api/doctors', doctorRouter);
 app.use('/api/users', profileRouter);
 app.use('/api/appointments', appointmentRouter);
 
