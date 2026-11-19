@@ -1,7 +1,11 @@
 const assert = require('node:assert/strict');
 const { after, before, test } = require('node:test');
 const { createServer } = require('../server.cjs');
-const { createDemoDatabase, listBookedAppointments } = require('../data/demo-database.cjs');
+const {
+  checkInAppointment,
+  createDemoDatabase,
+  listBookedAppointments,
+} = require('../data/demo-database.cjs');
 
 let server;
 let base;
@@ -96,10 +100,61 @@ test('database mode reads current bookings and excludes other dates and cancelle
     appointments: [{ ...original.appointments[2], service: 'Updated demo service' }],
   });
 
-  await db.exec('DROP TABLE appointments');
+  await db.exec('ALTER TABLE appointments RENAME TO unavailable_appointments');
   const unavailable = await fetch(url);
   assert.equal(unavailable.status, 503);
   assert.deepEqual(await unavailable.json(), {
     error: 'Appointments are temporarily unavailable.',
   });
+});
+
+test('database check-in stores one ticket per appointment and numbers each service separately', async (t) => {
+  const db = await createDemoDatabase();
+  const dbServer = createServer(
+    () => listBookedAppointments(db),
+    (id) => checkInAppointment(db, id),
+  );
+  t.after(async () => {
+    await new Promise((resolve) => dbServer.close(resolve));
+    await db.close();
+  });
+  await new Promise((resolve) => dbServer.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${dbServer.address().port}/api/appointments`;
+  const post = (id) =>
+    fetch(`${url}/${id}/check-in`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+  assert.equal((await post('invalid')).status, 400);
+  assert.equal((await post(999)).status, 404);
+  assert.equal((await fetch(`${url}/1/check-in`, { method: 'POST' })).status, 415);
+  const firstAndRepeat = await Promise.all([post(1), post(1)]);
+  assert.deepEqual(firstAndRepeat.map((response) => response.status).sort(), [200, 201]);
+  for (const response of firstAndRepeat)
+    assert.deepEqual(await response.json(), { queue: 'Q-001' });
+
+  await db.exec("UPDATE appointments SET status = 'CANCELLED' WHERE appointment_id = 2");
+  assert.equal((await post(2)).status, 409);
+  await db.exec("UPDATE appointments SET status = 'BOOKED' WHERE appointment_id = 2");
+  const second = await post(2);
+  assert.equal(second.status, 201);
+  assert.deepEqual(await second.json(), { queue: 'Q-002' });
+  const otherService = await post(3);
+  assert.equal(otherService.status, 201);
+  assert.deepEqual(await otherService.json(), { queue: 'Q-001' });
+
+  const { appointments, checkInMode } = await (await fetch(url)).json();
+  assert.equal(checkInMode, 'database');
+  assert.deepEqual(
+    appointments.map((row) => row.queue),
+    ['Q-001', 'Q-002', 'Q-001'],
+  );
+  const { rows } = await db.query(
+    'SELECT appointment_id, status FROM queue_tickets ORDER BY appointment_id',
+  );
+  assert.deepEqual(
+    rows,
+    [1, 2, 3].map((appointment_id) => ({ appointment_id, status: 'WAITING' })),
+  );
 });

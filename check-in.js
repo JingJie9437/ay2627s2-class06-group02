@@ -4,6 +4,8 @@ const searchElement = document.getElementById('search');
 const serviceFilter = document.getElementById('service-filter');
 const messageElement = document.getElementById('message');
 const resetButton = document.getElementById('refresh');
+const refreshLabel = document.getElementById('refresh-label');
+const queueNote = document.getElementById('queue-note');
 const appointmentsPanel = document.querySelector('.appointments-panel');
 const appointmentSummary = document.getElementById('appointment-summary');
 const totalCount = document.getElementById('appointment-total');
@@ -11,6 +13,7 @@ const awaitingCount = document.getElementById('appointment-awaiting');
 const checkedInCount = document.getElementById('appointment-checked-in');
 let appointments = null;
 let loading = false;
+let databaseCheckIn = false;
 
 function renderServices() {
   serviceFilter.replaceChildren();
@@ -68,22 +71,14 @@ function renderAppointments() {
       row.append(cell);
     }
     const action = document.createElement('td');
-    if (appointment.queue) action.textContent = 'Ticket issued (demo)';
+    if (appointment.queue) action.textContent = 'Ticket issued';
     else {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = 'Check in';
       button.disabled = loading;
       button.setAttribute('aria-label', `Check in ${appointment.patient}`);
-      button.addEventListener('click', () => {
-        // Page-local simulation; this is not a real ticket allocation service.
-        if (loading || appointment.queue) return;
-        const next = appointments.filter((item) => item.queue).length + 1;
-        appointment.queue = `Q-${String(next).padStart(3, '0')}`;
-        messageElement.dataset.error = 'false';
-        messageElement.textContent = `Demo check-in complete: ${appointment.patient}, queue ${appointment.queue}.`;
-        renderAppointments();
-      });
+      button.addEventListener('click', () => checkIn(appointment));
       action.append(button);
     }
     row.append(action);
@@ -91,14 +86,51 @@ function renderAppointments() {
   }
 }
 
-async function resetDemo() {
-  if (loading) return;
-  loading = true;
-  resetButton.disabled = true;
-  searchElement.disabled = true;
-  serviceFilter.disabled = true;
-  appointmentsPanel.setAttribute('aria-busy', 'true');
+function setLoading(busy) {
+  loading = busy;
+  resetButton.disabled = busy;
+  searchElement.disabled = busy || appointments === null;
+  serviceFilter.disabled = busy || appointments === null;
+  appointmentsPanel.setAttribute('aria-busy', String(busy));
   renderAppointments();
+}
+
+async function checkIn(appointment) {
+  if (loading || appointment.queue) return;
+  messageElement.dataset.error = 'false';
+  if (!databaseCheckIn) {
+    const next = appointments.filter((item) => item.queue).length + 1;
+    appointment.queue = `Q-${String(next).padStart(3, '0')}`;
+    messageElement.textContent = `Demo check-in complete: ${appointment.patient}, queue ${appointment.queue}.`;
+    renderAppointments();
+    return;
+  }
+
+  setLoading(true);
+  messageElement.textContent = `Checking in ${appointment.patient}…`;
+  try {
+    const response = await fetch(`/api/appointments/${appointment.id}/check-in`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Unable to check in. Please try again.');
+    if (typeof data.queue !== 'string')
+      throw new Error('The server did not return a queue number.');
+    appointment.queue = data.queue;
+    messageElement.textContent = `Check-in saved: ${appointment.patient}, queue ${appointment.queue}.`;
+  } catch (error) {
+    messageElement.dataset.error = 'true';
+    messageElement.textContent =
+      error instanceof TypeError ? 'Unable to connect. Please try again.' : error.message;
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function loadAppointments() {
+  if (loading) return;
+  setLoading(true);
   messageElement.dataset.error = 'false';
   messageElement.textContent = 'Loading sample appointments…';
   try {
@@ -111,20 +143,31 @@ async function resetDemo() {
         (row) =>
           row &&
           Number.isInteger(row.id) &&
-          ['patient', 'doctor', 'service', 'time'].every((key) => typeof row[key] === 'string'),
+          ['patient', 'doctor', 'service', 'time'].every((key) => typeof row[key] === 'string') &&
+          (row.queue === undefined || typeof row.queue === 'string'),
       )
     ) {
       throw new Error('The sample API returned an unexpected response.');
     }
-    appointments = data.appointments.map(({ id, patient, doctor, service, time }) => ({
+    const previousService = serviceFilter.value;
+    databaseCheckIn = data.checkInMode === 'database';
+    appointments = data.appointments.map(({ id, patient, doctor, service, time, queue }) => ({
       id,
       patient,
       doctor,
       service,
       time,
+      queue,
     }));
-    searchElement.value = '';
+    if (!databaseCheckIn) searchElement.value = '';
     renderServices();
+    if (databaseCheckIn && appointments.some((row) => row.service === previousService)) {
+      serviceFilter.value = previousService;
+    }
+    refreshLabel.textContent = databaseCheckIn ? 'Refresh appointments' : 'Reset demo data';
+    queueNote.textContent = databaseCheckIn
+      ? 'Queue numbers are issued per service. Check-ins are saved until the demo server restarts.'
+      : 'Queue numbers are simulated and reset when the page reloads.';
     messageElement.textContent = appointments.length
       ? 'Sample appointments loaded from the API.'
       : 'The sample API returned no appointments.';
@@ -133,18 +176,13 @@ async function resetDemo() {
     messageElement.textContent =
       appointments === null
         ? 'Unable to load appointments. Start the demo server, then select Reset demo data to retry.'
-        : 'Unable to reset demo data. Your current appointments and check-ins are still here. Select Reset demo data to retry.';
+        : 'Unable to reload appointments. Your current list and check-ins are still here. Try again.';
   } finally {
-    loading = false;
-    resetButton.disabled = false;
-    searchElement.disabled = appointments === null;
-    serviceFilter.disabled = appointments === null;
-    renderAppointments();
-    appointmentsPanel.setAttribute('aria-busy', 'false');
+    setLoading(false);
   }
 }
 
 searchElement.addEventListener('input', renderAppointments);
 serviceFilter.addEventListener('change', renderAppointments);
-resetButton.addEventListener('click', resetDemo);
-resetDemo();
+resetButton.addEventListener('click', loadAppointments);
+loadAppointments();

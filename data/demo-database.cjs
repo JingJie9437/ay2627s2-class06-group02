@@ -20,6 +20,22 @@ async function createDemoDatabase() {
         appointment_time time NOT NULL,
         status text NOT NULL DEFAULT 'BOOKED' CHECK (status IN ('BOOKED', 'CANCELLED', 'COMPLETED'))
       );
+      CREATE TABLE queue_counters (
+        service_id integer NOT NULL REFERENCES services (service_id),
+        queue_date date NOT NULL,
+        next_number integer NOT NULL,
+        PRIMARY KEY (service_id, queue_date)
+      );
+      CREATE TABLE queue_tickets (
+        ticket_id serial PRIMARY KEY,
+        appointment_id integer NOT NULL UNIQUE REFERENCES appointments (appointment_id),
+        service_id integer NOT NULL REFERENCES services (service_id),
+        queue_date date NOT NULL,
+        queue_number integer NOT NULL,
+        status text NOT NULL DEFAULT 'WAITING',
+        checked_in_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (service_id, queue_date, queue_number)
+      );
     `);
 
     const doctors = [...new Set(sampleAppointments.map((row) => row.doctor))];
@@ -49,15 +65,63 @@ async function createDemoDatabase() {
 async function listBookedAppointments(db) {
   const { rows } = await db.query(`
     SELECT a.appointment_id AS id, u."fullName" AS patient, d.name AS doctor,
-           s.name AS service, left(a.appointment_time::text, 5) AS time
+           s.name AS service, left(a.appointment_time::text, 5) AS time, q.queue_number
     FROM appointments a
     JOIN "User" u ON u."id" = a.user_id
     JOIN doctors d ON d.doctor_id = a.doctor_id
     JOIN services s ON s.service_id = a.service_id
+    LEFT JOIN queue_tickets q ON q.appointment_id = a.appointment_id
     WHERE a.appointment_date = ${singaporeToday} AND a.status = 'BOOKED'
     ORDER BY a.appointment_time, a.appointment_id
   `);
-  return rows;
+  return rows.map(({ queue_number, ...appointment }) =>
+    queue_number === null
+      ? appointment
+      : { ...appointment, queue: formatQueueNumber(queue_number) },
+  );
 }
 
-module.exports = { createDemoDatabase, listBookedAppointments };
+function formatQueueNumber(number) {
+  return `Q-${String(number).padStart(3, '0')}`;
+}
+
+async function checkInAppointment(db, id) {
+  return db.transaction(async (tx) => {
+    const {
+      rows: [appointment],
+    } = await tx.query(
+      `SELECT service_id, appointment_date::text AS queue_date, status
+       FROM appointments WHERE appointment_id = $1 AND appointment_date = ${singaporeToday}
+       FOR UPDATE`,
+      [id],
+    );
+    if (!appointment) return { status: 404, error: 'Appointment not found for today.' };
+    if (appointment.status !== 'BOOKED')
+      return { status: 409, error: 'Only booked appointments can be checked in.' };
+
+    const {
+      rows: [existing],
+    } = await tx.query('SELECT queue_number FROM queue_tickets WHERE appointment_id = $1', [id]);
+    if (existing) return { status: 200, queue: formatQueueNumber(existing.queue_number) };
+
+    // Use the queue team's per-service, per-day numbering contract in this demo.
+    const {
+      rows: [counter],
+    } = await tx.query(
+      `INSERT INTO queue_counters (service_id, queue_date, next_number)
+       VALUES ($1, $2, 2)
+       ON CONFLICT (service_id, queue_date)
+       DO UPDATE SET next_number = queue_counters.next_number + 1
+       RETURNING next_number - 1 AS queue_number`,
+      [appointment.service_id, appointment.queue_date],
+    );
+    await tx.query(
+      `INSERT INTO queue_tickets (appointment_id, service_id, queue_date, queue_number)
+       VALUES ($1, $2, $3, $4)`,
+      [id, appointment.service_id, appointment.queue_date, counter.queue_number],
+    );
+    return { status: 201, queue: formatQueueNumber(counter.queue_number) };
+  });
+}
+
+module.exports = { createDemoDatabase, listBookedAppointments, checkInAppointment };

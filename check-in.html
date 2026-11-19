@@ -45,9 +45,7 @@
         <a class="button-secondary" href="index.html">Overview</a>
       </div>
       <main>
-        <p class="demo-note">
-          Demo appointments use fictional data. Simulated check-ins reset when this page reloads.
-        </p>
+        <p class="demo-note">Demo appointments use fictional data.</p>
         <header>
           <div>
             <p class="eyebrow">RECEPTION / ARRIVALS</p>
@@ -64,7 +62,7 @@
             >
               <path d="M20 7v5h-5M4 17v-5h5" />
               <path d="M6 6a8 8 0 0 1 13 3M18 18a8 8 0 0 1-13-3" /></svg
-            >Reset demo data
+            ><span id="refresh-label">Reset demo data</span>
           </button>
         </header>
         <p id="message" role="status" aria-live="polite">Loading sample appointments…</p>
@@ -125,9 +123,7 @@
             </table>
           </div>
           <p id="empty" hidden>No appointments match your search or service filter.</p>
-          <div class="table-footer">
-            Queue numbers here are simulated for the frontend demonstration.
-          </div>
+          <div class="table-footer" id="queue-note">Queue numbers are for the demo.</div>
         </section>
       </main>
     </div>

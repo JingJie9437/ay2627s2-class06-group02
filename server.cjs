@@ -13,7 +13,7 @@ const publicFiles = new Map([
   ['/css/workspace.css', ['css/workspace.css', 'text/css; charset=utf-8']],
 ]);
 
-function createServer(listAppointments = () => sampleAppointments) {
+function createServer(listAppointments = () => sampleAppointments, saveCheckIn) {
   return http.createServer(async (request, response) => {
     const send = (status, type, body, headers = {}) => {
       response.writeHead(status, {
@@ -33,17 +33,37 @@ function createServer(listAppointments = () => sampleAppointments) {
     } catch {
       return json(400, { error: 'Invalid request URL.' });
     }
+    const checkIn = pathname.match(/^\/api\/appointments\/([^/]+)\/check-in$/);
+    if (saveCheckIn && checkIn && request.method === 'POST') {
+      const contentType = request.headers['content-type']?.split(';')[0].trim().toLowerCase();
+      if (contentType !== 'application/json') {
+        return json(415, { error: 'Check-in requests must use application/json.' });
+      }
+      const id = Number(checkIn[1]);
+      if (!/^\d+$/.test(checkIn[1]) || !Number.isInteger(id) || id < 1 || id > 2147483647) {
+        return json(400, { error: 'Invalid appointment ID.' });
+      }
+      try {
+        const { status, ...result } = await saveCheckIn(id);
+        return json(status, result);
+      } catch {
+        return json(503, { error: 'Unable to check in. Please try again.' });
+      }
+    }
     if (!['GET', 'HEAD'].includes(request.method)) {
       return json(
         405,
-        { error: 'This prototype supports read-only requests.' },
+        { error: 'This route supports read-only requests.' },
         { Allow: 'GET, HEAD' },
       );
     }
     if (pathname === '/api/appointments') {
       try {
         const appointments = await listAppointments();
-        return json(200, { appointments });
+        return json(
+          200,
+          saveCheckIn ? { appointments, checkInMode: 'database' } : { appointments },
+        );
       } catch {
         return json(503, { error: 'Appointments are temporarily unavailable.' });
       }
@@ -69,13 +89,19 @@ async function start() {
     throw new Error('PORT must be an integer between 1 and 65535.');
   }
   let listAppointments;
+  let saveCheckIn;
   if (process.argv.includes('--database')) {
-    const { createDemoDatabase, listBookedAppointments } = require('./data/demo-database.cjs');
+    const {
+      createDemoDatabase,
+      listBookedAppointments,
+      checkInAppointment,
+    } = require('./data/demo-database.cjs');
     const db = await createDemoDatabase();
     listAppointments = () => listBookedAppointments(db);
+    saveCheckIn = (id) => checkInAppointment(db, id);
   }
   const mode = listAppointments ? 'local database' : 'sample data';
-  createServer(listAppointments).listen(port, '127.0.0.1', () => {
+  createServer(listAppointments, saveCheckIn).listen(port, '127.0.0.1', () => {
     console.log(`QNext demo (${mode}): http://localhost:${port}`);
   });
 }
