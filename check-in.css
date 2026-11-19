@@ -68,6 +68,28 @@
 .section-heading h2 {
   font-size: 18px;
 }
+.appointment-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 25px 20px;
+}
+.appointment-summary > div {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f9fbfe;
+}
+.appointment-summary dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.appointment-summary dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .appointment-filters {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -223,6 +245,15 @@ td button:hover:not(:disabled) {
   }
 }
 @media (max-width: 500px) {
+  .appointment-summary {
+    grid-template-columns: 1fr;
+    margin-inline: 18px;
+  }
+  .appointment-summary > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
   .appointment-filters {
     grid-template-columns: 1fr;
   }

@@ -26,6 +26,7 @@ The tests cover the fixture API, rejected writes, public assets and private-file
 ## What works
 
 - Overview and sample admin profile.
+- Totals for today's appointments, awaiting check-in and checked in, updated as demo check-ins happen.
 - Appointment search by patient name or appointment ID, combined with a service filter.
 - Simulated check-in with a status badge and queue number.
 - Reset demo data by reloading samples from the API, plus loading/error/retry states.

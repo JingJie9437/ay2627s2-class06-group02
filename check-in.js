@@ -5,6 +5,10 @@ const serviceFilter = document.getElementById('service-filter');
 const messageElement = document.getElementById('message');
 const resetButton = document.getElementById('refresh');
 const appointmentsPanel = document.querySelector('.appointments-panel');
+const appointmentSummary = document.getElementById('appointment-summary');
+const totalCount = document.getElementById('appointment-total');
+const awaitingCount = document.getElementById('appointment-awaiting');
+const checkedInCount = document.getElementById('appointment-checked-in');
 let appointments = null;
 let loading = false;
 
@@ -24,6 +28,12 @@ function renderServices() {
 
 function renderAppointments() {
   if (appointments === null) return;
+  const checkedIn = appointments.filter((appointment) => appointment.queue).length;
+  totalCount.textContent = appointments.length;
+  awaitingCount.textContent = appointments.length - checkedIn;
+  checkedInCount.textContent = checkedIn;
+  appointmentSummary.hidden = false;
+
   rowsElement.replaceChildren();
   const query = searchElement.value.trim().toLowerCase();
   const appointmentReference = query.match(/^#?(\d+)$/);
