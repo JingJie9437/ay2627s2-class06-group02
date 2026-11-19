@@ -175,6 +175,17 @@ The app runs at `http://localhost:3000` by default.
 
 ## API Endpoints
 
+### Patient queue
+
+| Method | Endpoint        | Description                                         | Status Codes  |
+| ------ | --------------- | --------------------------------------------------- | ------------- |
+| `GET`  | `/api/queue/me` | Get the signed-in patient's queue ticket and status | 200, 401, 403 |
+
+The route expects authentication middleware to populate `req.user` with `user_id` and `role`.
+Queue tickets are created by the Admin check-in transaction through the internal allocation
+helper; patients cannot create tickets directly. Estimated wait time uses the service duration
+multiplied by the number of tickets ahead.
+
 ### Somethings (CRUD)
 
 | Method   | Endpoint          | Description        | Status Codes |

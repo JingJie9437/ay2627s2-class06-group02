@@ -1,0 +1,110 @@
+const pool = require('../../src/models/db');
+const { getMyQueue, issueQueueTicket } = require('../../src/models/Queue.model');
+
+jest.mock('../../src/models/db', () => ({
+  query: jest.fn(),
+}));
+
+describe('Queue.model - issueQueueTicket', () => {
+  test('allocates a service/day number using the supplied transaction client', async () => {
+    const ticket = { ticket_id: 8, queue_number: 1, status: 'WAITING' };
+    const client = {
+      query: jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ queue_date: '2026-11-15' }] })
+        .mockResolvedValueOnce({ rows: [{ queue_number: 1 }] })
+        .mockResolvedValueOnce({ rows: [ticket] }),
+    };
+
+    await expect(issueQueueTicket(client, { appointment_id: 4, service_id: 2 })).resolves.toEqual(
+      ticket,
+    );
+
+    expect(client.query).toHaveBeenCalledTimes(4);
+    expect(client.query.mock.calls[2][0]).toContain('ON CONFLICT (service_id, queue_date)');
+    expect(client.query.mock.calls[3][1]).toEqual([4, 2, '2026-11-15', 1]);
+    expect(pool.query).not.toHaveBeenCalled();
+  });
+
+  test('returns an existing ticket without allocating another number', async () => {
+    const ticket = { ticket_id: 8, appointment_id: 4, status: 'WAITING' };
+    const client = { query: jest.fn().mockResolvedValue({ rows: [ticket] }) };
+
+    await expect(issueQueueTicket(client, { appointment_id: 4, service_id: 2 })).resolves.toEqual(
+      ticket,
+    );
+    expect(client.query).toHaveBeenCalledTimes(1);
+  });
+
+  test('requires a valid appointment and transaction client', async () => {
+    await expect(issueQueueTicket(null, {})).rejects.toThrow('transaction client is required');
+    await expect(issueQueueTicket({ query: jest.fn() }, {})).rejects.toThrow(
+      'appointment id and service id are required',
+    );
+  });
+});
+
+describe('Queue.model - getMyQueue', () => {
+  afterEach(() => jest.clearAllMocks());
+
+  test('returns the patient ticket and estimates wait from tickets ahead and service duration', async () => {
+    pool.query
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            ticket_id: 8,
+            appointment_id: 4,
+            service_id: 2,
+            service_name: 'General Consultation',
+            queue_date: '2026-11-15',
+            queue_number: 15,
+            status: 'WAITING',
+            tickets_ahead: 2,
+            service_duration_minutes: 15,
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [{ queue_number: 12 }] });
+
+    await expect(getMyQueue(3)).resolves.toMatchObject({
+      ticketId: 8,
+      serviceName: 'General Consultation',
+      queueNumber: 15,
+      nowCalling: 12,
+      ticketsAhead: 2,
+      estimatedWaitMinutes: 30,
+    });
+    expect(pool.query).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining('appointment.patient_id = $1'),
+      [3],
+    );
+  });
+
+  test('returns null when the patient has no ticket for the current clinic day', async () => {
+    pool.query.mockResolvedValueOnce({ rows: [] });
+
+    await expect(getMyQueue(3)).resolves.toBeNull();
+    expect(pool.query).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not present an estimate when the service duration is missing', async () => {
+    pool.query
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            ticket_id: 8,
+            service_id: 2,
+            queue_date: '2026-11-15',
+            status: 'WAITING',
+            tickets_ahead: 0,
+            service_duration_minutes: null,
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [] });
+
+    await expect(getMyQueue(3)).resolves.toMatchObject({ estimatedWaitMinutes: null });
+  });
+});

@@ -12,6 +12,7 @@ const adminDoctorRouter = require('./routers/AdminDoctor.router');
 const serviceRouter = require('./routers/Service.router');
 const doctorRouter = require('./routers/Doctor.router');
 const { requireAuth } = require('./middlewares/auth.middleware');
+const queueRouter = require('./routers/Queue.router');
 const authRouter = require('./routers/Auth.router');
 const app = express();
 
@@ -34,6 +35,7 @@ app.use('/api/services', serviceRouter);
 app.use('/api/doctors', doctorRouter);
 app.use('/api/users', profileRouter);
 app.use('/api/appointments', appointmentRouter);
+app.use('/api/queue', requireAuth, queueRouter);
 
 // 404 handler — if no route above matched the request,
 // create a 404 error and pass it to the error handler below.

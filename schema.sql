@@ -9,6 +9,8 @@
 -- ─────────────────────────────────────────────────────────
 
 -- Drop existing tables
+DROP TABLE IF EXISTS queue_tickets CASCADE;
+DROP TABLE IF EXISTS queue_counters CASCADE;
 DROP TABLE IF EXISTS appointments CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 DROP TABLE IF EXISTS "Something" CASCADE;
@@ -120,4 +122,26 @@ CREATE TABLE IF NOT EXISTS doctor_schedules (
 
     CONSTRAINT valid_schedule_time
         CHECK (start_time < end_time)
+);
+
+CREATE TABLE queue_counters (
+  service_id INTEGER NOT NULL,
+  queue_date DATE NOT NULL,
+  next_number INTEGER NOT NULL CHECK (next_number > 0),
+  CONSTRAINT queue_counters_pkey PRIMARY KEY (service_id, queue_date)
+);
+
+CREATE TABLE queue_tickets (
+  ticket_id SERIAL NOT NULL,
+  appointment_id INTEGER NOT NULL,
+  service_id INTEGER NOT NULL,
+  queue_date DATE NOT NULL,
+  queue_number INTEGER NOT NULL CHECK (queue_number > 0),
+  status TEXT NOT NULL CHECK (status IN ('WAITING', 'CALLED', 'COMPLETED')),
+  checked_in_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  called_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  CONSTRAINT queue_tickets_pkey PRIMARY KEY (ticket_id),
+  CONSTRAINT queue_tickets_appointment_id_key UNIQUE (appointment_id),
+  CONSTRAINT queue_tickets_service_date_number_key UNIQUE (service_id, queue_date, queue_number)
 );
