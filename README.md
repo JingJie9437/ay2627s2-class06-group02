@@ -186,10 +186,11 @@ Queue tickets are created by the Admin check-in transaction through the internal
 helper; patients cannot create tickets directly. Estimated wait time uses the service duration
 multiplied by the number of tickets ahead.
 
-For a UI-only sample ticket that does not read or write the database, open
-`/my-queue.html?demo=1`. Add `&status=CALLED` or `&status=COMPLETED` to preview those states; the
-default demo status is `WAITING`. The page labels demo data clearly, and normal queue behavior is
-unchanged when `demo=1` is omitted.
+For a complete UI-only queue flow, open `/queue-check-in.html?demo=1`, simulate staff check-in,
+then track the ticket on My Queue. Demo state is stored only in the browser session and does not
+read or write the database. Restart the demo from the My Queue page to clear it. To preview just a
+sample ticket without the check-in step, open `/my-queue.html?demo=1`; add `&status=CALLED` or
+`&status=COMPLETED` to preview those states. Normal queue behavior is unchanged outside demo mode.
 
 ### Somethings (CRUD)
 
