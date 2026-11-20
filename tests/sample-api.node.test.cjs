@@ -4,7 +4,7 @@ const { createServer } = require('../server.cjs');
 const {
   checkInAppointment,
   createDemoDatabase,
-  listBookedAppointments,
+  listTodayAppointments,
 } = require('../data/demo-database.cjs');
 
 let server;
@@ -76,7 +76,7 @@ test('does not expose server code, dependencies, configuration or arbitrary path
 
 test('database mode reads current bookings and excludes other dates and cancelled visits', async (t) => {
   const db = await createDemoDatabase();
-  const dbServer = createServer(() => listBookedAppointments(db));
+  const dbServer = createServer(() => listTodayAppointments(db));
   t.after(async () => {
     await new Promise((resolve) => dbServer.close(resolve));
     await db.close();
@@ -108,10 +108,10 @@ test('database mode reads current bookings and excludes other dates and cancelle
   });
 });
 
-test('database check-in stores one ticket per appointment and numbers each service separately', async (t) => {
+test('database check-in saves the visit and ticket together and handles retries', async (t) => {
   const db = await createDemoDatabase();
   const dbServer = createServer(
-    () => listBookedAppointments(db),
+    () => listTodayAppointments(db),
     (id) => checkInAppointment(db, id),
   );
   t.after(async () => {
@@ -140,6 +140,19 @@ test('database check-in stores one ticket per appointment and numbers each servi
   const second = await post(2);
   assert.equal(second.status, 201);
   assert.deepEqual(await second.json(), { queue: 'Q-002' });
+
+  await db.exec(`
+    ALTER TABLE appointments ADD CONSTRAINT reject_test_check_in
+    CHECK (appointment_id <> 3 OR status <> 'CHECKED_IN');
+  `);
+  assert.equal((await post(3)).status, 503);
+  const afterFailure = await db.query(`
+    SELECT a.status, q.ticket_id FROM appointments a
+    LEFT JOIN queue_tickets q USING (appointment_id) WHERE a.appointment_id = 3
+  `);
+  assert.deepEqual(afterFailure.rows, [{ status: 'BOOKED', ticket_id: null }]);
+  await db.exec('ALTER TABLE appointments DROP CONSTRAINT reject_test_check_in');
+
   const otherService = await post(3);
   assert.equal(otherService.status, 201);
   assert.deepEqual(await otherService.json(), { queue: 'Q-001' });
@@ -151,10 +164,15 @@ test('database check-in stores one ticket per appointment and numbers each servi
     ['Q-001', 'Q-002', 'Q-001'],
   );
   const { rows } = await db.query(
-    'SELECT appointment_id, status FROM queue_tickets ORDER BY appointment_id',
+    `SELECT appointment_id, a.status AS appointment_status, q.status AS queue_status
+     FROM appointments a JOIN queue_tickets q USING (appointment_id) ORDER BY appointment_id`,
   );
   assert.deepEqual(
     rows,
-    [1, 2, 3].map((appointment_id) => ({ appointment_id, status: 'WAITING' })),
+    [1, 2, 3].map((appointment_id) => ({
+      appointment_id,
+      appointment_status: 'CHECKED_IN',
+      queue_status: 'WAITING',
+    })),
   );
 });

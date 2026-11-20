@@ -93,11 +93,11 @@ async function start() {
   if (process.argv.includes('--database')) {
     const {
       createDemoDatabase,
-      listBookedAppointments,
+      listTodayAppointments,
       checkInAppointment,
     } = require('./data/demo-database.cjs');
     const db = await createDemoDatabase();
-    listAppointments = () => listBookedAppointments(db);
+    listAppointments = () => listTodayAppointments(db);
     saveCheckIn = (id) => checkInAppointment(db, id);
   }
   const mode = listAppointments ? 'local database' : 'sample data';

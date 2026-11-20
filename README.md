@@ -11,9 +11,9 @@ npm ci
 npm run start:db
 ```
 
-Open [the demo](http://localhost:4173/index.html). The server binds to `127.0.0.1` only. Use `PORT` to choose another port. `GET /api/appointments` reads today's booked visits in Singapore time from an in-memory PostgreSQL database (PGlite). On startup it creates demo tables and seeds three fictional bookings. The tables follow the column names from the booking and clinic branches. The database is recreated on restart.
+Open [the demo](http://localhost:4173/index.html). The server binds to `127.0.0.1` only. Use `PORT` to choose another port. `GET /api/appointments` reads today's booked and checked-in visits in Singapore time from an in-memory PostgreSQL database (PGlite). On startup it creates demo tables and seeds three fictional bookings. The tables follow the column names from the booking and clinic branches. The database is recreated on restart.
 
-In database mode, `POST /api/appointments/:id/check-in` creates a waiting ticket with a queue number for that service and date. Repeating a check-in returns the original ticket. **Refresh appointments** reloads saved check-ins without clearing them. This data survives page reloads and resets when the demo server restarts.
+In database mode, `POST /api/appointments/:id/check-in` marks the visit checked in and creates its waiting ticket in one transaction. Repeating a check-in returns the original ticket. Queue numbers are assigned per service and date. **Refresh appointments** reloads saved check-ins without clearing them. This data survives page reloads and resets when the demo server restarts.
 
 To use the original fixture-only mode, run `npm start` instead. In that mode the browser simulates check-in, and **Reset demo data** clears the simulation.
 
