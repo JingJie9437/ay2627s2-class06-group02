@@ -46,6 +46,20 @@ describe('validateSignup', () => {
     expect(validateSignup(body).errors[field]).toBeDefined();
   });
 
+  test('rejects a multibyte password over 72 bytes even when under 72 characters', () => {
+    const password = 'é'.repeat(36) + 'A1';
+    const { errors } = validateSignup({ ...validBody, password, confirmPassword: password });
+    expect(password.length).toBe(38);
+    expect(errors.password).toBeDefined();
+  });
+
+  test('accepts a password of exactly 72 bytes', () => {
+    const password = 'é'.repeat(35) + 'A1';
+    const { errors } = validateSignup({ ...validBody, password, confirmPassword: password });
+    expect(Buffer.byteLength(password)).toBe(72);
+    expect(errors.password).toBeUndefined();
+  });
+
   test('rejects mismatched passwords', () => {
     const { errors } = validateSignup({ ...validBody, confirmPassword: 'different1' });
     expect(errors.confirmPassword).toBe('Passwords do not match.');

@@ -1,7 +1,8 @@
 const NAME_REGEX = /^\p{L}[\p{L} .,'/-]{1,99}$/u;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SG_MOBILE_REGEX = /^[89]\d{7}$/;
-const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/;
+const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+const MAX_PASSWORD_BYTES = 72;
 const LANGUAGES = ['en', 'zh', 'ms', 'ta'];
 
 function normalisePhone(phone) {
@@ -17,6 +18,13 @@ function isValidDate(value) {
   if (Number.isNaN(date.getTime())) return false;
   if (date.toISOString().slice(0, 10) !== value) return false;
   return date <= new Date() && date.getUTCFullYear() >= 1900;
+}
+function isValidPassword(password) {
+  return (
+    typeof password === 'string' &&
+    PASSWORD_REGEX.test(password) &&
+    Buffer.byteLength(password, 'utf8') <= MAX_PASSWORD_BYTES
+  );
 }
 
 function validateSignup(body = {}) {
@@ -43,8 +51,9 @@ function validateSignup(body = {}) {
   if (!LANGUAGES.includes(preferredLanguage)) {
     errors.preferredLanguage = 'Choose a supported language.';
   }
-  if (typeof password !== 'string' || !PASSWORD_REGEX.test(password)) {
-    errors.password = 'Password must be 8–72 characters, with a mix of letters and numbers.';
+  if (!isValidPassword(password)) {
+    errors.password =
+      'Password must be at least 8 characters with letters and numbers, and at most 72 bytes.';
   }
   if (password !== confirmPassword) {
     errors.confirmPassword = 'Passwords do not match.';
@@ -68,4 +77,4 @@ function parseIdentifier(identifier) {
   return { field: 'phone', value: normalisePhone(value) };
 }
 
-module.exports = { validateSignup, normalisePhone, parseIdentifier };
+module.exports = { validateSignup, normalisePhone, parseIdentifier, MAX_PASSWORD_BYTES };

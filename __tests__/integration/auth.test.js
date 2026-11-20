@@ -65,6 +65,13 @@ describe('POST /api/auth/register', () => {
     expect(res.body.errors).toHaveProperty('email');
   });
 
+  test('returns 400 for a multibyte password over the 72-byte bcrypt limit', async () => {
+    const password = 'é'.repeat(36) + 'A1';
+    const res = await register({ ...patient, password, confirmPassword: password });
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toHaveProperty('password');
+  });
+
   test('returns 409 for a duplicate email', async () => {
     await register();
     const res = await register({ ...patient, phone: '81234567' });
@@ -103,6 +110,19 @@ describe('POST /api/auth/login', () => {
     expect(wrongPassword.status).toBe(401);
     expect(unknown.status).toBe(401);
     expect(wrongPassword.body).toEqual(unknown.body);
+  });
+
+  test('rejects a login password longer than 72 bytes even if its first 72 bytes match', async () => {
+    const stored = 'é'.repeat(35) + 'A1';
+    await register({
+      ...patient,
+      email: 'bytes@example.com',
+      phone: '81239876',
+      password: stored,
+      confirmPassword: stored,
+    });
+    expect((await login('bytes@example.com', stored)).status).toBe(200);
+    expect((await login('bytes@example.com', `${stored}XYZ`)).status).toBe(401);
   });
 
   test('returns 400 when fields are missing', async () => {
