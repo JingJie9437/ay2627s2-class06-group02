@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QNext - Doctor Scheduling</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f7fb;
+      color: #173052;
+    }
+
+    header {
+      background: #102b50;
+      color: white;
+      padding: 22px 30px;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+
+    section {
+      background: white;
+      padding: 24px;
+      margin-bottom: 24px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px #00000012;
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      box-sizing: border-box;
+    }
+
+    button {
+      background: #008f8b;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      margin-top: 16px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #ddd;
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background: #eaf1f8;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>QNext - Doctor Scheduling</h1>
+    <p>Rivermede Medical Clinic</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Add Doctor Schedule</h2>
+
+      <form id="scheduleForm">
+        <label for="doctorId">Select Doctor</label>
+        <select id="doctorId" required>
+          <option value="">Select a doctor</option>
+        </select>
+
+        <label for="scheduleDate">Working Date</label>
+        <input type="date" id="scheduleDate" required>
+
+        <label for="startTime">Start Time</label>
+        <input type="time" id="startTime" required>
+
+        <label for="endTime">End Time</label>
+        <input type="time" id="endTime" required>
+
+        <button type="submit" id="saveSchedule">
+          Add Schedule
+        </button>
+
+        <button type="button" id="cancelEdit" hidden>
+          Cancel Edit
+        </button>
+      </form>
+
+      <p id="formMessage" role="status"></p>
+    </section>
+
+    <section>
+      <h2>Doctor Working Schedules</h2>
+
+      <p id="scheduleMessage" role="status">
+        Schedule records will appear here.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Doctor</th>
+            <th>Date</th>
+            <th>Start Time</th>
+            <th>End Time</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody id="schedulesTable"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/admin-schedules.js" defer></script>
+</body>
+</html>

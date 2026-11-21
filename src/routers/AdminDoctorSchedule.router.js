@@ -5,7 +5,8 @@ const {
   getAllSchedules,
   getSchedulesByDoctor,
   createSchedule,
-  updateSchedule
+  updateSchedule,
+  deleteSchedule
 } = require('../models/DoctorSchedule.model');
 
 const router = express.Router();
@@ -190,6 +191,37 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
     );
 
     return res.status(200).json(updatedSchedule);
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+
+ // DELETE /api/admin/doctor-schedules/:id
+// Remove a doctor's working schedule.
+router.delete('/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const scheduleId = Number(req.params.id);
+
+    // Validate the schedule ID.
+    if (
+      !Number.isSafeInteger(scheduleId) ||
+      scheduleId <= 0
+    ) {
+      return res.status(400).json({
+        error: 'Invalid schedule ID.'
+      });
+    }
+
+    // The model checks for existing appointments
+    // before allowing deletion.
+    const deletedSchedule = await deleteSchedule(scheduleId);
+
+    return res.status(200).json({
+      message: 'Doctor schedule deleted successfully.',
+      schedule: deletedSchedule
+    });
 
   } catch (error) {
     next(error);

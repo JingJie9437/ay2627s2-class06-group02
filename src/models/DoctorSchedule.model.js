@@ -8,7 +8,7 @@ async function getAllSchedules() {
        ds.schedule_id,
        ds.doctor_id,
        d.name AS doctor_name,
-       ds.date,
+       ds.date::text AS date,
        ds.start_time,
        ds.end_time
      FROM doctor_schedules ds
@@ -26,7 +26,7 @@ async function getSchedulesByDoctor(doctorId) {
        ds.schedule_id,
        ds.doctor_id,
        d.name AS doctor_name,
-       ds.date,
+       ds.date::text AS date,
        ds.start_time,
        ds.end_time
      FROM doctor_schedules ds
@@ -210,9 +210,127 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
   }
 }
 
+
+async function deleteSchedule(scheduleId) {
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    // Find the doctor who owns this schedule.
+    const current = await client.query(
+      `SELECT doctor_id
+       FROM doctor_schedules
+       WHERE schedule_id = $1`,
+      [scheduleId]
+    );
+
+    if (current.rows.length === 0) {
+      const error = new Error('Schedule not found.');
+      error.status = 404;
+      throw error;
+    }
+
+    const doctorId = current.rows[0].doctor_id;
+
+    // Lock the doctor to coordinate scheduling changes.
+    await client.query(
+      `SELECT doctor_id
+       FROM doctors
+       WHERE doctor_id = $1
+       FOR UPDATE`,
+      [doctorId]
+    );
+
+    // Lock and recheck the schedule.
+    const schedule = await client.query(
+      `SELECT schedule_id
+       FROM doctor_schedules
+       WHERE schedule_id = $1
+       FOR UPDATE`,
+      [scheduleId]
+    );
+
+    if (schedule.rows.length === 0) {
+      const error = new Error('Schedule not found.');
+      error.status = 404;
+      throw error;
+    }
+
+    // Refuse deletion if the appointment schema is unavailable.
+    const schemaCheck = await client.query(
+      `SELECT
+         to_regclass('appointments') AS appointments,
+         to_regclass('services') AS services`
+    );
+
+    const tables = schemaCheck.rows[0];
+
+    if (!tables.appointments || !tables.services) {
+      const error = new Error(
+        'Cannot verify existing bookings. Appointment integration is required.'
+      );
+      error.status = 409;
+      throw error;
+    }
+
+    // Check bookings that overlap this working period.
+    const bookings = await client.query(
+      `SELECT a.appointment_id
+       FROM doctor_schedules ds
+       JOIN appointments a
+         ON a.doctor_id = ds.doctor_id
+        AND a.appointment_date = ds.date
+       LEFT JOIN services s
+         ON s.service_id = a.service_id
+       WHERE ds.schedule_id = $1
+         AND a.status <> 'CANCELLED'
+         AND (
+           s.service_id IS NULL
+           OR (
+             a.appointment_time < ds.end_time
+             AND (
+               a.appointment_time
+               + s.duration_minutes * INTERVAL '1 minute'
+             ) > ds.start_time
+           )
+         )
+       LIMIT 1`,
+      [scheduleId]
+    );
+
+    if (bookings.rows.length > 0) {
+      const error = new Error(
+        'Cannot delete a schedule with existing appointments.'
+      );
+      error.status = 409;
+      throw error;
+    }
+
+    const { rows } = await client.query(
+      `DELETE FROM doctor_schedules
+       WHERE schedule_id = $1
+       RETURNING *`,
+      [scheduleId]
+    );
+
+    await client.query('COMMIT');
+    return rows[0];
+
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+
+  } finally {
+    client.release();
+  }
+}
+
+
 module.exports = {
   getAllSchedules,
   getSchedulesByDoctor,
   createSchedule,
-  updateSchedule
+  updateSchedule,
+  deleteSchedule
 };
