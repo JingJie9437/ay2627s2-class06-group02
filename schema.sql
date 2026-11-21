@@ -79,3 +79,32 @@ CREATE TABLE IF NOT EXISTS doctor_schedules (
     CONSTRAINT valid_schedule_time
         CHECK (start_time < end_time)
 );
+
+-- QNext F12: User Authentication
+-- Owned by Member 5
+CREATE TABLE IF NOT EXISTS users (
+    user_id SERIAL PRIMARY KEY,
+    full_name VARCHAR(100) NOT NULL,
+    email VARCHAR(254) NOT NULL UNIQUE,
+    phone VARCHAR(8) NOT NULL UNIQUE,
+    date_of_birth DATE,
+    preferred_language VARCHAR(5) NOT NULL DEFAULT 'en',
+    password_hash TEXT NOT NULL,
+    role VARCHAR(10) NOT NULL DEFAULT 'PATIENT',
+    status VARCHAR(10) NOT NULL DEFAULT 'ACTIVE',
+    failed_login_count INTEGER NOT NULL DEFAULT 0,
+    locked_until TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT users_email_lowercase
+        CHECK (email = LOWER(email)),
+
+    CONSTRAINT users_phone_sg
+        CHECK (phone ~ '^[89][0-9]{7}$'),
+
+    CONSTRAINT users_role_check
+        CHECK (role IN ('PATIENT', 'ADMIN')),
+
+    CONSTRAINT users_status_check
+        CHECK (status IN ('ACTIVE', 'SUSPENDED'))
+);

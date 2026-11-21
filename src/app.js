@@ -1,8 +1,13 @@
 const express = require('express');
 const createError = require('http-errors');
 const path = require('path');
+const authRouter = require('./routers/Auth.router');
 
 // Import route handlers
+const {
+  requireAuth,
+  requireRole
+} = require('./middlewares/auth.middleware');
 const adminDoctorScheduleRouter = require('./routers/AdminDoctorSchedule.router');
 const adminServiceRouter = require('./routers/AdminService.router');
 const adminDoctorRouter = require('./routers/AdminDoctor.router');
@@ -24,9 +29,28 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Browsers automatically request /favicon.ico — return 204 (no content) to avoid 404 noise.
 app.get('/favicon.ico', (req, res) => res.status(204).end());
 
-app.use('/api/admin/doctor-schedules', adminDoctorScheduleRouter);
-app.use('/api/admin/services', adminServiceRouter);
-app.use('/api/admin/doctors', adminDoctorRouter);
+// verify user's JWT and allow admin only
+app.use('/api/auth', authRouter);
+app.use(
+  '/api/admin/doctor-schedules',
+  requireAuth,
+  requireRole('ADMIN'),
+  adminDoctorScheduleRouter
+);
+
+app.use(
+  '/api/admin/services',
+  requireAuth,
+  requireRole('ADMIN'),
+  adminServiceRouter
+);
+
+app.use(
+  '/api/admin/doctors',
+  requireAuth,
+  requireRole('ADMIN'),
+  adminDoctorRouter
+);
 app.use('/somethings', somethingRouter);
 app.use('/api/services', serviceRouter);
 app.use('/persons', personRouter);
