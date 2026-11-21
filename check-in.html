@@ -84,6 +84,13 @@
                   <option value="">All services</option>
                 </select></label
               >
+              <label
+                >Status<select id="status-filter">
+                  <option value="">All statuses</option>
+                  <option value="booked">Awaiting check-in</option>
+                  <option value="checked-in">Checked in</option>
+                </select></label
+              >
             </div>
           </div>
           <dl
@@ -122,7 +129,7 @@
               <tbody id="appointments"></tbody>
             </table>
           </div>
-          <p id="empty" hidden>No appointments match your search or service filter.</p>
+          <p id="empty" hidden>No appointments match your filters.</p>
           <div class="table-footer" id="queue-note">Queue numbers are for the demo.</div>
         </section>
       </main>

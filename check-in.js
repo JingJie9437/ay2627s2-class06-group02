@@ -1,7 +1,8 @@
-// The API supplies fictional samples. Check-in still changes browser memory only.
+// Use the saved queue number to identify checked-in appointments in either demo mode.
 const rowsElement = document.getElementById('appointments');
 const searchElement = document.getElementById('search');
 const serviceFilter = document.getElementById('service-filter');
+const statusFilter = document.getElementById('status-filter');
 const messageElement = document.getElementById('message');
 const resetButton = document.getElementById('refresh');
 const refreshLabel = document.getElementById('refresh-label');
@@ -45,7 +46,9 @@ function renderAppointments() {
       ? appointment.id === Number(appointmentReference[1])
       : appointment.patient.toLowerCase().includes(query);
     const matchesService = !serviceFilter.value || appointment.service === serviceFilter.value;
-    return matchesSearch && matchesService;
+    const status = appointment.queue ? 'checked-in' : 'booked';
+    const matchesStatus = !statusFilter.value || status === statusFilter.value;
+    return matchesSearch && matchesService && matchesStatus;
   });
   document.getElementById('empty').hidden = visible.length > 0;
 
@@ -91,6 +94,7 @@ function setLoading(busy) {
   resetButton.disabled = busy;
   searchElement.disabled = busy || appointments === null;
   serviceFilter.disabled = busy || appointments === null;
+  statusFilter.disabled = busy || appointments === null;
   appointmentsPanel.setAttribute('aria-busy', String(busy));
   renderAppointments();
 }
@@ -159,7 +163,10 @@ async function loadAppointments() {
       time,
       queue,
     }));
-    if (!databaseCheckIn) searchElement.value = '';
+    if (!databaseCheckIn) {
+      searchElement.value = '';
+      statusFilter.value = '';
+    }
     renderServices();
     if (databaseCheckIn && appointments.some((row) => row.service === previousService)) {
       serviceFilter.value = previousService;
@@ -184,5 +191,6 @@ async function loadAppointments() {
 
 searchElement.addEventListener('input', renderAppointments);
 serviceFilter.addEventListener('change', renderAppointments);
+statusFilter.addEventListener('change', renderAppointments);
 resetButton.addEventListener('click', loadAppointments);
 loadAppointments();
