@@ -63,6 +63,23 @@ async function seed() {
   );
   console.log('Inserted 1 admin account.');
 
+  const patientPasswordHash = await bcrypt.hash('Patient123', 10);
+  const {
+    rows: [demoPatient],
+  } = await pool.query(
+    `INSERT INTO users (full_name, email, phone, password_hash)
+     VALUES ($1, $2, $3, $4) RETURNING user_id`,
+    ['Demo Patient', 'patient@qnext.sg', '80000002', patientPasswordHash],
+  );
+  await pool.query(
+    `INSERT INTO notifications (user_id, type, message, event_key, is_read) VALUES
+     ($1, 'appointment.booked', 'Your General Consultation with Dr. Lim Wei Han is booked for Mon, 23 Nov 2026, 10:00 AM.', 'seed-booked-1', TRUE),
+     ($1, 'appointment.rescheduled', 'Your Vaccination appointment has moved to Tue, 24 Nov 2026, 11:00 AM.', 'seed-rescheduled-1', FALSE),
+     ($1, 'queue.called', 'Queue number GP-005 is now being called. Please proceed to Room 2.', 'seed-called-1', FALSE)`,
+    [demoPatient.user_id],
+  );
+  console.log('Inserted 1 demo patient with 3 notifications.');
+
   console.log('Seed data inserted successfully.');
 }
 

@@ -6,6 +6,7 @@ const path = require('path');
 const somethingRouter = require('./routers/Something.router');
 const personRouter = require('./routers/Person.router');
 const authRouter = require('./routers/Auth.router');
+const notificationRouter = require('./routers/Notification.router');
 const app = express();
 
 // Parse incoming JSON request bodies (e.g. from POST/PUT requests)
@@ -21,6 +22,7 @@ app.get('/favicon.ico', (req, res) => res.status(204).end());
 app.use('/somethings', somethingRouter);
 app.use('/persons', personRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/notifications', notificationRouter);
 
 // 404 handler — if no route above matched the request,
 // create a 404 error and pass it to the error handler below.

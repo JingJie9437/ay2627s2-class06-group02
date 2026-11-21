@@ -20,12 +20,14 @@ function login(identifier, password) {
 }
 
 beforeEach(async () => {
-  await pool.query("DELETE FROM users WHERE role = 'PATIENT'");
-  await pool.query('UPDATE users SET failed_login_count = 0, locked_until = NULL');
+  await pool.query("DELETE FROM users WHERE email LIKE '%@example.com'");
+  await pool.query(
+    "UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE role = 'ADMIN'",
+  );
 });
 
 afterAll(async () => {
-  await pool.query("DELETE FROM users WHERE role = 'PATIENT'");
+  await pool.query("DELETE FROM users WHERE email LIKE '%@example.com'");
   await pool.end();
 });
 
