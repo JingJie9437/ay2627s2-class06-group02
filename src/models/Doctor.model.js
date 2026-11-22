@@ -108,11 +108,12 @@ async function deactivateDoctor(id) {
     // Check whether the doctor has upcoming appointments.
     const bookingResult = await client.query(
       `SELECT 1
-       FROM appointments
-       WHERE doctor_id = $1
-         AND starts_at > NOW()
-         AND status IN ('BOOKED', 'CHECKED_IN')
-       LIMIT 1`,
+      FROM appointments
+      WHERE doctor_id = $1
+        AND (appointment_date + appointment_time)
+            > (NOW() AT TIME ZONE 'Asia/Singapore')
+        AND status = 'BOOKED'
+      LIMIT 1`,
       [id]
     );
 
