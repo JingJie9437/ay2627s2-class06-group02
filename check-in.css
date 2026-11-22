@@ -92,9 +92,9 @@
 }
 .appointment-filters {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
   gap: 12px;
-  width: min(100%, 570px);
+  width: min(100%, 670px);
 }
 .section-heading label {
   display: grid;

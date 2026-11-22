@@ -29,7 +29,7 @@ The tests cover the fixture API, public assets, SQL reads, and database check-in
 
 - Overview and sample admin profile.
 - Totals for today's appointments, awaiting check-in and checked in, updated as demo check-ins happen.
-- Appointment search by patient name or appointment ID, combined with a service filter.
+- Appointment search by patient name or appointment ID, with doctor, service and check-in status filters.
 - Check-in with a status badge and queue number.
 - Refresh or reset depending on the data mode, plus loading and retry states.
 - Responsive desktop table and mobile appointment cards.

@@ -2,6 +2,7 @@
 const rowsElement = document.getElementById('appointments');
 const searchElement = document.getElementById('search');
 const serviceFilter = document.getElementById('service-filter');
+const doctorFilter = document.getElementById('doctor-filter');
 const statusFilter = document.getElementById('status-filter');
 const messageElement = document.getElementById('message');
 const resetButton = document.getElementById('refresh');
@@ -16,17 +17,14 @@ let appointments = null;
 let loading = false;
 let databaseCheckIn = false;
 
-function renderServices() {
-  serviceFilter.replaceChildren();
-  const all = document.createElement('option');
-  all.value = '';
-  all.textContent = 'All services';
-  serviceFilter.append(all);
-  for (const service of new Set(appointments.map((appointment) => appointment.service))) {
-    const option = document.createElement('option');
-    option.value = service;
-    option.textContent = service;
-    serviceFilter.append(option);
+function renderFilterOptions(filter, allLabel, choices) {
+  const previousValue = filter.value;
+  filter.replaceChildren(new Option(allLabel, ''));
+  for (const choice of new Set(choices)) {
+    filter.add(new Option(choice, choice));
+  }
+  if (databaseCheckIn && choices.includes(previousValue)) {
+    filter.value = previousValue;
   }
 }
 
@@ -46,9 +44,10 @@ function renderAppointments() {
       ? appointment.id === Number(appointmentReference[1])
       : appointment.patient.toLowerCase().includes(query);
     const matchesService = !serviceFilter.value || appointment.service === serviceFilter.value;
+    const matchesDoctor = !doctorFilter.value || appointment.doctor === doctorFilter.value;
     const status = appointment.queue ? 'checked-in' : 'booked';
     const matchesStatus = !statusFilter.value || status === statusFilter.value;
-    return matchesSearch && matchesService && matchesStatus;
+    return matchesSearch && matchesService && matchesDoctor && matchesStatus;
   });
   document.getElementById('empty').hidden = visible.length > 0;
 
@@ -94,6 +93,7 @@ function setLoading(busy) {
   resetButton.disabled = busy;
   searchElement.disabled = busy || appointments === null;
   serviceFilter.disabled = busy || appointments === null;
+  doctorFilter.disabled = busy || appointments === null;
   statusFilter.disabled = busy || appointments === null;
   appointmentsPanel.setAttribute('aria-busy', String(busy));
   renderAppointments();
@@ -153,7 +153,6 @@ async function loadAppointments() {
     ) {
       throw new Error('The sample API returned an unexpected response.');
     }
-    const previousService = serviceFilter.value;
     databaseCheckIn = data.checkInMode === 'database';
     appointments = data.appointments.map(({ id, patient, doctor, service, time, queue }) => ({
       id,
@@ -167,10 +166,8 @@ async function loadAppointments() {
       searchElement.value = '';
       statusFilter.value = '';
     }
-    renderServices();
-    if (databaseCheckIn && appointments.some((row) => row.service === previousService)) {
-      serviceFilter.value = previousService;
-    }
+    renderFilterOptions(serviceFilter, 'All services', appointments.map((row) => row.service));
+    renderFilterOptions(doctorFilter, 'All doctors', appointments.map((row) => row.doctor));
     refreshLabel.textContent = databaseCheckIn ? 'Refresh appointments' : 'Reset demo data';
     queueNote.textContent = databaseCheckIn
       ? 'Queue numbers are issued per service. Check-ins are saved until the demo server restarts.'
@@ -191,6 +188,7 @@ async function loadAppointments() {
 
 searchElement.addEventListener('input', renderAppointments);
 serviceFilter.addEventListener('change', renderAppointments);
+doctorFilter.addEventListener('change', renderAppointments);
 statusFilter.addEventListener('change', renderAppointments);
 resetButton.addEventListener('click', loadAppointments);
 loadAppointments();
