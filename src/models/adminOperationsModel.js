@@ -9,7 +9,8 @@ async function getDashboardSummary(date) {
     COUNT(*)::int AS appointments,
     COUNT(*) FILTER (WHERE a.status = 'CHECKED_IN')::int AS checked_in,
     COUNT(*) FILTER (WHERE a.status = 'COMPLETED')::int AS completed,
-    COUNT(*) FILTER (WHERE q.status = 'WAITING')::int AS waiting
+    COUNT(*) FILTER (WHERE q.status = 'WAITING')::int AS waiting,
+    COUNT(*) FILTER (WHERE q.status = 'CALLED')::int AS called
     FROM appointments a LEFT JOIN queue_tickets q USING (appointment_id)
     WHERE a.appointment_date = COALESCE($1::date, ${TODAY})`,
     [date || null],

@@ -1,6 +1,13 @@
 /* global AdminUI */
 (() => {
   const { byId, message, request, authorize, cell, option, ticketLabel, today } = AdminUI;
+  const summaryCounts = {
+    totalCount: 'appointments',
+    checkedInCount: 'checked_in',
+    waitingCount: 'waiting',
+    calledCount: 'called',
+    completedCount: 'completed',
+  };
   let busy = false;
   let authorized = false;
   let rows = [];
@@ -117,12 +124,7 @@
       request(`/api/admin/dashboard/summary?date=${encodeURIComponent(date)}`),
     ]);
     rows = data.appointments;
-    for (const [element, key] of [
-      ['totalCount', 'appointments'],
-      ['checkedInCount', 'checked_in'],
-      ['waitingCount', 'waiting'],
-      ['completedCount', 'completed'],
-    ])
+    for (const [element, key] of Object.entries(summaryCounts))
       byId(element).textContent = summary.summary[key];
     render();
   }
@@ -135,8 +137,7 @@
     } catch (error) {
       rows = [];
       render();
-      for (const id of ['totalCount', 'checkedInCount', 'waitingCount', 'completedCount'])
-        byId(id).textContent = '—';
+      for (const id of Object.keys(summaryCounts)) byId(id).textContent = '—';
       message(error.message, true);
     } finally {
       setBusy(false);
