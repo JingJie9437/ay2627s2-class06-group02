@@ -24,7 +24,7 @@
           <a class="nav-link" href="./my-appointments.html"
             ><span aria-hidden="true">▤</span> My Appointments</a
           >
-          <a class="nav-link" href="./my-queue.html" id="myQueueNav">
+          <a class="nav-link" href="./my-queue.html">
             <span aria-hidden="true">◷</span> My Queue
           </a>
           <a
@@ -87,47 +87,6 @@
             </div>
           </section>
 
-          <section
-            class="demo-checkin-card"
-            id="demoCheckInCard"
-            aria-labelledby="demoCheckInTitle"
-            hidden
-          >
-            <div class="section-heading">
-              <span class="eyebrow">SAFE DEMO</span>
-              <h2 id="demoCheckInTitle">Try the queue flow</h2>
-            </div>
-            <p class="demo-checkin-copy">
-              This sample appointment is stored only in this browser session. Simulated check-in
-              will not contact the server or change your database.
-            </p>
-            <div class="demo-appointment">
-              <span class="demo-appointment-icon" aria-hidden="true">▣</span>
-              <div>
-                <strong>General Consultation</strong>
-                <span>Sample appointment · Today, 10:00 AM</span>
-              </div>
-              <span class="demo-appointment-reference">DEMO-001</span>
-            </div>
-            <div class="demo-checkin-actions">
-              <button class="action-link action-primary" id="simulateCheckIn" type="button">
-                Simulate staff check-in
-              </button>
-              <a
-                class="action-link action-secondary"
-                id="trackDemoTicket"
-                href="./my-queue.html"
-                hidden
-              >
-                Track demo ticket
-              </a>
-              <button class="action-link action-secondary" id="resetDemo" type="button" hidden>
-                Reset demo
-              </button>
-            </div>
-            <p class="demo-checkin-feedback" id="demoCheckInFeedback" role="status"></p>
-          </section>
-
           <section class="checkin-card" aria-labelledby="steps-title">
             <div class="section-heading">
               <span class="eyebrow">HOW IT WORKS</span>
@@ -162,9 +121,7 @@
           </section>
 
           <div class="checkin-actions">
-            <a class="action-link action-primary" href="./my-queue.html" id="viewMyQueue">
-              View My Queue
-            </a>
+            <a class="action-link action-primary" href="./my-queue.html">View My Queue</a>
             <a class="action-link action-secondary" href="./my-appointments.html"
               >View My Appointments</a
             >
@@ -172,6 +129,5 @@
         </section>
       </main>
     </div>
-    <script src="./queue-check-in.js" defer></script>
   </body>
 </html>

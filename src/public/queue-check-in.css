@@ -1,91 +1,9 @@
 .checkin-notice,
 .checkin-card,
-.step-card,
-.demo-checkin-card {
+.step-card {
   border: 1px solid #e3eaf2;
   border-radius: 12px;
   background: #fff;
-}
-
-.demo-checkin-card[hidden],
-.demo-checkin-actions [hidden] {
-  display: none;
-}
-
-.demo-checkin-card {
-  margin-top: 16px;
-  padding: 21px;
-  border-color: #efdbb1;
-  background: #fffdf8;
-}
-
-.demo-checkin-copy {
-  margin: 8px 0 15px;
-  color: #728196;
-  font-size: 11px;
-  line-height: 1.55;
-}
-
-.demo-appointment {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px;
-  border: 1px solid #e3eaf2;
-  border-radius: 9px;
-  background: #fff;
-}
-
-.demo-appointment-icon {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  place-items: center;
-  border-radius: 10px;
-  color: #218c7b;
-  background: #e6f7f1;
-}
-
-.demo-appointment > div {
-  display: grid;
-  flex: 1;
-  gap: 4px;
-}
-
-.demo-appointment strong {
-  color: #203854;
-  font-size: 11px;
-}
-
-.demo-appointment > div span,
-.demo-appointment-reference {
-  color: #728196;
-  font-size: 10px;
-}
-
-.demo-appointment-reference {
-  padding: 5px 8px;
-  border-radius: 6px;
-  background: #f1f5f9;
-}
-
-.demo-checkin-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin-top: 13px;
-}
-
-.demo-checkin-actions button {
-  cursor: pointer;
-}
-
-.demo-checkin-feedback {
-  min-height: 14px;
-  margin: 10px 0 0;
-  color: #486781;
-  font-size: 10px;
 }
 
 .checkin-notice {
@@ -225,17 +143,5 @@
 
   .checkin-actions {
     display: grid;
-  }
-
-  .demo-checkin-card {
-    padding: 17px;
-  }
-
-  .demo-appointment {
-    flex-wrap: wrap;
-  }
-
-  .demo-appointment-reference {
-    margin-left: 48px;
   }
 }

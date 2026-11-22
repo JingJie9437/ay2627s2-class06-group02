@@ -85,7 +85,6 @@ This project demonstrates a CRUD web application with a complete CI/CD workflow.
 │       ├── my-queue.js         # Queue refresh and demo flow
 │       ├── my-queue.css        # Shared Member 3 queue styling
 │       ├── queue-check-in.html # Member 3 patient check-in guidance/demo
-│       ├── queue-check-in.js   # Member 3 demo check-in state
 │       └── queue-check-in.css  # Member 3 check-in page styling
 ├── e2e-tests/                  # Playwright E2E test specs
 ├── schema.sql                  # Database schema (single source of truth)
@@ -195,11 +194,10 @@ Queue tickets are created by the Admin check-in transaction through the internal
 helper; patients cannot create tickets directly. Estimated wait time uses the service duration
 multiplied by the number of tickets ahead.
 
-For a complete UI-only queue flow, open `/queue-check-in.html?demo=1`, simulate staff check-in,
-then track the ticket on My Queue. Demo state is stored only in the browser session and does not
-read or write the database. Restart the demo from the My Queue page to clear it. To preview just a
-sample ticket without the check-in step, open `/my-queue.html?demo=1`; add `&status=CALLED` or
-`&status=COMPLETED` to preview those states. Normal queue behavior is unchanged outside demo mode.
+For a UI-only patient ticket preview, open `/my-queue.html?demo=1`. Add `&status=CALLED` or
+`&status=COMPLETED` to preview those states. The demo does not issue tickets, perform check-in,
+call patients or change the database. Staff check-in and queue calling remain outside this
+Member 3 page and belong to Member 4. Normal queue behavior is unchanged outside demo mode.
 
 ### Somethings (CRUD)
 
@@ -226,13 +224,13 @@ ticket-allocation helper.
 
 ### Implemented files
 
-| Area       | Files                                                                                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pages      | `src/public/my-queue.html`, `src/public/my-queue.css`, `src/public/my-queue.js`, `src/public/queue-check-in.html`, `src/public/queue-check-in.css`, `src/public/queue-check-in.js` |
-| API        | `src/routers/Queue.router.js`                                                                                                                                                      |
-| Data logic | `src/models/Queue.model.js`                                                                                                                                                        |
-| Database   | `queue_counters` and `queue_tickets` in `schema.sql`                                                                                                                               |
-| Tests      | `__tests__/unit/Queue.model.test.js`, `__tests__/unit/Queue.router.test.js`                                                                                                        |
+| Area       | Files                                                                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pages      | `src/public/my-queue.html`, `src/public/my-queue.css`, `src/public/my-queue.js`, `src/public/queue-check-in.html`, `src/public/queue-check-in.css` |
+| API        | `src/routers/Queue.router.js`                                                                                                                      |
+| Data logic | `src/models/Queue.model.js`                                                                                                                        |
+| Database   | `queue_counters` and `queue_tickets` in `schema.sql`                                                                                               |
+| Tests      | `__tests__/unit/Queue.model.test.js`, `__tests__/unit/Queue.router.test.js`                                                                        |
 
 ### Patient queue behaviour
 
@@ -250,14 +248,12 @@ ticket-allocation helper.
 
 The demo URLs do not call the queue API, use real login data or change PostgreSQL records:
 
-- Full member flow: `http://localhost:3000/queue-check-in.html?demo=1`
 - Ticket preview: `http://localhost:3000/my-queue.html?demo=1`
 - Called preview: `http://localhost:3000/my-queue.html?demo=1&status=CALLED`
 - Completed preview: `http://localhost:3000/my-queue.html?demo=1&status=COMPLETED`
 
-The full flow stores a sample ticket in `sessionStorage`, advances it between `WAITING`,
-`CALLED` and `COMPLETED`, and can reset it with **Restart demo**. The normal URLs with no
-`demo=1` parameter use the live queue API.
+The demo only previews ticket status. It does not provide staff check-in or queue calling. The
+normal URLs with no `demo=1` parameter use the live queue API.
 
 ### Integration dependencies
 
