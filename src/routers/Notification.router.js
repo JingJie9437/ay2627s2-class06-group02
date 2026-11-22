@@ -1,6 +1,13 @@
 const express = require('express');
 const { requireAuth } = require('../middlewares/auth.middleware');
-const { listForUser, countUnread, markRead, archive } = require('../models/Notification.model');
+const {
+  listForUser,
+  countUnread,
+  markRead,
+  archive,
+  getPreferences,
+  savePreferences,
+} = require('../models/Notification.model');
 
 const router = express.Router();
 const NOT_FOUND = { error: 'Notification not found.' };
@@ -20,6 +27,31 @@ router.get('/', async (req, res, next) => {
       countUnread(req.user.id),
     ]);
     return res.status(200).json({ unreadCount, notifications });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/preferences', async (req, res, next) => {
+  try {
+    return res.status(200).json(await getPreferences(req.user.id));
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.patch('/preferences', async (req, res, next) => {
+  const body = req.body || {};
+  const keys = ['appointmentAlerts', 'queueAlerts'];
+  const invalid = keys.filter((key) => key in body && typeof body[key] !== 'boolean');
+  if (invalid.length > 0 || !keys.some((key) => key in body)) {
+    return res
+      .status(400)
+      .json({ error: 'Send appointmentAlerts and/or queueAlerts as true or false.' });
+  }
+  try {
+    const current = await getPreferences(req.user.id);
+    return res.status(200).json(await savePreferences(req.user.id, { ...current, ...body }));
   } catch (error) {
     return next(error);
   }

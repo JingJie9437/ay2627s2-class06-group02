@@ -9,6 +9,7 @@
 -- ─────────────────────────────────────────────────────────
 
 -- Drop existing tables
+DROP TABLE IF EXISTS notification_preferences CASCADE;
 DROP TABLE IF EXISTS notifications CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 DROP TABLE IF EXISTS "Something" CASCADE;
@@ -61,6 +62,13 @@ CREATE TABLE notifications (
     type IN ('appointment.booked', 'appointment.rescheduled', 'appointment.cancelled', 'queue.called')
   ),
   CONSTRAINT notifications_user_event_key UNIQUE (user_id, event_key)
+);
+
+CREATE TABLE notification_preferences (
+  user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+  appointment_alerts BOOLEAN NOT NULL DEFAULT TRUE,
+  queue_alerts BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- Indexes

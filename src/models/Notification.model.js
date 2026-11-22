@@ -57,3 +57,24 @@ module.exports.archive = async function archive(id, userId) {
   );
   return rows[0] || null;
 };
+
+module.exports.getPreferences = async function getPreferences(userId) {
+  const { rows } = await pool.query(
+    `SELECT appointment_alerts AS "appointmentAlerts", queue_alerts AS "queueAlerts"
+     FROM notification_preferences WHERE user_id = $1`,
+    [userId],
+  );
+  return rows[0] || { appointmentAlerts: true, queueAlerts: true };
+};
+
+module.exports.savePreferences = async function savePreferences(userId, prefs) {
+  const { rows } = await pool.query(
+    `INSERT INTO notification_preferences (user_id, appointment_alerts, queue_alerts)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (user_id) DO UPDATE
+       SET appointment_alerts = $2, queue_alerts = $3, updated_at = NOW()
+     RETURNING appointment_alerts AS "appointmentAlerts", queue_alerts AS "queueAlerts"`,
+    [userId, prefs.appointmentAlerts, prefs.queueAlerts],
+  );
+  return rows[0];
+};
