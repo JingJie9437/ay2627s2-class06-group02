@@ -65,6 +65,14 @@ describe('validateSignup', () => {
     expect(errors.confirmPassword).toBe('Passwords do not match.');
   });
 
+  test.each([
+    ['0001-01-01', 'Date of birth must be in 1900 or later.'],
+    ['2999-01-01', 'Date of birth cannot be in the future.'],
+    ['2023-02-31', 'Enter a valid date of birth.'],
+  ])('gives a specific message for date of birth %s', (dateOfBirth, message) => {
+    expect(validateSignup({ ...validBody, dateOfBirth }).errors.dateOfBirth).toBe(message);
+  });
+
   test('allows date of birth to be left out', () => {
     const { errors, data } = validateSignup({ ...validBody, dateOfBirth: '' });
     expect(errors.dateOfBirth).toBeUndefined();
