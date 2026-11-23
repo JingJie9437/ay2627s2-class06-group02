@@ -1,51 +1,155 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Clinic Services | QNext</title>
+  <link rel="stylesheet" href="/css/admin.css">
 </head>
+
 <body>
+  <div class="app-layout">
 
-  <h1>QNext - Clinic Services Management</h1>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✚</span>
+        <div>
+          <strong>QNext</strong>
+          <small>Clinic Management</small>
+        </div>
+      </div>
 
-  <h2>Add New Service</h2>
+      <div class="nav-title">ADMIN PORTAL</div>
 
-  <form id="serviceForm">
-    <label for="serviceName">Service Name:</label>
-    <input type="text" id="serviceName" required>
+      <nav aria-label="Admin navigation">
+        <a href="/dashboard.html">Dashboard</a>
+        <a href="/admin-services.html" class="active"
+           aria-current="page">Clinic Services</a>
+        <a href="/admin-doctors.html">Doctors</a>
+        <a href="/admin-schedules.html">Doctor Schedules</a>
 
-    <label for="description">Description:</label>
-    <textarea id="description"></textarea>
+        <span class="nav-disabled">Appointments</span>
+        <span class="nav-disabled">Queue Management</span>
+        <span class="nav-disabled">Notifications</span>
+      </nav>
+    </aside>
 
-    <label for="duration">Duration (minutes):</label>
-    <input type="number" id="duration" min="1" required>
+    <!-- Main Content -->
+    <div class="main-area">
 
-    <button type="submit">Add Service</button>
-  </form>
+      <header class="topbar">
+        <div>
+          <div class="clinic-name">
+            ✚ Rivermede Medical Clinic
+          </div>
+          <span class="clinic-subtitle">
+            Clinic Administration • Health &amp; Healing
+          </span>
+        </div>
 
-  <h2>Clinic Services</h2>
+        <span class="admin-label">ADMIN PORTAL</span>
+      </header>
 
-  <label for="serviceSearch">Search Services:</label>
-  <input
-    type="search"
-    id="serviceSearch"
-    placeholder="Search by name or description"
-  >
+      <main class="content">
+        <div class="page-heading">
+          <span class="eyebrow">Clinic Management</span>
+          <h1>Clinic Services</h1>
+          <p>
+            Add, update and manage the medical services
+            offered by Rivermede Medical Clinic.
+          </p>
+        </div>
 
-  <table border="1">
-    <thead>
-      <tr>
-        <th>Service Name</th>
-        <th>Description</th>
-        <th>Duration</th>
-        <th>Status</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-    <tbody id="servicesTable">
-    </tbody>
-  </table>
+        <!-- Add and Edit Form -->
+        <section class="panel">
+          <h2>Add or Edit Service</h2>
+          <p class="panel-description">
+            Enter the service details below to manage
+            the clinic's available services.
+          </p>
+
+          <form id="serviceForm" class="service-form">
+
+            <div class="form-field">
+              <label for="serviceName">Service Name</label>
+              <input
+                type="text"
+                id="serviceName"
+                placeholder="e.g. General Consultation"
+                required
+              >
+            </div>
+
+            <div class="form-field">
+              <label for="duration">Duration (minutes)</label>
+              <input
+                type="number"
+                id="duration"
+                min="1"
+                placeholder="e.g. 15"
+                required
+              >
+            </div>
+
+            <div class="form-field">
+              <label for="description">Description</label>
+              <textarea
+                id="description"
+                placeholder="Describe the clinic service"
+              ></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">
+                Add Service
+              </button>
+            </div>
+
+          </form>
+        </section>
+
+        <!-- Services Table -->
+        <section class="panel">
+          <div class="table-toolbar">
+            <div>
+              <h2>All Clinic Services</h2>
+              <p class="panel-description">
+                View, search and manage existing services.
+              </p>
+            </div>
+
+            <div class="form-field">
+              <label for="serviceSearch">Search Services</label>
+              <input
+                type="search"
+                id="serviceSearch"
+                placeholder="Search by name or description"
+              >
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="services-table">
+              <thead>
+                <tr>
+                  <th>Service Name</th>
+                  <th>Description</th>
+                  <th>Duration</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="servicesTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+    </div>
+  </div>
+
   <script src="/admin-services.js"></script>
 </body>
 </html>
