@@ -60,9 +60,13 @@
     render();
   }
   async function refresh() {
-    if (!authorized || busy) return;
+    if (busy) return;
     setBusy(true);
     try {
+      if (!authorized) {
+        authorized = await authorize();
+        if (!authorized) return;
+      }
       await load();
       message(
         byId('queueService').value
@@ -119,8 +123,5 @@
   });
   byId('callNext').addEventListener('click', () => action('call'));
   byId('complete').addEventListener('click', () => action('complete'));
-  authorize().then((ok) => {
-    authorized = ok;
-    if (ok) refresh();
-  });
+  refresh();
 })();

@@ -129,9 +129,13 @@
     render();
   }
   async function refresh() {
-    if (!authorized || busy) return;
+    if (busy) return;
     setBusy(true);
     try {
+      if (!authorized) {
+        authorized = await authorize();
+        if (!authorized) return;
+      }
       await load();
       message('Appointments are up to date.');
     } catch (error) {
@@ -174,8 +178,5 @@
   });
   byId('refresh').addEventListener('click', refresh);
   byId('closeDetails').addEventListener('click', () => byId('details').close());
-  authorize().then((ok) => {
-    authorized = ok;
-    if (ok) refresh();
-  });
+  refresh();
 })();

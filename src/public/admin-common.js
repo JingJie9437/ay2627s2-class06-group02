@@ -28,7 +28,14 @@
       byId('protectedContent').hidden = false;
       return true;
     } catch (error) {
-      message(error.message, true);
+      byId('welcome').textContent = 'Admin sign-in could not be verified.';
+      const details =
+        error instanceof TypeError
+          ? location.protocol === 'file:'
+            ? 'Open QNext through the running app server and sign in.'
+            : 'Could not reach QNext. Select Refresh to try again.'
+          : error.message;
+      message(details, true);
       return false;
     }
   }
