@@ -323,3 +323,91 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* F04 Doctor Management */
+
+.doctor-form,
+.assignment-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.doctor-form .form-actions,
+.assignment-form .form-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+
+.form-field select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #ccd6e2;
+  border-radius: 8px;
+  background: white;
+  color: var(--text);
+  font: inherit;
+}
+
+.form-field select:focus {
+  outline: 2px solid #99e2dc;
+  border-color: var(--teal);
+}
+
+/* Doctor profiles table */
+
+.doctors-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.doctors-table th {
+  padding: 15px;
+  background: #f3f7fa;
+  color: #40556c;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.doctors-table td {
+  padding: 16px 15px;
+  border-bottom: 1px solid var(--border);
+}
+
+.doctors-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.doctors-table td:nth-child(3) {
+  font-weight: bold;
+}
+
+.doctors-table button {
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 8px 12px;
+  margin-right: 6px;
+  cursor: pointer;
+  color: var(--navy);
+}
+
+.doctors-table button:hover:not(:disabled) {
+  background: #e6f5f3;
+  border-color: var(--teal);
+}
+
+.doctors-table button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .doctor-form,
+  .assignment-form {
+    grid-template-columns: 1fr;
+  }
+}
