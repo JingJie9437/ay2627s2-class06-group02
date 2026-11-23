@@ -411,3 +411,100 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* F04 Doctor Scheduling */
+
+.schedule-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.schedule-form .form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-secondary {
+  padding: 12px 20px;
+  background: white;
+  color: var(--navy);
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background: #f1f5f9;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.feedback-message {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.feedback-message:empty {
+  display: none;
+}
+
+/* Schedule table */
+
+.schedules-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.schedules-table th {
+  background: #f3f7fa;
+  color: #40556c;
+  padding: 15px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.schedules-table td {
+  padding: 16px 15px;
+  border-bottom: 1px solid var(--border);
+}
+
+.schedules-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.schedules-table button {
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 8px 12px;
+  margin-right: 6px;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.schedules-table button:hover:not(:disabled) {
+  background: #e6f5f3;
+  border-color: var(--teal);
+}
+
+.schedules-table button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .schedule-form {
+    grid-template-columns: 1fr;
+  }
+}
