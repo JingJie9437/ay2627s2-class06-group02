@@ -189,15 +189,33 @@ The app runs at `http://localhost:3000` by default.
 | ------ | --------------- | --------------------------------------------------- | ------------- |
 | `GET`  | `/api/queue/me` | Get the signed-in patient's queue ticket and status | 200, 401, 403 |
 
-The route expects authentication middleware to populate `req.user` with `user_id` and `role`.
-Queue tickets are created by the Admin check-in transaction through the internal allocation
-helper; patients cannot create tickets directly. Estimated wait time uses the service duration
-multiplied by the number of tickets ahead.
+The route accepts authentication middleware populating `req.user` with `id`, `user_id`, or `sub`,
+and `role`. Member 5's shared JWT contract provides `req.user.id`. Queue tickets are created only
+by the Admin check-in transaction through `issueQueueTicket(client, appointment)`; patients cannot
+create tickets directly. Member 4 supplies a PostgreSQL transaction client and the helper does not
+commit or close it. Estimated wait time uses the service duration multiplied by tickets ahead.
 
-For a UI-only patient ticket preview, open `/my-queue.html?demo=1`. Add `&status=CALLED` or
-`&status=COMPLETED` to preview those states. The demo does not issue tickets, perform check-in,
-call patients or change the database. Staff check-in and queue calling remain outside this
-Member 3 page and belong to Member 4. Normal queue behavior is unchanged outside demo mode.
+Member 4 may pass either the service-scoped or doctor-scoped appointment shape:
+
+```js
+// Service queue
+await issueQueueTicket(client, {
+  appointment_id: appointment.appointment_id,
+  service_id: appointment.service_id,
+});
+
+// Doctor queue used by Member 4
+await issueQueueTicket(client, {
+  appointmentId: appointment.appointment_id,
+  doctorId: appointment.doctor_id,
+});
+```
+
+For a separate UI-only patient ticket preview, open `/my-queue-demo.html`. Use
+`?status=CALLED` or `?status=COMPLETED` to preview those states. The demo uses separate demo HTML
+and JavaScript files and never calls `/api/queue/me` or changes the database. Staff check-in and
+queue calling remain outside Member 3 and belong to Member 4. The live page is
+`/my-queue.html`.
 
 ### Somethings (CRUD)
 
@@ -248,12 +266,12 @@ ticket-allocation helper.
 
 The demo URLs do not call the queue API, use real login data or change PostgreSQL records:
 
-- Ticket preview: `http://localhost:3000/my-queue.html?demo=1`
-- Called preview: `http://localhost:3000/my-queue.html?demo=1&status=CALLED`
-- Completed preview: `http://localhost:3000/my-queue.html?demo=1&status=COMPLETED`
+- Ticket preview: `http://localhost:3000/my-queue-demo.html`
+- Called preview: `http://localhost:3000/my-queue-demo.html?status=CALLED`
+- Completed preview: `http://localhost:3000/my-queue-demo.html?status=COMPLETED`
 
 The demo only previews ticket status. It does not provide staff check-in or queue calling. The
-normal URLs with no `demo=1` parameter use the live queue API.
+live page `/my-queue.html` uses the live queue API and does not include demo-page JavaScript.
 
 ### Integration dependencies
 

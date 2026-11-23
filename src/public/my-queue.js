@@ -3,19 +3,7 @@ const queueContent = document.getElementById('queueContent');
 const queueMessage = document.getElementById('queueMessage');
 const messageText = document.getElementById('messageText');
 const lastUpdated = document.getElementById('lastUpdated');
-const demoNotice = document.getElementById('demoNotice');
 let refreshTimer;
-
-function getClinicDate() {
-  const dateParts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Singapore',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}-${values.day}`;
-}
 
 function formatQueueNumber(number) {
   return `Q-${String(number).padStart(3, '0')}`;
@@ -98,42 +86,16 @@ async function loadQueue() {
   refreshButton.disabled = true;
   queueContent.setAttribute('aria-busy', 'true');
   try {
-    const searchParams = new URLSearchParams(window.location.search);
-    if (searchParams.get('demo') === '1') {
-      const requestedStatus = searchParams.get('status');
-      const status = requestedStatus || 'WAITING';
-      const demoStatus = ['WAITING', 'CALLED', 'COMPLETED'].find(
-        (candidate) => candidate === status.toUpperCase(),
-      );
-      if (!demoStatus) {
-        throw new Error('Unsupported demo status. Choose WAITING, CALLED, or COMPLETED.');
-      }
-
-      demoNotice.hidden = false;
-      demoNotice.querySelector('span').textContent =
-        'Sample ticket only; this does not create or change a database record.';
-      demoNotice.querySelectorAll('[data-demo-status]').forEach((link) => {
-        const linkStatus = link.dataset.demoStatus;
-        link.href = `?demo=1&status=${linkStatus}`;
-        if (linkStatus === demoStatus) link.setAttribute('aria-current', 'true');
-        else link.removeAttribute('aria-current');
-      });
-
-      renderTicket({
-        serviceName: 'General Consultation',
-        queueDate: getClinicDate(),
-        queueNumber: 15,
-        nowCalling: demoStatus === 'WAITING' ? 12 : demoStatus === 'CALLED' ? 15 : null,
-        ticketsAhead: demoStatus === 'WAITING' ? 3 : 0,
-        estimatedWaitMinutes: demoStatus === 'WAITING' ? 45 : null,
-        status: demoStatus,
-      });
-      lastUpdated.textContent = 'Sample data · not connected to the database';
-      return;
-    }
+    const authToken =
+      window.QNextAuth?.getToken?.() ||
+      window.localStorage?.getItem('qnextToken') ||
+      window.localStorage?.getItem('token');
 
     const response = await fetch('/api/queue/me', {
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      },
       credentials: 'same-origin',
     });
     if (response.status === 401) throw new Error('Please sign in to view your queue ticket.');
