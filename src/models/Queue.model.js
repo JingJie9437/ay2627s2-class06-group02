@@ -1,5 +1,17 @@
 const pool = require('./db');
 
+const QUEUE_STATUSES = Object.freeze({
+  WAITING: 'WAITING',
+  CALLED: 'CALLED',
+  COMPLETED: 'COMPLETED',
+});
+
+const QUEUE_TRANSITIONS = Object.freeze({
+  WAITING: [QUEUE_STATUSES.CALLED],
+  CALLED: [QUEUE_STATUSES.COMPLETED],
+  COMPLETED: [],
+});
+
 const SERVICE_QUEUE_NUMBER_SQL = `
   INSERT INTO queue_counters (service_id, queue_date, next_number)
   VALUES ($1, $2, 2)
@@ -15,6 +27,25 @@ const DOCTOR_QUEUE_NUMBER_SQL = `
   DO UPDATE SET last_number = queue_counters.last_number + 1
   RETURNING last_number AS queue_number
 `;
+
+module.exports.QUEUE_STATUSES = QUEUE_STATUSES;
+
+module.exports.validateQueueStatusTransition = function validateQueueStatusTransition(
+  currentStatus,
+  nextStatus,
+) {
+  const allowedNextStatuses = QUEUE_TRANSITIONS[currentStatus];
+  if (!allowedNextStatuses) {
+    throw new RangeError(`Unknown queue status: ${currentStatus}`);
+  }
+  if (!Object.values(QUEUE_STATUSES).includes(nextStatus)) {
+    throw new RangeError(`Unknown queue status: ${nextStatus}`);
+  }
+  if (!allowedNextStatuses.includes(nextStatus)) {
+    throw new RangeError(`Invalid queue transition: ${currentStatus} -> ${nextStatus}`);
+  }
+  return true;
+};
 
 module.exports.issueQueueTicket = async function issueQueueTicket(client, appointment) {
   if (!client || typeof client.query !== 'function') {

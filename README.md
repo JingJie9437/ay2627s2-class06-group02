@@ -211,6 +211,16 @@ await issueQueueTicket(client, {
 });
 ```
 
+Member 4 should use the exported `validateQueueStatusTransition(currentStatus, nextStatus)`
+before call-next or completion updates. Allowed transitions are:
+
+```text
+WAITING -> CALLED -> COMPLETED
+```
+
+Call Next and Complete remain Member 4 operations. Member 3 does not expose patient POST endpoints
+for ticket creation, calling or completion.
+
 For a separate UI-only patient ticket preview, open `/my-queue-demo.html`. Use
 `?status=CALLED` or `?status=COMPLETED` to preview those states. The demo uses separate demo HTML
 and JavaScript files and never calls `/api/queue/me` or changes the database. Staff check-in and

@@ -1,9 +1,35 @@
 const pool = require('../../src/models/db');
-const { getMyQueue, issueQueueTicket } = require('../../src/models/Queue.model');
+const {
+  getMyQueue,
+  issueQueueTicket,
+  QUEUE_STATUSES,
+  validateQueueStatusTransition,
+} = require('../../src/models/Queue.model');
 
 jest.mock('../../src/models/db', () => ({
   query: jest.fn(),
 }));
+
+describe('Queue.model - status transitions', () => {
+  test('allows WAITING to CALLED', () => {
+    expect(validateQueueStatusTransition(QUEUE_STATUSES.WAITING, QUEUE_STATUSES.CALLED)).toBe(true);
+  });
+
+  test('allows CALLED to COMPLETED', () => {
+    expect(validateQueueStatusTransition(QUEUE_STATUSES.CALLED, QUEUE_STATUSES.COMPLETED)).toBe(
+      true,
+    );
+  });
+
+  test('rejects invalid transition and unknown status', () => {
+    expect(() =>
+      validateQueueStatusTransition(QUEUE_STATUSES.WAITING, QUEUE_STATUSES.COMPLETED),
+    ).toThrow('Invalid queue transition');
+    expect(() => validateQueueStatusTransition(QUEUE_STATUSES.WAITING, 'UNKNOWN')).toThrow(
+      'Unknown queue status',
+    );
+  });
+});
 
 describe('Queue.model - issueQueueTicket', () => {
   test('allocates a service/day number using the supplied transaction client', async () => {
