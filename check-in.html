@@ -16,7 +16,7 @@
       <p class="sidebar-caption">CLINIC WORKSPACE</p>
       <nav aria-label="Reception">
         <a href="index.html"><span aria-hidden="true">⌂</span>Overview</a>
-        <a href="check-in.html" aria-current="page"
+        <a id="arrivals-link" href="#arrivals" aria-current="page"
           ><svg
             aria-hidden="true"
             viewBox="0 0 24 24"
@@ -28,6 +28,7 @@
             <path d="M8 3v4m8-4v4M4 11h16m-12 5 2 2 5-5" /></svg
           >Patient check-in</a
         >
+        <a id="queue-link" href="#queue"><span aria-hidden="true">☷</span>Queue management</a>
       </nav>
       <div class="sidebar-footer">
         <strong>Care, without the wait.</strong>
@@ -48,7 +49,7 @@
         <p class="demo-note">Demo appointments use fictional data.</p>
         <header>
           <div>
-            <p class="eyebrow">RECEPTION / ARRIVALS</p>
+            <p class="eyebrow">RECEPTION</p>
             <h1>Patient check-in</h1>
             <p>Confirm arrival and issue a queue number for today's appointment.</p>
           </div>
@@ -66,6 +67,19 @@
           </button>
         </header>
         <p id="message" role="status" aria-live="polite">Loading sample appointments…</p>
+        <section id="queue-panel" class="appointments-panel" aria-label="Queue actions" hidden>
+          <div class="section-heading">
+            <div><label for="queue-service">Service queue</label>
+              <select id="queue-service" disabled></select></div>
+          </div>
+          <div class="queue-visits">
+            <div><h2>Currently called</h2><p id="current-visit">No active visit</p>
+              <button type="button" class="button-secondary" id="finish-visit" disabled>Complete visit</button></div>
+            <div><h2>Next in line</h2><p id="next-visit">No patients waiting</p>
+              <button type="button" id="call-next" disabled>Call next</button></div>
+          </div>
+          <div class="table-footer"><a href="#arrivals">Go to patient check-in</a></div>
+        </section>
         <section class="appointments-panel" aria-labelledby="appointments-heading">
           <div class="section-heading">
             <div>
@@ -94,6 +108,8 @@
                   <option value="">All statuses</option>
                   <option value="booked">Awaiting check-in</option>
                   <option value="checked-in">Checked in</option>
+                  <option value="called">Called</option>
+                  <option value="completed">Completed</option>
                 </select></label
               >
             </div>

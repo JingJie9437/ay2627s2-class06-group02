@@ -66,19 +66,20 @@ async function createDemoDatabase() {
 async function listTodayAppointments(db) {
   const { rows } = await db.query(`
     SELECT a.appointment_id AS id, u."fullName" AS patient, d.name AS doctor,
-           s.name AS service, left(a.appointment_time::text, 5) AS time, q.queue_number
+           s.name AS service, left(a.appointment_time::text, 5) AS time, q.queue_number,
+           q.status AS queue_status
     FROM appointments a
     JOIN "User" u ON u."id" = a.user_id
     JOIN doctors d ON d.doctor_id = a.doctor_id
     JOIN services s ON s.service_id = a.service_id
     LEFT JOIN queue_tickets q ON q.appointment_id = a.appointment_id
-    WHERE a.appointment_date = ${singaporeToday} AND a.status IN ('BOOKED', 'CHECKED_IN')
+    WHERE a.appointment_date = ${singaporeToday} AND a.status IN ('BOOKED', 'CHECKED_IN', 'COMPLETED')
     ORDER BY a.appointment_time, a.appointment_id
   `);
-  return rows.map(({ queue_number, ...appointment }) =>
+  return rows.map(({ queue_number, queue_status, ...appointment }) =>
     queue_number === null
       ? appointment
-      : { ...appointment, queue: formatQueueNumber(queue_number) },
+      : { ...appointment, queue: formatQueueNumber(queue_number), queueStatus: queue_status },
   );
 }
 
@@ -139,4 +140,39 @@ async function checkInAppointment(db, id) {
   });
 }
 
-module.exports = { createDemoDatabase, listTodayAppointments, checkInAppointment };
+async function advanceQueue(db, appointmentId, action) {
+  return db.transaction(async (tx) => {
+    const { rows: [ticket] } = await tx.query(
+      `SELECT q.service_id, q.status, a.status AS visit_status
+       FROM queue_tickets q JOIN appointments a USING (appointment_id, service_id)
+       JOIN queue_counters c USING (service_id, queue_date)
+       WHERE q.appointment_id = $1 AND q.queue_date = ${singaporeToday}
+         AND a.appointment_date = q.queue_date FOR UPDATE OF c, q, a`,
+      [appointmentId],
+    );
+    if (!ticket) return { status: 404, error: 'No ticket for this appointment today.' };
+    const queueStatus = action === 'call-next' ? 'CALLED' : 'COMPLETED';
+    if (ticket.status === queueStatus) return { status: 200, queueStatus };
+    if (ticket.visit_status !== 'CHECKED_IN')
+      return { status: 409, error: 'The appointment is no longer checked in.' };
+    if (action === 'call-next') {
+      const { rows: [first] } = await tx.query(
+        `SELECT appointment_id, status FROM queue_tickets
+         WHERE service_id = $1 AND queue_date = ${singaporeToday} AND status IN ('CALLED', 'WAITING')
+         ORDER BY (status = 'CALLED') DESC, queue_number LIMIT 1`,
+        [ticket.service_id],
+      );
+      if (first?.status === 'CALLED')
+        return { status: 409, error: 'Complete the current patient before calling another.' };
+      if (first?.appointment_id !== appointmentId)
+        return { status: 409, error: 'Call the first waiting ticket for this service.' };
+    } else {
+      if (ticket.status !== 'CALLED') return { status: 409, error: 'Call this patient first.' };
+      await tx.query("UPDATE appointments SET status = 'COMPLETED' WHERE appointment_id = $1", [appointmentId]);
+    }
+    await tx.query('UPDATE queue_tickets SET status = $2 WHERE appointment_id = $1', [appointmentId, queueStatus]);
+    return { status: 200, queueStatus };
+  });
+}
+
+module.exports = { createDemoDatabase, listTodayAppointments, checkInAppointment, advanceQueue };

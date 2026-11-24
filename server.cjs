@@ -13,7 +13,7 @@ const publicFiles = new Map([
   ['/css/workspace.css', ['css/workspace.css', 'text/css; charset=utf-8']],
 ]);
 
-function createServer(listAppointments = () => sampleAppointments, saveCheckIn) {
+function createServer(listAppointments = () => sampleAppointments, saveCheckIn, advanceQueue) {
   return http.createServer(async (request, response) => {
     const send = (status, type, body, headers = {}) => {
       response.writeHead(status, {
@@ -33,21 +33,22 @@ function createServer(listAppointments = () => sampleAppointments, saveCheckIn) 
     } catch {
       return json(400, { error: 'Invalid request URL.' });
     }
-    const checkIn = pathname.match(/^\/api\/appointments\/([^/]+)\/check-in$/);
-    if (saveCheckIn && checkIn && request.method === 'POST') {
+    const visit = pathname.match(/^\/api\/appointments\/([^/]+)\/(check-in|call-next|complete)$/);
+    const updateVisit = visit?.[2] === 'check-in' ? saveCheckIn : advanceQueue;
+    if (visit && updateVisit && request.method === 'POST') {
       const contentType = request.headers['content-type']?.split(';')[0].trim().toLowerCase();
       if (contentType !== 'application/json') {
-        return json(415, { error: 'Check-in requests must use application/json.' });
+        return json(415, { error: 'Appointment updates must use application/json.' });
       }
-      const id = Number(checkIn[1]);
-      if (!/^\d+$/.test(checkIn[1]) || !Number.isInteger(id) || id < 1 || id > 2147483647) {
+      const id = Number(visit[1]);
+      if (!/^\d+$/.test(visit[1]) || !Number.isInteger(id) || id < 1 || id > 2147483647) {
         return json(400, { error: 'Invalid appointment ID.' });
       }
       try {
-        const { status, ...result } = await saveCheckIn(id);
+        const { status, ...result } = await updateVisit(id, visit[2]);
         return json(status, result);
       } catch {
-        return json(503, { error: 'Unable to check in. Please try again.' });
+        return json(503, { error: 'Unable to update the appointment. Please try again.' });
       }
     }
     if (!['GET', 'HEAD'].includes(request.method)) {
@@ -90,18 +91,21 @@ async function start() {
   }
   let listAppointments;
   let saveCheckIn;
+  let updateQueue;
   if (process.argv.includes('--database')) {
     const {
       createDemoDatabase,
       listTodayAppointments,
       checkInAppointment,
+      advanceQueue,
     } = require('./data/demo-database.cjs');
     const db = await createDemoDatabase();
     listAppointments = () => listTodayAppointments(db);
     saveCheckIn = (id) => checkInAppointment(db, id);
+    updateQueue = (id, action) => advanceQueue(db, id, action);
   }
   const mode = listAppointments ? 'local database' : 'sample data';
-  createServer(listAppointments, saveCheckIn).listen(port, '127.0.0.1', () => {
+  createServer(listAppointments, saveCheckIn, updateQueue).listen(port, '127.0.0.1', () => {
     console.log(`QNext demo (${mode}): http://localhost:${port}`);
   });
 }

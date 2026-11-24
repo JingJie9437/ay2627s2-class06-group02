@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { after, before, test } = require('node:test');
 const { createServer } = require('../server.cjs');
 const {
+  advanceQueue,
   checkInAppointment,
   createDemoDatabase,
   listTodayAppointments,
@@ -13,6 +14,21 @@ before(async () => {
   server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
+});
+
+test('call next follows check-in order and allows only one active visit per service', async (t) => {
+  const db = await createDemoDatabase();
+  t.after(() => db.close());
+  for (const id of [2, 1, 3]) await checkInAppointment(db, id);
+  assert.equal((await advanceQueue(db, 1, 'call-next')).status, 409);
+  assert.equal((await advanceQueue(db, 1, 'complete')).status, 409);
+  assert.equal((await advanceQueue(db, 2, 'call-next')).queueStatus, 'CALLED');
+  assert.equal((await advanceQueue(db, 1, 'call-next')).status, 409);
+  assert.equal((await advanceQueue(db, 3, 'call-next')).queueStatus, 'CALLED');
+  assert.equal((await advanceQueue(db, 2, 'complete')).queueStatus, 'COMPLETED');
+  assert.equal((await advanceQueue(db, 1, 'call-next')).queueStatus, 'CALLED');
+  const visits = await listTodayAppointments(db);
+  assert.deepEqual(visits.map((row) => row.queueStatus), ['CALLED', 'COMPLETED', 'CALLED']);
 });
 after(async () => {
   await new Promise((resolve, reject) =>

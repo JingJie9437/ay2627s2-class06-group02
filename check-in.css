@@ -68,6 +68,32 @@
 .section-heading h2 {
   font-size: 18px;
 }
+.queue-visits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+  padding: 0 25px 24px;
+}
+.queue-visits > div {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8fbfd;
+}
+.queue-visits h2 { font-size: 15px; }
+.queue-visits p { margin: 12px 0 18px; }
+#call-next {
+  background: var(--teal);
+  color: white;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+}
+.queue-visits button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 550px) {
+  .reception-sidebar { flex-wrap: wrap; gap: 10px; }
+  .reception-sidebar nav { flex-wrap: wrap; }
+}
 .appointment-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

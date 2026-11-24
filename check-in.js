@@ -8,7 +8,9 @@ const messageElement = document.getElementById('message');
 const resetButton = document.getElementById('refresh');
 const refreshLabel = document.getElementById('refresh-label');
 const queueNote = document.getElementById('queue-note');
-const appointmentsPanel = document.querySelector('.appointments-panel');
+const appointmentsPanel = document.querySelector('[aria-labelledby="appointments-heading"]');
+const queuePanel = document.getElementById('queue-panel');
+const queueService = document.getElementById('queue-service');
 const appointmentSummary = document.getElementById('appointment-summary');
 const totalCount = document.getElementById('appointment-total');
 const awaitingCount = document.getElementById('appointment-awaiting');
@@ -16,6 +18,14 @@ const checkedInCount = document.getElementById('appointment-checked-in');
 let appointments = null;
 let loading = false;
 let databaseCheckIn = false;
+const statusLabels = { booked: 'BOOKED', 'checked-in': 'CHECKED IN', called: 'CALLED', completed: 'COMPLETED' };
+
+function visitStatus(appointment) {
+  if (!appointment.queue) return 'booked';
+  if (appointment.queueStatus === 'CALLED') return 'called';
+  if (appointment.queueStatus === 'COMPLETED') return 'completed';
+  return 'checked-in';
+}
 
 function renderFilterOptions(filter, allLabel, choices) {
   const previousValue = filter.value;
@@ -30,6 +40,7 @@ function renderFilterOptions(filter, allLabel, choices) {
 
 function renderAppointments() {
   if (appointments === null) return;
+  renderQueue();
   const checkedIn = appointments.filter((appointment) => appointment.queue).length;
   totalCount.textContent = appointments.length;
   awaitingCount.textContent = appointments.length - checkedIn;
@@ -45,13 +56,14 @@ function renderAppointments() {
       : appointment.patient.toLowerCase().includes(query);
     const matchesService = !serviceFilter.value || appointment.service === serviceFilter.value;
     const matchesDoctor = !doctorFilter.value || appointment.doctor === doctorFilter.value;
-    const status = appointment.queue ? 'checked-in' : 'booked';
+    const status = visitStatus(appointment);
     const matchesStatus = !statusFilter.value || status === statusFilter.value;
     return matchesSearch && matchesService && matchesDoctor && matchesStatus;
   });
   document.getElementById('empty').hidden = visible.length > 0;
 
   for (const appointment of visible) {
+    const status = visitStatus(appointment);
     const row = document.createElement('tr');
     const values = [
       `#${appointment.id}`,
@@ -59,7 +71,7 @@ function renderAppointments() {
       appointment.doctor,
       appointment.service,
       appointment.time,
-      appointment.queue ? 'CHECKED IN' : 'BOOKED',
+      statusLabels[status],
       appointment.queue || 'Not issued',
     ];
     for (const [index, value] of values.entries()) {
@@ -73,19 +85,52 @@ function renderAppointments() {
       row.append(cell);
     }
     const action = document.createElement('td');
-    if (appointment.queue) action.textContent = 'Ticket issued';
-    else {
+    if (status === 'booked') {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = 'Check in';
       button.disabled = loading;
-      button.setAttribute('aria-label', `Check in ${appointment.patient}`);
       button.addEventListener('click', () => checkIn(appointment));
+      button.setAttribute('aria-label', `Check in ${appointment.patient}`);
       action.append(button);
+    } else {
+      action.textContent = { 'checked-in': 'Checked in', called: 'Patient called', completed: 'Visit complete' }[status];
     }
     row.append(action);
     rowsElement.append(row);
   }
+}
+
+function renderQueue() {
+  const visits = appointments.filter((row) => row.service === queueService.value);
+  const active = visits.find((row) => visitStatus(row) === 'called');
+  const next = visits.filter((row) => visitStatus(row) === 'checked-in')
+    .sort((a, b) => Number(a.queue.slice(2)) - Number(b.queue.slice(2)))[0];
+  document.getElementById('current-visit').textContent = active ? `${active.queue} · ${active.patient}` : 'No active visit';
+  document.getElementById('next-visit').textContent = next ? `${next.queue} · ${next.patient}` : 'No patients waiting';
+  const call = document.getElementById('call-next');
+  const complete = document.getElementById('finish-visit');
+  queueService.disabled = loading || !queueService.options.length;
+  call.disabled = loading || Boolean(active) || !next;
+  complete.disabled = loading || !active;
+  call.onclick = () => updateQueue(next, 'call-next');
+  complete.onclick = () => updateQueue(active, 'complete');
+}
+
+function showReceptionView() {
+  const queue = location.hash === '#queue';
+  queuePanel.hidden = !queue;
+  appointmentsPanel.hidden = queue;
+  const heading = document.querySelector('main h1');
+  heading.textContent = queue ? 'Queue management' : 'Patient check-in';
+  document.title = heading.textContent + ' | QNext';
+  heading.nextElementSibling.textContent = queue
+    ? 'Call the next patient and complete the current visit for each service.'
+    : "Confirm arrival and issue a queue number for today's appointment.";
+  const arrivalsLink = document.getElementById('arrivals-link');
+  const queueLink = document.getElementById('queue-link');
+  (queue ? arrivalsLink : queueLink).removeAttribute('aria-current');
+  (queue ? queueLink : arrivalsLink).setAttribute('aria-current', 'page');
 }
 
 function setLoading(busy) {
@@ -154,19 +199,24 @@ async function loadAppointments() {
       throw new Error('The sample API returned an unexpected response.');
     }
     databaseCheckIn = data.checkInMode === 'database';
-    appointments = data.appointments.map(({ id, patient, doctor, service, time, queue }) => ({
+    appointments = data.appointments.map(({ id, patient, doctor, service, time, queue, queueStatus }) => ({
       id,
       patient,
       doctor,
       service,
       time,
       queue,
+      queueStatus,
     }));
     if (!databaseCheckIn) {
       searchElement.value = '';
       statusFilter.value = '';
     }
     renderFilterOptions(serviceFilter, 'All services', appointments.map((row) => row.service));
+    const previousService = queueService.value;
+    const services = [...new Set(appointments.map((row) => row.service))];
+    queueService.replaceChildren(...services.map((name) => new Option(name, name)));
+    if (services.includes(previousService)) queueService.value = previousService;
     renderFilterOptions(doctorFilter, 'All doctors', appointments.map((row) => row.doctor));
     refreshLabel.textContent = databaseCheckIn ? 'Refresh appointments' : 'Reset demo data';
     queueNote.textContent = databaseCheckIn
@@ -186,9 +236,37 @@ async function loadAppointments() {
   }
 }
 
+async function updateQueue(appointment, action) {
+  if (loading) return;
+  setLoading(true);
+  messageElement.dataset.error = 'false';
+  try {
+    let queueStatus = action === 'call-next' ? 'CALLED' : 'COMPLETED';
+    if (databaseCheckIn) {
+      const response = await fetch(`/api/appointments/${appointment.id}/${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to update the queue.');
+      queueStatus = data.queueStatus;
+    }
+    appointment.queueStatus = queueStatus;
+    messageElement.textContent = `${appointment.queue} · ${appointment.patient} · ${queueStatus.toLowerCase()}.`;
+  } catch (error) {
+    messageElement.dataset.error = 'true';
+    messageElement.textContent = `${error.message} Refresh appointments to see the latest queue.`;
+  } finally {
+    setLoading(false);
+  }
+}
+
 searchElement.addEventListener('input', renderAppointments);
 serviceFilter.addEventListener('change', renderAppointments);
 doctorFilter.addEventListener('change', renderAppointments);
 statusFilter.addEventListener('change', renderAppointments);
 resetButton.addEventListener('click', loadAppointments);
+queueService.addEventListener('change', renderQueue);
+window.addEventListener('hashchange', showReceptionView);
+showReceptionView();
 loadAppointments();
