@@ -164,9 +164,10 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="./css/patient-polish.css" />
   </head>
 
-  <body>
+  <body class="patient-page dashboard-page">
     <div class="layout">
       <aside class="sidebar">
         <div class="brand">Q<span>Next</span></div>
@@ -191,18 +192,34 @@
         <p id="profileStatus" class="status" role="status">Loading your profile...</p>
 
         <div class="dashboard-grid">
-          <section class="card wide" aria-labelledby="appointmentHeading">
-            <h2 id="appointmentHeading">Next Appointment</h2>
+          <section class="card wide next-appointment-card" aria-labelledby="appointmentHeading">
+            <div class="card-heading">
+              <span class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="4" y="5" width="16" height="16" rx="2" />
+                  <path d="M8 3v4m8-4v4M4 11h16m-10 5 2 2 4-4" />
+                </svg>
+              </span>
+              <h2 id="appointmentHeading">Next Appointment</h2>
+            </div>
 
             <p id="appointmentStatus" class="status" role="status">
-              Appointment information is not available yet.
+              Loading your next appointment...
             </p>
 
             <a class="button" href="my-appointments.html"> View My Appointments </a>
           </section>
 
           <section class="card" aria-labelledby="bookingHeading">
-            <h2 id="bookingHeading">Book an Appointment</h2>
+            <div class="card-heading">
+              <span class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="4" y="5" width="16" height="16" rx="2" />
+                  <path d="M8 3v4m8-4v4M4 11h16m-8 3v5m-2.5-2.5h5" />
+                </svg>
+              </span>
+              <h2 id="bookingHeading">Book an Appointment</h2>
+            </div>
 
             <p>Schedule a consultation at Rivermede Medical Clinic.</p>
 
@@ -210,7 +227,15 @@
           </section>
 
           <section class="card" aria-labelledby="profileHeading">
-            <h2 id="profileHeading">My Profile</h2>
+            <div class="card-heading">
+              <span class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="8" r="3.5" />
+                  <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+                </svg>
+              </span>
+              <h2 id="profileHeading">My Profile</h2>
+            </div>
 
             <p>Review and update your personal information.</p>
 
@@ -265,6 +290,38 @@
         }
 
         loadDashboard();
+
+        async function loadNextAppointment() {
+          const status = document.getElementById('appointmentStatus');
+          try {
+            const response = await QNextAuth.authFetch('/api/appointments/me');
+            if (!response.ok) throw new Error('Unable to load your next appointment.');
+            const appointments = await response.json();
+            if (!Array.isArray(appointments)) throw new Error('Invalid appointment data received.');
+            const upcoming = appointments
+              .filter(
+                (appointment) =>
+                  ['BOOKED', 'CHECKED_IN'].includes(appointment.status) &&
+                  Date.parse(
+                    `${appointment.appointmentDate}T${appointment.appointmentTime}+08:00`,
+                  ) > Date.now(),
+              )
+              .sort((a, b) =>
+                `${a.appointmentDate}T${a.appointmentTime}`.localeCompare(
+                  `${b.appointmentDate}T${b.appointmentTime}`,
+                ),
+              );
+            const next = upcoming[0];
+            status.textContent = next
+              ? `Appointment #${next.appointmentId}: ${next.appointmentDate} at ${next.appointmentTime.slice(0, 5)} (Singapore time).`
+              : 'You have no upcoming appointments.';
+          } catch (error) {
+            status.textContent = error.message;
+            status.classList.add('error');
+          }
+        }
+
+        loadNextAppointment();
       }
     </script>
   </body>

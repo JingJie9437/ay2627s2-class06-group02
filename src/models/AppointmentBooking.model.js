@@ -1,6 +1,7 @@
 'use strict';
 
 const pool = require('./db');
+const { validateDoctorAvailability } = require('./AppointmentAvailability.model');
 
 const APPOINTMENT_COLUMNS = `
   appointment_id AS "appointmentId",
@@ -14,29 +15,82 @@ const APPOINTMENT_COLUMNS = `
 `;
 
 module.exports.createAppointment = async function createAppointment(userId, booking) {
-  const { rows } = await pool.query(
-    `INSERT INTO appointments (
-       user_id,
-       service_id,
-       doctor_id,
-       appointment_date,
-       appointment_time,
-       status
-     )
-     SELECT
-       user_id,
-       $2,
-       $3,
-       $4::date,
-       $5::time,
-       'BOOKED'
-     FROM users
-     WHERE user_id = $1
-       AND role = 'PATIENT'
-       AND status = 'ACTIVE'
-     RETURNING ${APPOINTMENT_COLUMNS}`,
-    [userId, booking.serviceId, booking.doctorId, booking.appointmentDate, booking.appointmentTime],
-  );
+  const client = await pool.connect();
 
-  return rows[0] || null;
+  try {
+    await client.query('BEGIN');
+
+    // Confirm the patient exists and is active.
+    const patientResult = await client.query(
+      `SELECT user_id
+       FROM users
+       WHERE user_id = $1
+         AND role = 'PATIENT'
+         AND status = 'ACTIVE'
+       FOR UPDATE`,
+      [userId],
+    );
+
+    if (patientResult.rows.length === 0) {
+      const error = new Error('Active patient account not found.');
+      error.status = 403;
+      throw error;
+    }
+
+    // Recheck the appointment time at transaction execution.
+    const futureResult = await client.query(
+      `SELECT (
+         $1::date + $2::time
+       ) > (NOW() AT TIME ZONE 'Asia/Singapore') AS is_future`,
+      [booking.appointmentDate, booking.appointmentTime],
+    );
+
+    if (!futureResult.rows[0].is_future) {
+      const error = new Error('Appointment must be in the future.');
+      error.status = 400;
+      throw error;
+    }
+
+    // Lock the doctor and validate the complete appointment interval.
+    const { durationMinutes } = await validateDoctorAvailability(client, { ...booking, userId });
+
+    const { rows } = await client.query(
+      `INSERT INTO appointments (
+         user_id,
+         service_id,
+         doctor_id,
+         appointment_date,
+         appointment_time,
+         duration_minutes,
+         status
+       )
+       VALUES ($1, $2, $3, $4::date, $5::time, $6, 'BOOKED')
+       RETURNING ${APPOINTMENT_COLUMNS}`,
+      [
+        userId,
+        booking.serviceId,
+        booking.doctorId,
+        booking.appointmentDate,
+        booking.appointmentTime,
+        durationMinutes,
+      ],
+    );
+
+    await client.query('COMMIT');
+
+    return rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+
+    // Handle the existing unique doctor/start-time index.
+    if (error.code === '23505') {
+      const conflict = new Error('Doctor already has an appointment at this time.');
+      conflict.status = 409;
+      throw conflict;
+    }
+
+    throw error;
+  } finally {
+    client.release();
+  }
 };

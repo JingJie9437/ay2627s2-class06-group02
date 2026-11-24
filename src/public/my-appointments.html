@@ -212,7 +212,7 @@
         font-size: 13px;
         font-weight: 600;
         white-space: nowrap;
-        cursor: not-allowed;
+        cursor: pointer;
       }
 
       @media (max-width: 800px) {
@@ -238,9 +238,10 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="./css/patient-polish.css" />
   </head>
 
-  <body>
+  <body class="patient-page appointments-page">
     <div class="layout">
       <aside class="sidebar">
         <div class="brand">Q<span>Next</span></div>
@@ -265,9 +266,19 @@
         <p class="subtitle">View your appointment history and manage upcoming clinic visits.</p>
 
         <section class="card" aria-labelledby="appointmentsHeading">
-          <h2 id="appointmentsHeading">Appointment Records</h2>
+          <div class="card-heading">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <rect x="4" y="5" width="16" height="16" rx="2" />
+                <path d="M8 3v4m8-4v4M4 11h16m-11 4h2m-2 3h6" />
+              </svg>
+            </span>
+            <h2 id="appointmentsHeading">Appointment Records</h2>
+          </div>
 
           <p id="appointmentStatus" class="status" role="status">Loading your appointments...</p>
+
+          <p class="table-scroll-hint">Scroll sideways to see all appointment details.</p>
 
           <div class="table-container">
             <table id="appointmentsTable" hidden>
@@ -292,6 +303,29 @@
     </div>
 
     <script src="./js/auth-session.js"></script>
+
+    <dialog id="rescheduleDialog" aria-labelledby="rescheduleHeading">
+      <form id="rescheduleForm">
+        <h2 id="rescheduleHeading">Reschedule Appointment</h2>
+        <p id="rescheduleReference"></p>
+        <p class="dialog-description">Choose a new date and time in Singapore time.</p>
+        <div class="dialog-fields">
+          <div>
+            <label for="rescheduleDate">New Date</label>
+            <input id="rescheduleDate" type="date" required />
+          </div>
+          <div>
+            <label for="rescheduleTime">New Time</label>
+            <input id="rescheduleTime" type="time" required />
+          </div>
+        </div>
+        <p id="rescheduleStatus" role="status"></p>
+        <div class="dialog-actions">
+          <button id="closeReschedule" type="button">Back</button>
+          <button id="confirmReschedule" type="submit">Confirm Reschedule</button>
+        </div>
+      </form>
+    </dialog>
     <script>
       'use strict';
 
@@ -302,7 +336,54 @@
         const appointmentsTable = document.getElementById('appointmentsTable');
         const appointmentsBody = document.getElementById('appointmentsBody');
 
-        let cancellationInProgress = false;
+        let mutationInProgress = false;
+        let selectedAppointment;
+        const rescheduleDialog = document.getElementById('rescheduleDialog');
+
+        document.getElementById('closeReschedule').addEventListener('click', () => {
+          rescheduleDialog.close();
+        });
+        rescheduleDialog.addEventListener('cancel', (event) => {
+          if (mutationInProgress) event.preventDefault();
+        });
+
+        document.getElementById('rescheduleForm').addEventListener('submit', async (event) => {
+          event.preventDefault();
+          if (mutationInProgress) return;
+          mutationInProgress = true;
+          const confirm = document.getElementById('confirmReschedule');
+          const back = document.getElementById('closeReschedule');
+          const status = document.getElementById('rescheduleStatus');
+          confirm.disabled = true;
+          back.disabled = true;
+          status.textContent = 'Checking appointment availability...';
+          try {
+            const response = await QNextAuth.authFetch(
+              `/api/appointments/${selectedAppointment.appointmentId}`,
+              {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  appointmentDate: document.getElementById('rescheduleDate').value,
+                  appointmentTime: document.getElementById('rescheduleTime').value,
+                }),
+              },
+            );
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Unable to reschedule appointment.');
+            rescheduleDialog.close();
+            await loadAppointments();
+            if (!appointmentStatus.classList.contains('error')) {
+              setStatus('Appointment rescheduled successfully.', 'success');
+            }
+          } catch (error) {
+            status.textContent = error.message;
+          } finally {
+            mutationInProgress = false;
+            confirm.disabled = false;
+            back.disabled = false;
+          }
+        });
 
         document.getElementById('logoutButton').addEventListener('click', () => {
           QNextAuth.logout();
@@ -343,7 +424,7 @@
         }
 
         async function cancelAppointment(appointmentId, button) {
-          if (cancellationInProgress) {
+          if (mutationInProgress) {
             return;
           }
 
@@ -355,7 +436,7 @@
             return;
           }
 
-          cancellationInProgress = true;
+          mutationInProgress = true;
           button.disabled = true;
           button.textContent = 'Cancelling...';
 
@@ -383,7 +464,7 @@
           } catch (error) {
             setStatus(error.message, 'error');
           } finally {
-            cancellationInProgress = false;
+            mutationInProgress = false;
             button.disabled = false;
             button.textContent = 'Cancel Appointment';
           }
@@ -432,9 +513,20 @@
               const rescheduleButton = document.createElement('button');
               rescheduleButton.type = 'button';
               rescheduleButton.className = 'reschedule-button';
-              rescheduleButton.textContent = 'Reschedule (Unavailable)';
-              rescheduleButton.disabled = true;
-              rescheduleButton.title = 'Rescheduling requires doctor availability integration.';
+              rescheduleButton.textContent = 'Reschedule';
+              rescheduleButton.addEventListener('click', () => {
+                if (mutationInProgress) return;
+                selectedAppointment = appointment;
+                document.getElementById('rescheduleReference').textContent =
+                  `Appointment #${appointment.appointmentId}`;
+                document.getElementById('rescheduleDate').value = appointment.appointmentDate;
+                document.getElementById('rescheduleTime').value = appointment.appointmentTime.slice(
+                  0,
+                  5,
+                );
+                document.getElementById('rescheduleStatus').textContent = '';
+                rescheduleDialog.showModal();
+              });
               actionsCell.appendChild(rescheduleButton);
 
               const cancelButton = document.createElement('button');

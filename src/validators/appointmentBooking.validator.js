@@ -21,7 +21,7 @@ function validateAppointmentBooking(input) {
   }
 
   for (const field of ['serviceId', 'doctorId']) {
-    if (!Number.isSafeInteger(input[field]) || input[field] <= 0) {
+    if (!Number.isSafeInteger(input[field]) || input[field] <= 0 || input[field] > 2147483647) {
       errors[field] = 'A positive integer is required.';
     }
   }

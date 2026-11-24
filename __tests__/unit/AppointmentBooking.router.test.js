@@ -11,14 +11,22 @@ jest.mock('../../src/middlewares/auth.middleware', () => ({
   requireRole: () => (req, res, next) => next(),
 }));
 
+jest.mock('../../src/models/AppointmentBooking.model', () => ({
+  createAppointment: jest.fn(),
+}));
+
 jest.mock('../../src/models/AppointmentManagement.model', () => ({
   getPatientAppointments: jest.fn(),
   cancelPatientAppointment: jest.fn(),
+  reschedulePatientAppointment: jest.fn(),
 }));
+
+const { createAppointment } = require('../../src/models/AppointmentBooking.model');
 
 const {
   getPatientAppointments,
   cancelPatientAppointment,
+  reschedulePatientAppointment,
 } = require('../../src/models/AppointmentManagement.model');
 
 const appointmentBookingRouter = require('../../src/routers/AppointmentBooking.router');
@@ -46,6 +54,7 @@ describe('Appointment Booking API', () => {
     expect(response.body.details.serviceId).toBeDefined();
     expect(response.body.details.doctorId).toBeDefined();
     expect(response.body.details.appointmentTime).toBeDefined();
+    expect(createAppointment).not.toHaveBeenCalled();
   });
 
   test('rejects past appointments with HTTP 400', async () => {
@@ -58,18 +67,49 @@ describe('Appointment Booking API', () => {
 
     expect(response.status).toBe(400);
     expect(response.body.details.appointmentDate).toBeDefined();
+    expect(createAppointment).not.toHaveBeenCalled();
   });
 
-  test('returns HTTP 503 while scheduling integration is unavailable', async () => {
-    const response = await request(app).post('/api/appointments').send({
+  test('books a valid appointment with HTTP 201', async () => {
+    const booking = {
       serviceId: 1,
       doctorId: 1,
       appointmentDate: '2099-12-15',
       appointmentTime: '10:30',
-    });
+    };
 
-    expect(response.status).toBe(503);
-    expect(response.body.error).toBe('Appointment booking is not available yet.');
+    const appointment = {
+      appointmentId: 12,
+      userId: 7,
+      ...booking,
+      status: 'BOOKED',
+    };
+
+    createAppointment.mockResolvedValue(appointment);
+
+    const response = await request(app).post('/api/appointments').send(booking);
+
+    expect(response.status).toBe(201);
+    expect(response.body.message).toBe('Appointment booked successfully.');
+    expect(response.body.appointment).toEqual(appointment);
+    expect(createAppointment).toHaveBeenCalledWith(7, booking);
+    expect(createAppointment).toHaveBeenCalledTimes(1);
+  });
+
+  test('forwards booking model errors to Express error handling', async () => {
+    const booking = {
+      serviceId: 1,
+      doctorId: 1,
+      appointmentDate: '2099-12-15',
+      appointmentTime: '10:30',
+    };
+
+    createAppointment.mockRejectedValue(new Error('Database unavailable'));
+
+    const response = await request(app).post('/api/appointments').send(booking);
+
+    expect(response.status).toBe(500);
+    expect(createAppointment).toHaveBeenCalledWith(7, booking);
   });
 });
 
@@ -241,13 +281,36 @@ describe('Patient Appointment Rescheduling API', () => {
     expect(response.body.details.doctorId).toBeDefined();
   });
 
-  test('returns HTTP 503 for valid requests until scheduling is integrated', async () => {
+  test('reschedules a valid appointment with HTTP 200', async () => {
+    const appointment = { appointmentId: 12, userId: 7, status: 'BOOKED' };
+    reschedulePatientAppointment.mockResolvedValue(appointment);
+
     const response = await request(app).patch('/api/appointments/12').send({
       appointmentDate: '2099-12-15',
       appointmentTime: '10:30',
     });
 
-    expect(response.status).toBe(503);
-    expect(response.body.error).toBe('Appointment rescheduling is not available yet.');
+    expect(response.status).toBe(200);
+    expect(response.body.message).toBe('Appointment rescheduled successfully.');
+    expect(response.body.appointment).toEqual(appointment);
+    expect(reschedulePatientAppointment).toHaveBeenCalledWith(7, 12, '2099-12-15', '10:30');
+  });
+
+  test('returns HTTP 404 when appointment cannot be rescheduled', async () => {
+    reschedulePatientAppointment.mockResolvedValue(null);
+    const response = await request(app).patch('/api/appointments/12').send({
+      appointmentDate: '2099-12-15',
+      appointmentTime: '10:30',
+    });
+    expect(response.status).toBe(404);
+  });
+
+  test('forwards rescheduling model errors', async () => {
+    reschedulePatientAppointment.mockRejectedValue(new Error('Database unavailable'));
+    const response = await request(app).patch('/api/appointments/12').send({
+      appointmentDate: '2099-12-15',
+      appointmentTime: '10:30',
+    });
+    expect(response.status).toBe(500);
   });
 });

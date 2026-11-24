@@ -145,8 +145,9 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="./css/patient-polish.css" />
   </head>
-  <body>
+  <body class="patient-page profile-page">
     <div class="layout">
       <aside class="sidebar">
         <div class="brand">Q<span>Next</span></div>
@@ -165,7 +166,15 @@
         <p class="subtitle">Manage your personal information.</p>
 
         <section class="card" aria-labelledby="details-heading">
-          <h2 id="details-heading">Personal Details</h2>
+          <div class="card-heading">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+              </svg>
+            </span>
+            <h2 id="details-heading">Personal Details</h2>
+          </div>
           <p class="subtitle">Only your name and phone number can be edited.</p>
 
           <form id="profileForm" novalidate>

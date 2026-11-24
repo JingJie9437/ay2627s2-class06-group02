@@ -4,8 +4,19 @@ const express = require('express');
 const createError = require('http-errors');
 const path = require('path');
 
+const authRouter = require('./routers/Auth.router');
+
+const { requireAuth, requireRole } = require('./middlewares/auth.middleware');
+
+const adminDoctorScheduleRouter = require('./routers/AdminDoctorSchedule.router');
+const adminServiceRouter = require('./routers/AdminService.router');
+const adminDoctorRouter = require('./routers/AdminDoctor.router');
+
 const somethingRouter = require('./routers/Something.router');
+const serviceRouter = require('./routers/Service.router');
 const personRouter = require('./routers/Person.router');
+const doctorRouter = require('./routers/Doctor.router');
+
 const patientProfileRouter = require('./routers/PatientProfile.router');
 const appointmentBookingRouter = require('./routers/AppointmentBooking.router');
 
@@ -16,15 +27,37 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/favicon.ico', (req, res) => res.status(204).end());
 
+// Authentication
+app.use('/api/auth', authRouter);
+
+// Admin routes
+app.use(
+  '/api/admin/doctor-schedules',
+  requireAuth,
+  requireRole('ADMIN'),
+  adminDoctorScheduleRouter,
+);
+
+app.use('/api/admin/services', requireAuth, requireRole('ADMIN'), adminServiceRouter);
+
+app.use('/api/admin/doctors', requireAuth, requireRole('ADMIN'), adminDoctorRouter);
+
+// Existing routes
 app.use('/somethings', somethingRouter);
+app.use('/api/services', serviceRouter);
 app.use('/persons', personRouter);
+app.use('/api/doctors', doctorRouter);
+
+// Member 2 patient routes
 app.use('/api/patients', patientProfileRouter);
 app.use('/api/appointments', appointmentBookingRouter);
 
+// Handle unknown routes
 app.use((req, res, next) =>
   next(createError(404, `Unknown resource ${req.method} ${req.originalUrl}`)),
 );
 
+// Error handler
 app.use((error, req, res, _next) => {
   void _next;
   console.error(error);

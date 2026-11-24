@@ -143,9 +143,10 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="./css/patient-polish.css" />
   </head>
 
-  <body>
+  <body class="patient-page booking-page">
     <div class="layout">
       <aside>
         <h1>QNext</h1>
@@ -159,27 +160,43 @@
 
       <main>
         <div class="card">
-          <h2>Book an Appointment</h2>
-          <p class="subtitle">Rivermede Medical Clinic</p>
+          <header class="booking-heading">
+            <p class="eyebrow">Rivermede Medical Clinic</p>
+            <h1>Book an Appointment</h1>
+            <p class="subtitle">
+              Choose your service and doctor, then find a time that works for you.
+            </p>
+          </header>
 
           <form id="bookingForm">
-            <label for="service">1. Select Service</label>
-            <select id="service" required disabled>
-              <option value="">Loading services...</option>
-            </select>
-
-            <label for="doctor">2. Select Doctor</label>
-            <select id="doctor" required disabled>
-              <option value="">Select a service first</option>
-            </select>
-
-            <label for="date">3. Appointment Date</label>
-            <input id="date" type="date" required />
-
-            <label for="time">4. Appointment Time</label>
-            <input id="time" type="time" required />
+            <div class="booking-fields">
+              <div class="booking-field">
+                <label for="service">1. Select Service</label>
+                <select id="service" required disabled aria-describedby="serviceHint">
+                  <option value="">Loading services...</option>
+                </select>
+                <small class="field-hint" id="serviceHint">Select the care you need.</small>
+              </div>
+              <div class="booking-field">
+                <label for="doctor">2. Select Doctor</label>
+                <select id="doctor" required disabled aria-describedby="doctorHint">
+                  <option value="">Select a service first</option>
+                </select>
+                <small class="field-hint" id="doctorHint">Doctors for your selected service.</small>
+              </div>
+              <div class="booking-field">
+                <label for="date">3. Appointment Date</label>
+                <input id="date" type="date" required />
+              </div>
+              <div class="booking-field">
+                <label for="time">4. Appointment Time</label>
+                <input id="time" type="time" required aria-describedby="timeHint" />
+                <small class="field-hint" id="timeHint">All times are in Singapore time.</small>
+              </div>
+            </div>
 
             <div class="actions">
+              <span class="booking-footer-note">Review your details before confirming.</span>
               <button id="submitButton" type="submit" disabled>Request Appointment</button>
             </div>
           </form>
@@ -187,14 +204,24 @@
           <div id="message" class="message" role="status" aria-live="polite"></div>
 
           <p class="note">
-            Appointment requests require server-side availability confirmation. Selecting a date and
-            time does not guarantee that the slot is available.
+            We'll check your selected time when you confirm. If it is already taken, you can choose
+            another time.
           </p>
         </div>
       </main>
     </div>
 
     <script src="./js/auth-session.js"></script>
+
+    <dialog id="bookingReview" aria-labelledby="reviewHeading">
+      <h2 id="reviewHeading">Review Appointment</h2>
+      <p class="dialog-description">Check your visit details before confirming your appointment.</p>
+      <p id="reviewDetails"></p>
+      <div class="dialog-actions">
+        <button id="backToBooking" type="button">Back</button>
+        <button id="confirmBooking" type="button">Confirm Booking</button>
+      </div>
+    </dialog>
 
     <script>
       'use strict';
@@ -208,6 +235,15 @@
       const form = document.getElementById('bookingForm');
       const submitButton = document.getElementById('submitButton');
       const message = document.getElementById('message');
+      const review = document.getElementById('bookingReview');
+      const confirmBooking = document.getElementById('confirmBooking');
+      let pendingBooking;
+      let submissionInProgress = false;
+
+      document.getElementById('backToBooking').addEventListener('click', () => review.close());
+      review.addEventListener('cancel', (event) => {
+        if (submissionInProgress) event.preventDefault();
+      });
 
       function showMessage(text) {
         message.textContent = text;
@@ -303,22 +339,31 @@
       dateInput.addEventListener('change', updateSubmitState);
       timeInput.addEventListener('change', updateSubmitState);
 
-      form.addEventListener('submit', async (event) => {
+      form.addEventListener('submit', (event) => {
         event.preventDefault();
 
         if (submitButton.disabled) {
           return;
         }
 
-        submitButton.disabled = true;
-        showMessage('Submitting appointment request...');
-
-        const booking = {
+        pendingBooking = {
           serviceId: Number(serviceSelect.value),
           doctorId: Number(doctorSelect.value),
           appointmentDate: dateInput.value,
           appointmentTime: timeInput.value,
         };
+        document.getElementById('reviewDetails').textContent =
+          `${serviceSelect.selectedOptions[0].textContent} with ${doctorSelect.selectedOptions[0].textContent} on ${dateInput.value} at ${timeInput.value} (Singapore time).`;
+        review.showModal();
+      });
+
+      confirmBooking.addEventListener('click', async () => {
+        if (submissionInProgress) return;
+        submissionInProgress = true;
+        confirmBooking.disabled = true;
+        document.getElementById('backToBooking').disabled = true;
+        submitButton.disabled = true;
+        showMessage('Submitting appointment request...');
 
         try {
           const response = await QNextAuth.authFetch('/api/appointments', {
@@ -326,7 +371,7 @@
             headers: {
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify(booking),
+            body: JSON.stringify(pendingBooking),
           });
 
           const result = await response.json();
@@ -336,12 +381,16 @@
             return;
           }
 
-          showMessage(`Appointment confirmed. Reference: ${result.appointmentId}`);
+          showMessage(`Appointment confirmed. Reference: ${result.appointment.appointmentId}`);
           form.reset();
           doctorSelect.disabled = true;
         } catch (error) {
           showMessage(`Appointment request failed: ${error.message}`);
         } finally {
+          review.close();
+          submissionInProgress = false;
+          confirmBooking.disabled = false;
+          document.getElementById('backToBooking').disabled = false;
           updateSubmitState();
         }
       });

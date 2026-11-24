@@ -1,0 +1,504 @@
+/* Patient content refinements. Navigation and the existing colour palette stay intact. */
+.patient-page {
+  --patient-accent: #15527b;
+  --patient-border: #e4ebf2;
+  --patient-muted: #60748a;
+}
+
+.booking-page {
+  --patient-accent: #0d9488;
+}
+
+.profile-page {
+  --patient-accent: #087eac;
+}
+
+.patient-page main {
+  min-width: 0;
+  padding: 40px;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  line-height: 1.5;
+}
+
+.patient-page main > h1,
+.patient-page .booking-heading h1 {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 2.4vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
+
+.patient-page main > .subtitle {
+  margin: 0;
+  max-width: 64ch;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.patient-page main .card {
+  border: 1px solid var(--patient-border);
+  border-radius: 16px;
+  padding: 30px;
+  box-shadow: 0 6px 24px #102d4808;
+}
+
+.patient-page .eyebrow {
+  margin: 0 0 10px;
+  color: var(--patient-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.patient-page .card-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.patient-page .card-heading h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.patient-page .card-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--patient-border);
+  border-radius: 12px;
+  background: #f3f7fb;
+  color: var(--patient-accent);
+}
+
+.patient-page .card-icon svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.patient-page main :is(input, select),
+.patient-page dialog :is(input, select) {
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  padding: 12px 14px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.patient-page main :is(input, select):focus-visible,
+.patient-page dialog :is(input, select):focus-visible {
+  outline: 2px solid var(--patient-accent);
+  outline-offset: 2px;
+  border-color: var(--patient-accent);
+}
+
+.patient-page main label,
+.patient-page dialog label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.patient-page main :is(button, .button),
+.patient-page dialog button {
+  min-height: 44px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.patient-page main :is(button, .button):not(:disabled):hover,
+.patient-page dialog button:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px #102d4810;
+}
+
+.patient-page main :is(button, .button):focus-visible,
+.patient-page dialog button:focus-visible {
+  outline: 2px solid var(--patient-accent);
+  outline-offset: 3px;
+}
+
+.booking-page main .card {
+  max-width: 920px;
+  padding: 34px;
+}
+
+.booking-page .booking-heading {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--patient-border);
+  margin-bottom: 26px;
+}
+
+.booking-page .booking-heading .subtitle {
+  margin: 12px 0 0;
+  color: var(--patient-muted);
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.booking-page .booking-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.booking-page .booking-field label {
+  margin: 0 0 9px;
+}
+
+.booking-page .field-hint {
+  display: block;
+  margin-top: 7px;
+  font-size: 12px;
+  color: var(--patient-muted);
+  line-height: 1.5;
+}
+
+.booking-page main .actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 24px;
+  margin-top: 28px;
+  border-top: 1px solid var(--patient-border);
+}
+
+.booking-page .booking-footer-note {
+  color: var(--patient-muted);
+  font-size: 12px;
+}
+
+.booking-page #submitButton {
+  flex-shrink: 0;
+  padding-inline: 24px;
+}
+
+.booking-page .message {
+  border: 1px solid var(--patient-border);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.booking-page .note {
+  max-width: 68ch;
+  margin: 18px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.dashboard-page .dashboard-grid {
+  max-width: 1120px;
+  gap: 20px;
+}
+
+.dashboard-page .dashboard-grid .card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.dashboard-page .dashboard-grid .card > p {
+  margin-top: 0;
+  color: var(--patient-muted);
+  font-size: 14px;
+}
+
+.dashboard-page .dashboard-grid .card > p.error {
+  color: #b42318;
+}
+
+.dashboard-page .dashboard-grid .card > .button {
+  margin-top: auto;
+}
+
+.dashboard-page .next-appointment-card {
+  border-top: 3px solid #37c9bd;
+}
+
+.dashboard-page #appointmentStatus {
+  align-self: stretch;
+  padding: 16px 18px;
+  background: #f3f7fb;
+  border: 1px solid var(--patient-border);
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.dashboard-page #profileStatus {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.appointments-page main .card {
+  max-width: 1200px;
+}
+
+.appointments-page #appointmentStatus {
+  font-size: 14px;
+  margin: 0 0 20px;
+}
+
+.appointments-page .table-container {
+  border: 1px solid var(--patient-border);
+  border-radius: 12px;
+}
+
+.appointments-page .table-container:has(table[hidden]) {
+  display: none;
+}
+
+.appointments-page .table-scroll-hint {
+  display: none;
+  color: var(--patient-muted);
+  font-size: 12px;
+  margin: 0 0 12px;
+}
+
+.appointments-page .card:has(table[hidden]) .table-scroll-hint {
+  display: none;
+}
+
+.appointments-page table {
+  min-width: 780px;
+  margin: 0;
+}
+
+.appointments-page th {
+  padding: 13px 16px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.appointments-page td {
+  padding: 18px 16px;
+  vertical-align: middle;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.appointments-page tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.appointments-page tbody tr:hover {
+  background: #f3f7fb;
+}
+
+.appointments-page .badge {
+  padding: 6px 10px;
+  font-size: 10px;
+  letter-spacing: 0.035em;
+}
+
+.appointments-page main :is(.reschedule-button, .cancel-button) {
+  min-height: 36px;
+  padding: 8px 11px;
+  font-size: 12px;
+}
+
+.appointments-page main > .card > .button {
+  margin-top: 22px;
+}
+
+.profile-page main .card {
+  max-width: 780px;
+}
+
+.profile-page main .card > .subtitle {
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+.profile-page #profileForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.profile-page #profileForm .field {
+  min-width: 0;
+  margin: 0;
+}
+
+.profile-page #profileForm > :first-child,
+.profile-page #profileForm > .actions {
+  grid-column: 1 / -1;
+}
+
+.profile-page #profileForm > .actions {
+  margin: 2px 0 0;
+  border-top: 1px solid var(--patient-border);
+  padding-top: 22px;
+}
+
+.profile-page .error:empty {
+  display: none;
+}
+
+.patient-page dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  border: 1px solid var(--patient-border);
+  border-radius: 18px;
+  padding: 30px;
+  color: #18314d;
+  background: white;
+  box-shadow: 0 24px 70px #102a4333;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.patient-page dialog::backdrop {
+  background: #102a4366;
+  backdrop-filter: blur(3px);
+}
+
+.patient-page dialog h2 {
+  margin: 0 0 10px;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+
+.patient-page dialog p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.patient-page dialog .dialog-description {
+  color: var(--patient-muted);
+  margin-bottom: 20px;
+}
+
+.patient-page #reviewDetails {
+  background: #f3f7fb;
+  padding: 18px;
+  border: 1px solid var(--patient-border);
+  border-radius: 10px;
+  text-wrap: balance;
+}
+
+.patient-page dialog .dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 22px;
+}
+
+.patient-page dialog button {
+  padding: 12px 18px;
+  border: 0;
+  cursor: pointer;
+  background: #edf1f5;
+  color: #18314d;
+}
+
+.patient-page dialog :is(#confirmBooking, #confirmReschedule) {
+  background: var(--patient-accent);
+  color: white;
+}
+
+.patient-page dialog button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.patient-page .dialog-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.patient-page .dialog-fields label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.patient-page .dialog-fields input {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  background: white;
+}
+
+.patient-page #rescheduleReference {
+  color: var(--patient-accent);
+  font-weight: 600;
+}
+
+@media (max-width: 1000px) {
+  .booking-page .booking-fields {
+    gap: 20px;
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 800px) {
+  .appointments-page .table-scroll-hint {
+    display: block;
+  }
+
+  .patient-page main {
+    padding: 24px;
+  }
+
+  .patient-page main .card {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  .patient-page main {
+    padding: 20px 16px;
+  }
+
+  .patient-page main .card {
+    padding: 22px 18px;
+  }
+
+  .booking-page main .actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .profile-page #profileForm,
+  .patient-page .dialog-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .patient-page dialog {
+    padding: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .patient-page main :is(button, .button, input, select),
+  .patient-page dialog :is(button, input, select) {
+    transition: none;
+  }
+}

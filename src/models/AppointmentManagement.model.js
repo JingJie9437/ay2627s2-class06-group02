@@ -1,6 +1,7 @@
 'use strict';
 
 const pool = require('./db');
+const { validateDoctorAvailability } = require('./AppointmentAvailability.model');
 
 const APPOINTMENT_COLUMNS = `
   appointment_id AS "appointmentId",
@@ -31,18 +32,44 @@ module.exports.cancelPatientAppointment = async function cancelPatientAppointmen
   userId,
   appointmentId,
 ) {
-  const { rows } = await pool.query(
-    `UPDATE appointments
-     SET status = 'CANCELLED'
-     WHERE appointment_id = $1
-       AND user_id = $2
-       AND status = 'BOOKED'
-       AND (appointment_date + appointment_time) > (NOW() AT TIME ZONE 'Asia/Singapore')
-     RETURNING ${APPOINTMENT_COLUMNS}`,
-    [appointmentId, userId],
-  );
-
-  return rows[0] || null;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // Lock first, then check the wall clock in a separate statement. A request
+    // may have waited until after the appointment started before getting here.
+    const locked = await client.query(
+      `SELECT appointment_id FROM appointments
+       WHERE appointment_id = $1 AND user_id = $2 AND status = 'BOOKED'
+       FOR UPDATE`,
+      [appointmentId, userId],
+    );
+    if (locked.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    const { rows } = await client.query(
+      `UPDATE appointments
+       SET status = 'CANCELLED'
+       WHERE appointment_id = $1
+         AND user_id = $2
+         AND status = 'BOOKED'
+         AND (appointment_date + appointment_time) >
+             (clock_timestamp() AT TIME ZONE 'Asia/Singapore')
+       RETURNING ${APPOINTMENT_COLUMNS}`,
+      [appointmentId, userId],
+    );
+    if (rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    await client.query('COMMIT');
+    return rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 module.exports.reschedulePatientAppointment = async function reschedulePatientAppointment(
@@ -51,18 +78,139 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
   appointmentDate,
   appointmentTime,
 ) {
-  const { rows } = await pool.query(
-    `UPDATE appointments
-     SET appointment_date = $3,
-         appointment_time = $4
-     WHERE appointment_id = $1
-       AND user_id = $2
-       AND status = 'BOOKED'
-       AND (appointment_date + appointment_time) > (NOW() AT TIME ZONE 'Asia/Singapore')
-       AND ($3::date + $4::time) > (NOW() AT TIME ZONE 'Asia/Singapore')
-     RETURNING ${APPOINTMENT_COLUMNS}`,
-    [appointmentId, userId, appointmentDate, appointmentTime],
-  );
+  const client = await pool.connect();
 
-  return rows[0] || null;
+  try {
+    await client.query('BEGIN');
+
+    // Use the same patient -> doctor -> appointment lock order as booking.
+    // This also serializes one patient's requests across different doctors.
+    const patientResult = await client.query(
+      `SELECT user_id FROM users
+       WHERE user_id = $1 AND role = 'PATIENT' AND status = 'ACTIVE'
+       FOR UPDATE`,
+      [userId],
+    );
+
+    if (patientResult.rows.length === 0) {
+      const error = new Error('Active patient account not found.');
+      error.status = 403;
+      throw error;
+    }
+
+    // Read appointment ownership and doctor without acquiring a row lock.
+    const lookupResult = await client.query(
+      `SELECT service_id, doctor_id
+       FROM appointments
+       WHERE appointment_id = $1
+         AND user_id = $2
+         AND status = 'BOOKED'
+         AND (appointment_date + appointment_time) >
+             (clock_timestamp() AT TIME ZONE 'Asia/Singapore')`,
+      [appointmentId, userId],
+    );
+
+    if (lookupResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    const existing = lookupResult.rows[0];
+
+    const futureResult = await client.query(
+      `SELECT ($1::date + $2::time) >
+              (clock_timestamp() AT TIME ZONE 'Asia/Singapore') AS is_future`,
+      [appointmentDate, appointmentTime],
+    );
+
+    if (!futureResult.rows[0].is_future) {
+      const error = new Error('Appointment must be in the future.');
+      error.status = 400;
+      throw error;
+    }
+
+    // Acquire the doctor lock before locking the appointment.
+    const doctorResult = await client.query(
+      `SELECT doctor_id
+       FROM doctors
+       WHERE doctor_id = $1
+       FOR UPDATE`,
+      [existing.doctor_id],
+    );
+
+    if (doctorResult.rows.length === 0) {
+      const error = new Error('Doctor is unavailable.');
+      error.status = 409;
+      throw error;
+    }
+
+    // Recheck ownership and eligibility after acquiring locks.
+    const lockedResult = await client.query(
+      `SELECT service_id, doctor_id
+       FROM appointments
+       WHERE appointment_id = $1
+         AND user_id = $2
+         AND status = 'BOOKED'
+         AND (appointment_date + appointment_time) >
+             (clock_timestamp() AT TIME ZONE 'Asia/Singapore')
+       FOR UPDATE`,
+      [appointmentId, userId],
+    );
+
+    if (lockedResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    const locked = lockedResult.rows[0];
+
+    if (locked.doctor_id !== existing.doctor_id) {
+      const error = new Error('Appointment doctor changed during rescheduling.');
+      error.status = 409;
+      throw error;
+    }
+
+    const { durationMinutes } = await validateDoctorAvailability(client, {
+      userId,
+      serviceId: locked.service_id,
+      doctorId: locked.doctor_id,
+      appointmentDate,
+      appointmentTime,
+      excludeAppointmentId: appointmentId,
+    });
+
+    const { rows } = await client.query(
+      `UPDATE appointments
+       SET appointment_date = $3::date,
+           appointment_time = $4::time,
+           duration_minutes = $5
+       WHERE appointment_id = $1
+         AND user_id = $2
+         AND status = 'BOOKED'
+         AND (appointment_date + appointment_time) >
+             (clock_timestamp() AT TIME ZONE 'Asia/Singapore')
+       RETURNING ${APPOINTMENT_COLUMNS}`,
+      [appointmentId, userId, appointmentDate, appointmentTime, durationMinutes],
+    );
+
+    if (rows.length === 0) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+
+    await client.query('COMMIT');
+    return rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+
+    if (error.code === '23505') {
+      const conflict = new Error('Doctor already has an appointment at this time.');
+      conflict.status = 409;
+      throw conflict;
+    }
+
+    throw error;
+  } finally {
+    client.release();
+  }
 };
