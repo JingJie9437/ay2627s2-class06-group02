@@ -6,7 +6,7 @@ const path = require('path');
 
 const authRouter = require('./routers/Auth.router');
 
-const { requireAuth, requireRole } = require('./middlewares/auth.middleware');
+const { requireAuth, requireRole, requirePageRole } = require('./middlewares/auth.middleware');
 
 const adminDoctorScheduleRouter = require('./routers/AdminDoctorSchedule.router');
 const adminServiceRouter = require('./routers/AdminService.router');
@@ -23,6 +23,15 @@ const appointmentBookingRouter = require('./routers/AppointmentBooking.router');
 const app = express();
 
 app.use(express.json());
+
+// Admin documents stay outside public/ so static URLs cannot bypass authentication.
+app.get(
+  ['/admin-services.html', '/admin-doctors.html', '/admin-schedules.html'],
+  ...requirePageRole('ADMIN'),
+  (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'admin', path.basename(req.path).toLowerCase()));
+  },
+);
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/favicon.ico', (req, res) => res.status(204).end());

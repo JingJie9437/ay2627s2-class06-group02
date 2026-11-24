@@ -1,5 +1,8 @@
 'use strict';
 
+beforeAll(() => jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2099-12-14T04:00:00Z')));
+afterAll(() => jest.restoreAllMocks());
+
 const { validateAppointmentBooking } = require('../../src/validators/appointmentBooking.validator');
 
 const validBooking = () => ({

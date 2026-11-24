@@ -285,8 +285,8 @@
               <thead>
                 <tr>
                   <th scope="col">Appointment ID</th>
-                  <th scope="col">Service ID</th>
-                  <th scope="col">Doctor ID</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Doctor</th>
                   <th scope="col">Date</th>
                   <th scope="col">Time</th>
                   <th scope="col">Status</th>
@@ -308,7 +308,10 @@
       <form id="rescheduleForm">
         <h2 id="rescheduleHeading">Reschedule Appointment</h2>
         <p id="rescheduleReference"></p>
-        <p class="dialog-description">Choose a new date and time in Singapore time.</p>
+        <p class="dialog-description">
+          Choose today or tomorrow, with available times in 15-minute intervals. All times are in
+          Singapore time.
+        </p>
         <div class="dialog-fields">
           <div>
             <label for="rescheduleDate">New Date</label>
@@ -316,7 +319,9 @@
           </div>
           <div>
             <label for="rescheduleTime">New Time</label>
-            <input id="rescheduleTime" type="time" required />
+            <select id="rescheduleTime" required disabled>
+              <option value="">Loading available times...</option>
+            </select>
           </div>
         </div>
         <p id="rescheduleStatus" role="status"></p>
@@ -338,18 +343,87 @@
 
         let mutationInProgress = false;
         let selectedAppointment;
+        let availabilityVersion = 0;
+        let availabilityLoading = false;
         const rescheduleDialog = document.getElementById('rescheduleDialog');
+        const rescheduleDate = document.getElementById('rescheduleDate');
+        const rescheduleTime = document.getElementById('rescheduleTime');
+
+        function updateRescheduleConfirm() {
+          document.getElementById('confirmReschedule').disabled =
+            mutationInProgress ||
+            availabilityLoading ||
+            rescheduleTime.disabled ||
+            !rescheduleTime.value ||
+            !rescheduleDate.validity.valid;
+        }
+
+        async function loadRescheduleTimes(preferredTime = '') {
+          const version = ++availabilityVersion;
+          availabilityLoading = true;
+          rescheduleTime.disabled = true;
+          rescheduleTime.replaceChildren(new Option('Loading available times...', ''));
+          updateRescheduleConfirm();
+          const status = document.getElementById('rescheduleStatus');
+          status.textContent = 'Checking available times...';
+          try {
+            const query = new URLSearchParams({
+              serviceId: selectedAppointment.serviceId,
+              doctorId: selectedAppointment.doctorId,
+              appointmentId: selectedAppointment.appointmentId,
+            });
+            const response = await QNextAuth.authFetch(`/api/appointments/availability?${query}`);
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Unable to load available times.');
+            if (version !== availabilityVersion || !rescheduleDialog.open) return;
+            rescheduleDate.min = result.minDate;
+            rescheduleDate.max = result.maxDate;
+            if (
+              !rescheduleDate.value ||
+              rescheduleDate.value < result.minDate ||
+              rescheduleDate.value > result.maxDate
+            ) {
+              rescheduleDate.value = result.dates[0]?.date || result.minDate;
+            }
+            const slots =
+              result.dates.find((day) => day.date === rescheduleDate.value)?.slots || [];
+            rescheduleTime.replaceChildren(
+              new Option(slots.length ? 'Choose an available time' : 'No available times', ''),
+            );
+            for (const time of slots) rescheduleTime.add(new Option(time, time));
+            if (slots.includes(preferredTime)) rescheduleTime.value = preferredTime;
+            rescheduleTime.disabled = slots.length === 0;
+            status.textContent = slots.length
+              ? ''
+              : 'No available times on this date. Choose another date.';
+          } catch (error) {
+            if (version === availabilityVersion && rescheduleDialog.open) {
+              rescheduleTime.replaceChildren(new Option('Available times could not be loaded', ''));
+              status.textContent = error.message;
+            }
+          } finally {
+            if (version === availabilityVersion) {
+              availabilityLoading = false;
+              rescheduleDate.disabled = false;
+              updateRescheduleConfirm();
+            }
+          }
+        }
+        rescheduleDate.addEventListener('change', () => loadRescheduleTimes());
+        rescheduleTime.addEventListener('change', updateRescheduleConfirm);
 
         document.getElementById('closeReschedule').addEventListener('click', () => {
+          availabilityVersion++;
           rescheduleDialog.close();
         });
         rescheduleDialog.addEventListener('cancel', (event) => {
           if (mutationInProgress) event.preventDefault();
+          else availabilityVersion++;
         });
 
         document.getElementById('rescheduleForm').addEventListener('submit', async (event) => {
           event.preventDefault();
-          if (mutationInProgress) return;
+          if (mutationInProgress || availabilityLoading || !rescheduleTime.value) return;
           mutationInProgress = true;
           const confirm = document.getElementById('confirmReschedule');
           const back = document.getElementById('closeReschedule');
@@ -370,17 +444,23 @@
               },
             );
             const result = await response.json();
-            if (!response.ok) throw new Error(result.error || 'Unable to reschedule appointment.');
+            if (!response.ok)
+              throw new Error(
+                Object.values(result.details || {}).join(' ') ||
+                  result.error ||
+                  'Unable to reschedule appointment.',
+              );
             rescheduleDialog.close();
             await loadAppointments();
             if (!appointmentStatus.classList.contains('error')) {
               setStatus('Appointment rescheduled successfully.', 'success');
             }
           } catch (error) {
+            await loadRescheduleTimes();
             status.textContent = error.message;
           } finally {
             mutationInProgress = false;
-            confirm.disabled = false;
+            updateRescheduleConfirm();
             back.disabled = false;
           }
         });
@@ -483,8 +563,8 @@
             const row = document.createElement('tr');
 
             addCell(row, appointment.appointmentId);
-            addCell(row, appointment.serviceId);
-            addCell(row, appointment.doctorId);
+            addCell(row, appointment.serviceName || `Service #${appointment.serviceId}`);
+            addCell(row, appointment.doctorName || `Doctor #${appointment.doctorId}`);
             addCell(row, appointment.appointmentDate);
             addCell(row, appointment.appointmentTime);
 
@@ -519,13 +599,11 @@
                 selectedAppointment = appointment;
                 document.getElementById('rescheduleReference').textContent =
                   `Appointment #${appointment.appointmentId}`;
-                document.getElementById('rescheduleDate').value = appointment.appointmentDate;
-                document.getElementById('rescheduleTime').value = appointment.appointmentTime.slice(
-                  0,
-                  5,
-                );
+                rescheduleDate.value = appointment.appointmentDate;
+                rescheduleDate.disabled = true;
                 document.getElementById('rescheduleStatus').textContent = '';
                 rescheduleDialog.showModal();
+                loadRescheduleTimes(appointment.appointmentTime.slice(0, 5));
               });
               actionsCell.appendChild(rescheduleButton);
 

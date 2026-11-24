@@ -72,6 +72,7 @@ describe('F04 Doctor Management Model', () => {
     expect(pool.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO doctors'), [
       'Dr Lee',
       'General Practice',
+      null,
     ]);
   });
 
@@ -91,6 +92,8 @@ describe('F04 Doctor Management Model', () => {
       'Dr Tan',
       'Family Medicine',
       1,
+      null,
+      false,
     ]);
   });
 

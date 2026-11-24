@@ -1,5 +1,8 @@
 'use strict';
 
+beforeAll(() => jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2099-12-14T04:00:00Z')));
+afterAll(() => jest.restoreAllMocks());
+
 const request = require('supertest');
 const express = require('express');
 

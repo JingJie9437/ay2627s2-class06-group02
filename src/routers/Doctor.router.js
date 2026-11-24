@@ -1,3 +1,4 @@
+const { isPositiveDatabaseInteger } = require('../validators/databaseInteger.validator');
 const express = require('express');
 
 const { getActiveDoctors, getDoctorsByService } = require('../models/Doctor.model');
@@ -13,7 +14,7 @@ router.get('/', async (req, res, next) => {
     if (serviceId !== undefined) {
       const id = Number(serviceId);
 
-      if (!Number.isSafeInteger(id) || id <= 0) {
+      if (!isPositiveDatabaseInteger(id)) {
         return res.status(400).json({
           error: 'Invalid service ID.',
         });

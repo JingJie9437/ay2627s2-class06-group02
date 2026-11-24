@@ -1,5 +1,8 @@
 'use strict';
 
+const { isPositiveDatabaseInteger } = require('./databaseInteger.validator');
+const { getBookingWindow } = require('./appointmentWindow');
+
 const ALLOWED_FIELDS = ['serviceId', 'doctorId', 'appointmentDate', 'appointmentTime'];
 
 function validateAppointmentBooking(input) {
@@ -21,7 +24,7 @@ function validateAppointmentBooking(input) {
   }
 
   for (const field of ['serviceId', 'doctorId']) {
-    if (!Number.isSafeInteger(input[field]) || input[field] <= 0 || input[field] > 2147483647) {
+    if (!isPositiveDatabaseInteger(input[field])) {
       errors[field] = 'A positive integer is required.';
     }
   }
@@ -50,6 +53,8 @@ function validateAppointmentBooking(input) {
     !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.appointmentTime)
   ) {
     errors.appointmentTime = 'Time must use HH:mm in 24-hour format.';
+  } else if (Number(input.appointmentTime.slice(3)) % 15 !== 0) {
+    errors.appointmentTime = 'Choose a time in 15-minute intervals.';
   }
 
   if (!errors.appointmentDate && !errors.appointmentTime) {
@@ -59,6 +64,11 @@ function validateAppointmentBooking(input) {
 
     if (appointmentDateTime.getTime() <= Date.now()) {
       errors.appointmentDate = 'Appointment must be in the future.';
+    } else {
+      const { minDate, maxDate } = getBookingWindow();
+      if (input.appointmentDate < minDate || input.appointmentDate > maxDate) {
+        errors.appointmentDate = 'Appointments can only be booked for today or tomorrow.';
+      }
     }
   }
 

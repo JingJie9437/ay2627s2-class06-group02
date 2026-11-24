@@ -144,258 +144,116 @@
       }
     </style>
     <link rel="stylesheet" href="./css/patient-polish.css" />
+    <link rel="stylesheet" href="./css/booking-wizard.css" />
   </head>
-
   <body class="patient-page booking-page">
     <div class="layout">
       <aside>
         <h1>QNext</h1>
         <nav aria-label="Patient navigation">
           <a href="./patient-dashboard.html">Dashboard</a>
-          <a class="active" href="./booking.html">Book Appointment</a>
-          <a href="./my-appointments.html">My Appointments</a>
-          <a href="./profile.html">My Profile</a>
+          <a class="active" href="./booking.html" aria-current="page">Book Appointment</a>
+          <a href="./my-appointments.html">My Appointments</a
+          ><a href="./profile.html">My Profile</a>
         </nav>
       </aside>
-
       <main>
-        <div class="card">
+        <div class="card booking-wizard">
           <header class="booking-heading">
             <p class="eyebrow">Rivermede Medical Clinic</p>
             <h1>Book an Appointment</h1>
-            <p class="subtitle">
-              Choose your service and doctor, then find a time that works for you.
-            </p>
+            <p class="subtitle">A few simple steps to your next visit.</p>
+            <ol class="booking-progress" aria-label="Booking progress">
+              <li data-progress="1" aria-current="step"><span>1</span>Service</li>
+              <li data-progress="2"><span>2</span>Doctor</li>
+              <li data-progress="3"><span>3</span>Date &amp; time</li>
+            </ol>
           </header>
-
-          <form id="bookingForm">
-            <div class="booking-fields">
-              <div class="booking-field">
-                <label for="service">1. Select Service</label>
-                <select id="service" required disabled aria-describedby="serviceHint">
-                  <option value="">Loading services...</option>
-                </select>
-                <small class="field-hint" id="serviceHint">Select the care you need.</small>
-              </div>
-              <div class="booking-field">
-                <label for="doctor">2. Select Doctor</label>
-                <select id="doctor" required disabled aria-describedby="doctorHint">
-                  <option value="">Select a service first</option>
-                </select>
-                <small class="field-hint" id="doctorHint">Doctors for your selected service.</small>
-              </div>
-              <div class="booking-field">
-                <label for="date">3. Appointment Date</label>
-                <input id="date" type="date" required />
-              </div>
-              <div class="booking-field">
-                <label for="time">4. Appointment Time</label>
-                <input id="time" type="time" required aria-describedby="timeHint" />
-                <small class="field-hint" id="timeHint">All times are in Singapore time.</small>
-              </div>
-            </div>
-
-            <div class="actions">
-              <span class="booking-footer-note">Review your details before confirming.</span>
-              <button id="submitButton" type="submit" disabled>Request Appointment</button>
-            </div>
-          </form>
-
           <div id="message" class="message" role="status" aria-live="polite"></div>
-
-          <p class="note">
-            We'll check your selected time when you confirm. If it is already taken, you can choose
-            another time.
-          </p>
+          <section id="serviceStep" class="wizard-step" aria-labelledby="serviceHeading">
+            <div class="step-heading">
+              <div>
+                <p class="eyebrow">Step 1 of 3</p>
+                <h2 id="serviceHeading" tabindex="-1">Select a service</h2>
+              </div>
+            </div>
+            <p class="step-intro">
+              Choose the care you need. Your appointment duration is shown below.
+            </p>
+            <div id="serviceCards" class="choice-list" aria-label="Services" aria-busy="true">
+              <p class="empty-state">Loading services…</p>
+            </div>
+          </section>
+          <section id="doctorStep" class="wizard-step" aria-labelledby="doctorHeading" hidden>
+            <button id="backToServices" class="back-link" type="button">← Back to services</button>
+            <div class="step-heading">
+              <div>
+                <p class="eyebrow">Step 2 of 3</p>
+                <h2 id="doctorHeading" tabindex="-1">Select a doctor</h2>
+              </div>
+            </div>
+            <p id="selectedService" class="selection-summary"></p>
+            <div id="doctorCards" class="choice-list" aria-label="Doctors"></div>
+          </section>
+          <section id="dateStep" class="wizard-step" aria-labelledby="dateHeading" hidden>
+            <button id="backToDoctors" class="back-link" type="button">← Back to doctors</button>
+            <div class="step-heading">
+              <div>
+                <p class="eyebrow">Step 3 of 3</p>
+                <h2 id="dateHeading" tabindex="-1">Select a date &amp; time</h2>
+              </div>
+            </div>
+            <p id="selectedVisit" class="selection-summary"></p>
+            <p class="step-intro">Book for today or tomorrow. All times are in Singapore time.</p>
+            <div id="availabilityPanel" class="date-time-layout" aria-busy="false">
+              <section class="calendar-panel" aria-label="Available dates">
+                <div class="calendar-toolbar">
+                  <h3 id="calendarMonth"></h3>
+                  <div class="month-actions">
+                    <button id="previousMonth" type="button" aria-label="Previous month">‹</button
+                    ><button id="nextMonth" type="button" aria-label="Next month">›</button>
+                  </div>
+                </div>
+                <div class="calendar-weekdays" aria-hidden="true">
+                  <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span
+                  ><span>F</span><span>S</span>
+                </div>
+                <div
+                  id="calendarDays"
+                  class="calendar-days"
+                  aria-label="Choose an available date"
+                ></div>
+                <p class="calendar-note">Only dates with available appointments can be selected.</p>
+              </section>
+              <section class="slots-panel" aria-labelledby="slotsHeading">
+                <h3 id="slotsHeading">Available times</h3>
+                <div id="timeSlots" class="time-slots" aria-label="Available times"></div>
+              </section>
+            </div>
+            <div class="actions">
+              <span id="bookingSummary" class="booking-footer-note"
+                >Choose an available time to continue.</span
+              ><button id="submitButton" type="button" disabled>Review Appointment</button>
+            </div>
+            <p class="note">
+              Each appointment reserves its full service duration in consecutive 15-minute blocks.
+              Another appointment can start when yours ends. Availability is checked again when you
+              confirm.
+            </p>
+          </section>
         </div>
       </main>
     </div>
-
-    <script src="./js/auth-session.js"></script>
-
     <dialog id="bookingReview" aria-labelledby="reviewHeading">
       <h2 id="reviewHeading">Review Appointment</h2>
-      <p class="dialog-description">Check your visit details before confirming your appointment.</p>
+      <p class="dialog-description">Check your visit details before confirming.</p>
       <p id="reviewDetails"></p>
       <div class="dialog-actions">
-        <button id="backToBooking" type="button">Back</button>
-        <button id="confirmBooking" type="button">Confirm Booking</button>
+        <button id="backToBooking" type="button">Back</button
+        ><button id="confirmBooking" type="button">Confirm Booking</button>
       </div>
     </dialog>
-
-    <script>
-      'use strict';
-
-      QNextAuth.guardPage(['PATIENT']);
-
-      const serviceSelect = document.getElementById('service');
-      const doctorSelect = document.getElementById('doctor');
-      const dateInput = document.getElementById('date');
-      const timeInput = document.getElementById('time');
-      const form = document.getElementById('bookingForm');
-      const submitButton = document.getElementById('submitButton');
-      const message = document.getElementById('message');
-      const review = document.getElementById('bookingReview');
-      const confirmBooking = document.getElementById('confirmBooking');
-      let pendingBooking;
-      let submissionInProgress = false;
-
-      document.getElementById('backToBooking').addEventListener('click', () => review.close());
-      review.addEventListener('cancel', (event) => {
-        if (submissionInProgress) event.preventDefault();
-      });
-
-      function showMessage(text) {
-        message.textContent = text;
-      }
-
-      function updateSubmitState() {
-        submitButton.disabled =
-          !serviceSelect.value || !doctorSelect.value || !dateInput.value || !timeInput.value;
-      }
-
-      function populateOptions(select, items, idField) {
-        select.replaceChildren();
-
-        const placeholder = document.createElement('option');
-        placeholder.value = '';
-        placeholder.textContent = 'Please select';
-        select.appendChild(placeholder);
-
-        for (const item of items) {
-          const option = document.createElement('option');
-          option.value = item[idField];
-          option.textContent = item.name;
-          select.appendChild(option);
-        }
-
-        select.disabled = items.length === 0;
-      }
-
-      async function loadServices() {
-        try {
-          const response = await QNextAuth.authFetch('/api/services');
-
-          if (!response.ok) {
-            throw new Error('Unable to load services.');
-          }
-
-          const services = await response.json();
-
-          if (!Array.isArray(services)) {
-            throw new Error('Invalid service response.');
-          }
-
-          populateOptions(serviceSelect, services, 'service_id');
-
-          if (services.length === 0) {
-            showMessage('No active services are currently available.');
-          }
-        } catch (error) {
-          serviceSelect.disabled = true;
-          showMessage(error.message);
-        }
-      }
-
-      async function loadDoctors() {
-        const serviceId = serviceSelect.value;
-
-        doctorSelect.disabled = true;
-        doctorSelect.replaceChildren();
-        updateSubmitState();
-        showMessage('');
-
-        if (!serviceId) {
-          return;
-        }
-
-        try {
-          const response = await QNextAuth.authFetch(
-            `/api/doctors?serviceId=${encodeURIComponent(serviceId)}`,
-          );
-
-          if (!response.ok) {
-            throw new Error('Unable to load doctors.');
-          }
-
-          const doctors = await response.json();
-
-          if (!Array.isArray(doctors)) {
-            throw new Error('Invalid doctor response.');
-          }
-
-          populateOptions(doctorSelect, doctors, 'doctor_id');
-
-          if (doctors.length === 0) {
-            showMessage('No active doctors provide this service.');
-          }
-        } catch (error) {
-          showMessage(error.message);
-        }
-      }
-
-      serviceSelect.addEventListener('change', loadDoctors);
-      doctorSelect.addEventListener('change', updateSubmitState);
-      dateInput.addEventListener('change', updateSubmitState);
-      timeInput.addEventListener('change', updateSubmitState);
-
-      form.addEventListener('submit', (event) => {
-        event.preventDefault();
-
-        if (submitButton.disabled) {
-          return;
-        }
-
-        pendingBooking = {
-          serviceId: Number(serviceSelect.value),
-          doctorId: Number(doctorSelect.value),
-          appointmentDate: dateInput.value,
-          appointmentTime: timeInput.value,
-        };
-        document.getElementById('reviewDetails').textContent =
-          `${serviceSelect.selectedOptions[0].textContent} with ${doctorSelect.selectedOptions[0].textContent} on ${dateInput.value} at ${timeInput.value} (Singapore time).`;
-        review.showModal();
-      });
-
-      confirmBooking.addEventListener('click', async () => {
-        if (submissionInProgress) return;
-        submissionInProgress = true;
-        confirmBooking.disabled = true;
-        document.getElementById('backToBooking').disabled = true;
-        submitButton.disabled = true;
-        showMessage('Submitting appointment request...');
-
-        try {
-          const response = await QNextAuth.authFetch('/api/appointments', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(pendingBooking),
-          });
-
-          const result = await response.json();
-
-          if (!response.ok) {
-            showMessage(result.error || 'Appointment request failed.');
-            return;
-          }
-
-          showMessage(`Appointment confirmed. Reference: ${result.appointment.appointmentId}`);
-          form.reset();
-          doctorSelect.disabled = true;
-        } catch (error) {
-          showMessage(`Appointment request failed: ${error.message}`);
-        } finally {
-          review.close();
-          submissionInProgress = false;
-          confirmBooking.disabled = false;
-          document.getElementById('backToBooking').disabled = false;
-          updateSubmitState();
-        }
-      });
-
-      loadServices();
-    </script>
+    <script src="./js/auth-session.js"></script>
+    <script src="./js/booking-wizard.js"></script>
   </body>
 </html>

@@ -146,6 +146,7 @@
       }
     </style>
     <link rel="stylesheet" href="./css/patient-polish.css" />
+    <link rel="stylesheet" href="./css/profile-layout.css" />
   </head>
   <body class="patient-page profile-page">
     <div class="layout">
@@ -175,7 +176,34 @@
             </span>
             <h2 id="details-heading">Personal Details</h2>
           </div>
-          <p class="subtitle">Only your name and phone number can be edited.</p>
+          <p class="subtitle">Update your photo, name and phone number.</p>
+
+          <div class="profile-photo-section" aria-label="Profile photo">
+            <div class="profile-photo-circle">
+              <span id="photoInitials" aria-label="Profile photo placeholder">QN</span>
+              <img id="profilePhoto" alt="Your profile photo" hidden />
+            </div>
+            <div class="profile-photo-content">
+              <h3>Profile photo</h3>
+              <p class="photo-hint">
+                JPG, PNG or WebP, up to 5 MB. Preview your photo before saving.
+              </p>
+              <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+              <div class="photo-actions">
+                <button id="choosePhoto" class="secondary" type="button" disabled>
+                  Upload Photo
+                </button>
+                <button id="savePhoto" class="primary" type="button" hidden>Save Photo</button>
+                <button id="cancelPhoto" class="secondary" type="button" hidden>
+                  Cancel Photo
+                </button>
+                <button id="removePhoto" class="secondary" type="button" hidden>
+                  Remove Photo
+                </button>
+              </div>
+              <p id="photoStatus" role="status" aria-live="polite"></p>
+            </div>
+          </div>
 
           <form id="profileForm" novalidate>
             <div class="field">
@@ -213,17 +241,83 @@
 
             <div class="actions">
               <button id="editButton" class="primary" type="button" disabled>Edit Profile</button>
+              <button
+                id="changePasswordButton"
+                class="secondary"
+                type="button"
+                aria-haspopup="dialog"
+                aria-controls="changePasswordDialog"
+                disabled
+              >
+                Change Password
+              </button>
               <button id="saveButton" class="primary" type="submit" hidden>Save Changes</button>
               <button id="cancelButton" class="secondary" type="button" hidden>Cancel</button>
             </div>
           </form>
 
           <p id="status" role="status" aria-live="polite">Loading profile...</p>
+          <p id="passwordChangeNotice" role="status" aria-live="polite"></p>
         </section>
       </main>
     </div>
 
+    <dialog id="changePasswordDialog" aria-labelledby="changePasswordHeading">
+      <form id="changePasswordForm" novalidate>
+        <h2 id="changePasswordHeading">Change Password</h2>
+        <p id="passwordRequirements" class="dialog-description">
+          Use at least 8 characters with letters and numbers, and at most 72 bytes. Your new
+          password must be different from your current password.
+        </p>
+        <div class="field">
+          <label for="currentPassword">Current Password</label>
+          <input
+            id="currentPassword"
+            name="currentPassword"
+            type="password"
+            autocomplete="current-password"
+            maxlength="72"
+            aria-describedby="currentPasswordError"
+            required
+          />
+          <p id="currentPasswordError" class="error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="newPassword">New Password</label>
+          <input
+            id="newPassword"
+            name="newPassword"
+            type="password"
+            autocomplete="new-password"
+            maxlength="72"
+            aria-describedby="passwordRequirements newPasswordError"
+            required
+          />
+          <p id="newPasswordError" class="error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="confirmPassword">Confirm New Password</label>
+          <input
+            id="confirmPassword"
+            name="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            maxlength="72"
+            aria-describedby="confirmPasswordError"
+            required
+          />
+          <p id="confirmPasswordError" class="error" aria-live="polite"></p>
+        </div>
+        <p id="changePasswordStatus" class="error" role="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="cancelPasswordChange" type="button">Cancel</button>
+          <button id="savePasswordChange" type="submit">Save Password</button>
+        </div>
+      </form>
+    </dialog>
+
     <script src="./js/auth-session.js"></script>
+    <script src="./js/profile-photo.js"></script>
     <script>
       'use strict';
 
@@ -294,6 +388,8 @@
         clearErrors();
         setEditing(false);
         editButton.disabled = false;
+        document.getElementById('changePasswordButton').disabled = false;
+        window.QNextProfilePhoto.render(profile);
       }
 
       async function loadProfile() {
@@ -335,6 +431,10 @@
 
         showProfile(originalProfile);
         setStatus('Changes discarded.');
+      });
+
+      window.addEventListener('qnext:photo-updated', (event) => {
+        if (originalProfile) originalProfile.photoUrl = event.detail.photoUrl;
       });
 
       form.addEventListener('submit', async (event) => {
@@ -396,5 +496,6 @@
         loadProfile();
       }
     </script>
+    <script src="./js/change-password.js"></script>
   </body>
 </html>

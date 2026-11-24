@@ -53,6 +53,7 @@ async function loadDoctors() {
         // Fill the form with existing doctor details.
         document.getElementById('doctorName').value = doctor.name;
         document.getElementById('specialisation').value = doctor.specialisation;
+        document.getElementById('doctorGender').value = doctor.gender || '';
 
         // Store the selected doctor ID.
         form.dataset.editingId = doctor.doctor_id;
@@ -135,6 +136,7 @@ document.getElementById('doctorForm').addEventListener('submit', async (event) =
 
   const name = document.getElementById('doctorName').value.trim();
   const specialisation = document.getElementById('specialisation').value.trim();
+  const gender = document.getElementById('doctorGender').value || null;
 
   if (!name || !specialisation) {
     alert('Please complete all fields.');
@@ -156,6 +158,7 @@ document.getElementById('doctorForm').addEventListener('submit', async (event) =
       body: JSON.stringify({
         name,
         specialisation,
+        gender,
       }),
     });
 

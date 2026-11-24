@@ -211,9 +211,10 @@ test('keeps the booked duration when a service duration later changes', async ()
 
 test('detects an overlapping legacy appointment that crosses midnight', async () => {
   const id = (await book()).body.appointment.appointmentId;
-  await pool.query("UPDATE appointments SET appointment_time = '23:45' WHERE appointment_id = $1", [
-    id,
-  ]);
+  await pool.query(
+    "UPDATE appointments SET appointment_date = appointment_date - 1, appointment_time = '23:45' WHERE appointment_id = $1",
+    [id],
+  );
   await pool.query(
     "UPDATE doctor_schedules SET start_time = '00:00', end_time = '02:00' WHERE doctor_id = $1 AND date = $2",
     [fixture.doctors[0], NEXT_DATE],

@@ -3,25 +3,20 @@
 const pool = require('./db');
 const { validateDoctorAvailability } = require('./AppointmentAvailability.model');
 
-const APPOINTMENT_COLUMNS = `
-  appointment_id AS "appointmentId",
-  user_id AS "userId",
-  service_id AS "serviceId",
-  doctor_id AS "doctorId",
-  appointment_date::text AS "appointmentDate",
-  appointment_time::text AS "appointmentTime",
-  status,
-  created_at AS "createdAt"
-`;
+const APPOINTMENT_COLUMNS = require('./Appointment.columns');
 
 module.exports.getPatientAppointments = async function getPatientAppointments(userId) {
   const { rows } = await pool.query(
-    `SELECT ${APPOINTMENT_COLUMNS}
+    `SELECT ${APPOINTMENT_COLUMNS},
+            services.name AS "serviceName",
+            doctors.name AS "doctorName"
      FROM appointments
-     WHERE user_id = $1
-     ORDER BY appointment_date DESC,
-              appointment_time DESC,
-              appointment_id DESC`,
+     LEFT JOIN services ON services.service_id = appointments.service_id
+                       AND NOT appointments.legacy_catalog_unverified
+     LEFT JOIN doctors ON doctors.doctor_id = appointments.doctor_id
+                      AND NOT appointments.legacy_catalog_unverified
+     WHERE appointments.user_id = $1
+     ORDER BY appointments.starts_at DESC, appointments.appointment_id DESC`,
     [userId],
   );
 
@@ -53,8 +48,7 @@ module.exports.cancelPatientAppointment = async function cancelPatientAppointmen
        WHERE appointment_id = $1
          AND user_id = $2
          AND status = 'BOOKED'
-         AND (appointment_date + appointment_time) >
-             (clock_timestamp() AT TIME ZONE 'Asia/Singapore')
+         AND starts_at > clock_timestamp()
        RETURNING ${APPOINTMENT_COLUMNS}`,
       [appointmentId, userId],
     );
@@ -105,8 +99,7 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
        WHERE appointment_id = $1
          AND user_id = $2
          AND status = 'BOOKED'
-         AND (appointment_date + appointment_time) >
-             (clock_timestamp() AT TIME ZONE 'Asia/Singapore')`,
+         AND starts_at > clock_timestamp()`,
       [appointmentId, userId],
     );
 
@@ -151,8 +144,7 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
        WHERE appointment_id = $1
          AND user_id = $2
          AND status = 'BOOKED'
-         AND (appointment_date + appointment_time) >
-             (clock_timestamp() AT TIME ZONE 'Asia/Singapore')
+         AND starts_at > clock_timestamp()
        FOR UPDATE`,
       [appointmentId, userId],
     );
@@ -187,8 +179,7 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
        WHERE appointment_id = $1
          AND user_id = $2
          AND status = 'BOOKED'
-         AND (appointment_date + appointment_time) >
-             (clock_timestamp() AT TIME ZONE 'Asia/Singapore')
+         AND starts_at > clock_timestamp()
        RETURNING ${APPOINTMENT_COLUMNS}`,
       [appointmentId, userId, appointmentDate, appointmentTime, durationMinutes],
     );

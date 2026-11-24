@@ -3,16 +3,7 @@
 const pool = require('./db');
 const { validateDoctorAvailability } = require('./AppointmentAvailability.model');
 
-const APPOINTMENT_COLUMNS = `
-  appointment_id AS "appointmentId",
-  user_id AS "userId",
-  service_id AS "serviceId",
-  doctor_id AS "doctorId",
-  appointment_date::text AS "appointmentDate",
-  appointment_time::text AS "appointmentTime",
-  status,
-  created_at AS "createdAt"
-`;
+const APPOINTMENT_COLUMNS = require('./Appointment.columns');
 
 module.exports.createAppointment = async function createAppointment(userId, booking) {
   const client = await pool.connect();

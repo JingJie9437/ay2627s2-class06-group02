@@ -1,5 +1,7 @@
 'use strict';
 
+const { isPositiveDatabaseInteger } = require('../validators/databaseInteger.validator');
+
 const express = require('express');
 
 const { requireAuth, requireRole } = require('../middlewares/auth.middleware');
@@ -8,6 +10,7 @@ const { validateAppointmentBooking } = require('../validators/appointmentBooking
 const { validateAppointmentReschedule } = require('../validators/appointmentReschedule.validator');
 
 const { createAppointment } = require('../models/AppointmentBooking.model');
+const { getAvailableAppointmentSlots } = require('../models/AppointmentSlots.model');
 
 const {
   getPatientAppointments,
@@ -19,6 +22,27 @@ const router = express.Router();
 
 router.use(requireAuth);
 router.use(requireRole('PATIENT'));
+
+router.get('/availability', async (req, res, next) => {
+  const serviceId = Number(req.query.serviceId);
+  const doctorId = Number(req.query.doctorId);
+  const appointmentId =
+    req.query.appointmentId === undefined ? null : Number(req.query.appointmentId);
+  if (!isPositiveDatabaseInteger(serviceId) || !isPositiveDatabaseInteger(doctorId)) {
+    return res.status(400).json({ error: 'Select a valid service and doctor.' });
+  }
+  if (appointmentId !== null && !isPositiveDatabaseInteger(appointmentId)) {
+    return res.status(400).json({ error: 'Invalid appointment ID.' });
+  }
+  try {
+    res.set('Cache-Control', 'no-store');
+    return res.json(
+      await getAvailableAppointmentSlots(req.user.id, serviceId, doctorId, appointmentId),
+    );
+  } catch (error) {
+    return next(error);
+  }
+});
 
 // GET /api/appointments/me
 router.get('/me', async (req, res, next) => {
@@ -36,7 +60,7 @@ router.patch('/:id', async (req, res, next) => {
   try {
     const appointmentId = Number(req.params.id);
 
-    if (!Number.isSafeInteger(appointmentId) || appointmentId <= 0 || appointmentId > 2147483647) {
+    if (!isPositiveDatabaseInteger(appointmentId)) {
       return res.status(400).json({
         error: 'Invalid appointment ID.',
       });
@@ -78,7 +102,7 @@ router.post('/:id/cancel', async (req, res, next) => {
   try {
     const appointmentId = Number(req.params.id);
 
-    if (!Number.isSafeInteger(appointmentId) || appointmentId <= 0 || appointmentId > 2147483647) {
+    if (!isPositiveDatabaseInteger(appointmentId)) {
       return res.status(400).json({
         error: 'Invalid appointment ID.',
       });

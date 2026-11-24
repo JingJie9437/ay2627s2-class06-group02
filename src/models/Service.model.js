@@ -73,9 +73,9 @@ async function deactivateService(id) {
       `SELECT 1
       FROM appointments
       WHERE service_id = $1
-        AND (appointment_date + appointment_time)
-            > (NOW() AT TIME ZONE 'Asia/Singapore')
-        AND status = 'BOOKED'
+        AND status IN ('BOOKED', 'CHECKED_IN')
+        AND (starts_at > clock_timestamp() OR ends_at > clock_timestamp()
+             OR status = 'CHECKED_IN')
       LIMIT 1`,
       [id],
     );

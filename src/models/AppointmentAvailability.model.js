@@ -92,18 +92,16 @@ async function validateDoctorAvailability(
        AND a.status IN ('BOOKED', 'CHECKED_IN')
        AND ($5::integer IS NULL OR a.appointment_id <> $5)
        AND (
-         ((a.duration_minutes IS NULL OR existing_service.service_id IS NULL)
-          AND a.appointment_date BETWEEN ($2::date - 1) AND $2::date)
+         ((a.ends_at IS NULL OR existing_service.service_id IS NULL)
+          AND (a.starts_at AT TIME ZONE 'Asia/Singapore')::date
+              BETWEEN ($2::date - 1) AND $2::date)
          OR (
-           a.duration_minutes IS NOT NULL
-           AND
-           (a.appointment_date + a.appointment_time) < (
-             ($2::date + $3::time) + $4::integer * INTERVAL '1 minute'
+           a.ends_at IS NOT NULL
+           AND a.starts_at < (
+             (($2::date + $3::time) AT TIME ZONE 'Asia/Singapore')
+             + $4::integer * INTERVAL '1 minute'
            )
-           AND (
-             (a.appointment_date + a.appointment_time)
-             + a.duration_minutes * INTERVAL '1 minute'
-           ) > ($2::date + $3::time)
+           AND a.ends_at > (($2::date + $3::time) AT TIME ZONE 'Asia/Singapore')
          )
        )
      LIMIT 1`,
@@ -121,12 +119,12 @@ async function validateDoctorAvailability(
        AND status IN ('BOOKED', 'CHECKED_IN')
        AND ($5::integer IS NULL OR appointment_id <> $5)
        AND (
-         (duration_minutes IS NULL AND appointment_date BETWEEN ($2::date - 1) AND $2::date)
+         (ends_at IS NULL AND (starts_at AT TIME ZONE 'Asia/Singapore')::date
+          BETWEEN ($2::date - 1) AND $2::date)
          OR (
-           (appointment_date + appointment_time) <
-             (($2::date + $3::time) + $4::integer * INTERVAL '1 minute')
-           AND ((appointment_date + appointment_time) + duration_minutes * INTERVAL '1 minute') >
-             ($2::date + $3::time)
+           starts_at < ((($2::date + $3::time) AT TIME ZONE 'Asia/Singapore')
+                        + $4::integer * INTERVAL '1 minute')
+           AND ends_at > (($2::date + $3::time) AT TIME ZONE 'Asia/Singapore')
          )
        )
      LIMIT 1`,
@@ -141,11 +139,22 @@ async function validateDoctorAvailability(
   // transaction start; use the wall clock immediately before the write.
   const futureResult = await client.query(
     `SELECT ($1::date + $2::time) >
-            (clock_timestamp() AT TIME ZONE 'Asia/Singapore') AS is_future`,
+            (clock_timestamp() AT TIME ZONE 'Asia/Singapore') AS is_future,
+            $1::date BETWEEN (clock_timestamp() AT TIME ZONE 'Asia/Singapore')::date
+                         AND (clock_timestamp() AT TIME ZONE 'Asia/Singapore')::date + 1
+              AS is_within_window,
+            EXTRACT(MINUTE FROM $2::time)::int % 15 = 0
+              AND EXTRACT(SECOND FROM $2::time) = 0 AS is_quarter_hour`,
     [appointmentDate, appointmentTime],
   );
   if (!futureResult.rows[0].is_future) {
     throw availabilityError('Appointment must be in the future.', 400);
+  }
+  if (!futureResult.rows[0].is_within_window) {
+    throw availabilityError('Appointments can only be booked for today or tomorrow.', 400);
+  }
+  if (!futureResult.rows[0].is_quarter_hour) {
+    throw availabilityError('Choose a time in 15-minute intervals.', 400);
   }
 
   return { durationMinutes };

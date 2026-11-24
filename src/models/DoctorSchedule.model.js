@@ -176,6 +176,34 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
       throw error;
     }
 
+    // Booking and schedule edits hold the same doctor lock. Use the stored
+    // appointment interval, even if the service duration was edited afterward.
+    const affected = await client.query(
+      `SELECT a.appointment_id
+       FROM doctor_schedules ds
+       JOIN appointments a ON a.doctor_id = ds.doctor_id
+        AND (a.starts_at AT TIME ZONE 'Asia/Singapore')::date = ds.date
+       WHERE ds.schedule_id = $1
+         AND a.status <> 'CANCELLED'
+         AND (a.ends_at IS NULL OR (
+           a.starts_at < ((ds.date + ds.end_time) AT TIME ZONE 'Asia/Singapore')
+           AND a.ends_at > ((ds.date + ds.start_time) AT TIME ZONE 'Asia/Singapore')
+         ))
+         AND (
+           (a.ends_at IS NULL AND
+             ($2::date <> ds.date OR $3::time > ds.start_time OR $4::time < ds.end_time))
+           OR a.starts_at < (($2::date + $3::time) AT TIME ZONE 'Asia/Singapore')
+           OR a.ends_at > (($2::date + $4::time) AT TIME ZONE 'Asia/Singapore')
+         )
+       LIMIT 1`,
+      [scheduleId, date, startTime, endTime],
+    );
+    if (affected.rows.length > 0) {
+      const error = new Error('Cannot change working hours that contain existing appointments.');
+      error.status = 409;
+      throw error;
+    }
+
     // Update the existing schedule
     const { rows } = await client.query(
       `UPDATE doctor_schedules
@@ -267,19 +295,14 @@ async function deleteSchedule(scheduleId) {
        FROM doctor_schedules ds
        JOIN appointments a
          ON a.doctor_id = ds.doctor_id
-        AND a.appointment_date = ds.date
-       LEFT JOIN services s
-         ON s.service_id = a.service_id
+        AND (a.starts_at AT TIME ZONE 'Asia/Singapore')::date = ds.date
        WHERE ds.schedule_id = $1
          AND a.status <> 'CANCELLED'
          AND (
-           s.service_id IS NULL
+           a.ends_at IS NULL
            OR (
-             a.appointment_time < ds.end_time
-             AND (
-               a.appointment_time
-               + s.duration_minutes * INTERVAL '1 minute'
-             ) > ds.start_time
+             a.starts_at < ((ds.date + ds.end_time) AT TIME ZONE 'Asia/Singapore')
+             AND a.ends_at > ((ds.date + ds.start_time) AT TIME ZONE 'Asia/Singapore')
            )
          )
        LIMIT 1`,

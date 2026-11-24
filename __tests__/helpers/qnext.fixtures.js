@@ -2,8 +2,10 @@ const { randomUUID } = require('crypto');
 const bcrypt = require('bcryptjs');
 const pool = require('../../src/models/db');
 
-const DATE = '2099-12-15';
-const NEXT_DATE = '2099-12-16';
+const { maxDate: DATE } = require('../../src/validators/appointmentWindow').getBookingWindow();
+// Fixed daytime slots use tomorrow so the suite also works after clinic closing.
+// Rescheduling changes the time on that same permitted day.
+const NEXT_DATE = DATE;
 const PASSWORD = 'QNextTest123!';
 
 async function createFixture() {
@@ -18,8 +20,8 @@ async function createFixture() {
   for (const label of ['A', 'B']) {
     const doctor = (
       await pool.query(
-        'INSERT INTO doctors (name, specialisation) VALUES ($1, $2) RETURNING doctor_id',
-        [`Dr ${prefix} ${label}`, 'General Practice'],
+        'INSERT INTO doctors (name, specialisation, gender) VALUES ($1, $2, $3) RETURNING doctor_id',
+        [`Dr ${prefix} ${label}`, 'General Practice', label === 'A' ? 'Female' : 'Male'],
       )
     ).rows[0].doctor_id;
     doctors.push(doctor);
@@ -65,7 +67,7 @@ async function resetFixture({ service, doctors, users }) {
       doctor,
       service,
     ]);
-    for (const date of [DATE, NEXT_DATE]) {
+    for (const date of new Set([DATE, NEXT_DATE])) {
       await pool.query(
         `INSERT INTO doctor_schedules (doctor_id, date, start_time, end_time)
          VALUES ($1, $2, '08:00', '18:00')`,

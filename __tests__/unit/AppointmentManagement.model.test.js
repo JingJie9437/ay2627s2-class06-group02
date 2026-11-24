@@ -48,7 +48,7 @@ describe('Appointment Management Model', () => {
       const [sql, params] = pool.query.mock.calls[0];
 
       expect(sql).toMatch(/SELECT/i);
-      expect(sql).toMatch(/WHERE user_id = \$1/i);
+      expect(sql).toMatch(/WHERE appointments\.user_id = \$1/i);
       expect(params).toEqual([7]);
     });
 

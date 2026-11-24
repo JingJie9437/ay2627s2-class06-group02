@@ -1,3 +1,4 @@
+const { isPositiveDatabaseInteger } = require('../validators/databaseInteger.validator');
 const express = require('express');
 
 const {
@@ -37,7 +38,7 @@ router.get('/', requireAdmin, async (req, res, next) => {
     if (doctorId !== undefined) {
       const id = Number(doctorId);
 
-      if (!Number.isSafeInteger(id) || id <= 0) {
+      if (!isPositiveDatabaseInteger(id)) {
         return res.status(400).json({
           error: 'Invalid doctor ID.',
         });
@@ -61,7 +62,7 @@ router.post('/', requireAdmin, async (req, res, next) => {
     const { doctor_id, date, start_time, end_time } = req.body || {};
 
     // Validate doctor ID
-    if (!Number.isSafeInteger(doctor_id) || doctor_id <= 0) {
+    if (!isPositiveDatabaseInteger(doctor_id)) {
       return res.status(400).json({
         error: 'Invalid doctor ID.',
       });
@@ -117,7 +118,7 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
     const scheduleId = Number(req.params.id);
 
     // Validate schedule ID
-    if (!Number.isSafeInteger(scheduleId) || scheduleId <= 0) {
+    if (!isPositiveDatabaseInteger(scheduleId)) {
       return res.status(400).json({
         error: 'Invalid schedule ID.',
       });
@@ -174,7 +175,7 @@ router.delete('/:id', requireAdmin, async (req, res, next) => {
     const scheduleId = Number(req.params.id);
 
     // Validate the schedule ID.
-    if (!Number.isSafeInteger(scheduleId) || scheduleId <= 0) {
+    if (!isPositiveDatabaseInteger(scheduleId)) {
       return res.status(400).json({
         error: 'Invalid schedule ID.',
       });

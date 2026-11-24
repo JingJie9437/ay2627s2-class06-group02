@@ -339,6 +339,93 @@
   gap: 22px;
 }
 
+.profile-photo-section {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 0 26px;
+  margin-bottom: 25px;
+  border-bottom: 1px solid var(--patient-border);
+}
+.profile-photo-section [hidden] {
+  display: none !important;
+}
+.profile-photo-circle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 112px;
+  width: 112px;
+  height: 112px;
+  overflow: hidden;
+  border: 4px solid white;
+  border-radius: 50%;
+  background: #e8f3f8;
+  color: #087eac;
+  box-shadow: 0 0 0 1px #dce8f0;
+}
+#photoInitials {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+#profilePhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile-photo-content {
+  min-width: 0;
+}
+.profile-photo-content h3 {
+  margin: 0 0 5px;
+  font-size: 15px;
+}
+.profile-photo-content .photo-hint {
+  margin: 0 0 13px;
+  color: var(--patient-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.profile-page main .photo-actions button {
+  min-height: 36px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+#photoStatus {
+  margin: 10px 0 0;
+  color: #167347;
+  font-size: 12px;
+  line-height: 1.6;
+}
+#photoStatus:empty {
+  display: none;
+}
+#photoStatus[data-type='error'] {
+  color: #b42318;
+}
+@media (max-width: 520px) {
+  .profile-photo-section {
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .profile-photo-circle {
+    flex-basis: 82px;
+    width: 82px;
+    height: 82px;
+  }
+  #photoInitials {
+    font-size: 25px;
+  }
+}
+
 .profile-page #profileForm .field {
   min-width: 0;
   margin: 0;
@@ -417,9 +504,22 @@
   color: #18314d;
 }
 
-.patient-page dialog :is(#confirmBooking, #confirmReschedule) {
+.patient-page dialog :is(#confirmBooking, #confirmReschedule, #savePasswordChange) {
   background: var(--patient-accent);
   color: white;
+}
+
+.profile-page #profileForm .actions {
+  flex-wrap: wrap;
+}
+
+.profile-page #passwordChangeNotice {
+  color: #167347;
+  font-size: 14px;
+}
+
+.profile-page #passwordChangeNotice:empty {
+  display: none;
 }
 
 .patient-page dialog button:disabled {
@@ -438,7 +538,7 @@
   margin-bottom: 8px;
 }
 
-.patient-page .dialog-fields input {
+.patient-page .dialog-fields :is(input, select) {
   width: 100%;
   border: 1px solid #cbd5e1;
   background: white;

@@ -19,12 +19,12 @@ async function getActiveDoctors() {
 }
 
 // Add a new doctor.
-async function createDoctor(name, specialisation) {
+async function createDoctor(name, specialisation, gender = null) {
   const { rows } = await pool.query(
-    `INSERT INTO doctors (name, specialisation)
-     VALUES ($1, $2)
+    `INSERT INTO doctors (name, specialisation, gender)
+     VALUES ($1, $2, $3)
      RETURNING *`,
-    [name, specialisation],
+    [name, specialisation, gender],
   );
 
   return rows[0];
@@ -50,14 +50,15 @@ async function getDoctorsByService(serviceId) {
 }
 
 // Edit an existing doctor's profile.
-async function updateDoctor(id, name, specialisation) {
+async function updateDoctor(id, name, specialisation, gender) {
   const { rows } = await pool.query(
     `UPDATE doctors
      SET name = $1,
-         specialisation = $2
+         specialisation = $2,
+         gender = CASE WHEN $5::boolean THEN $4::varchar ELSE gender END
      WHERE doctor_id = $3
      RETURNING *`,
-    [name, specialisation, id],
+    [name, specialisation, id, gender ?? null, gender !== undefined],
   );
 
   return rows[0];
@@ -104,9 +105,9 @@ async function deactivateDoctor(id) {
       `SELECT 1
       FROM appointments
       WHERE doctor_id = $1
-        AND (appointment_date + appointment_time)
-            > (NOW() AT TIME ZONE 'Asia/Singapore')
-        AND status = 'BOOKED'
+        AND status IN ('BOOKED', 'CHECKED_IN')
+        AND (starts_at > clock_timestamp() OR ends_at > clock_timestamp()
+             OR status = 'CHECKED_IN')
       LIMIT 1`,
       [id],
     );

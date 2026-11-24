@@ -1,3 +1,4 @@
+const { isPositiveDatabaseInteger } = require('../validators/databaseInteger.validator');
 const express = require('express');
 const {
   getAllServices,
@@ -40,7 +41,7 @@ router.get('/', requireAdmin, async (req, res, next) => {
 // POST /api/admin/services
 router.post('/', requireAdmin, async (req, res, next) => {
   try {
-    const { name, description, duration_minutes } = req.body;
+    const { name, description, duration_minutes } = req.body || {};
 
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
       return res.status(400).json({
@@ -48,7 +49,7 @@ router.post('/', requireAdmin, async (req, res, next) => {
       });
     }
 
-    if (!Number.isInteger(duration_minutes) || duration_minutes <= 0) {
+    if (!isPositiveDatabaseInteger(duration_minutes)) {
       return res.status(400).json({
         error: 'Duration must be a positive whole number.',
       });
@@ -78,7 +79,7 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
   try {
     const serviceId = Number(req.params.id);
 
-    if (!Number.isSafeInteger(serviceId) || serviceId <= 0) {
+    if (!isPositiveDatabaseInteger(serviceId)) {
       return res.status(400).json({
         error: 'Invalid service ID.',
       });
@@ -121,7 +122,7 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
       });
     }
 
-    if (!Number.isInteger(duration_minutes) || duration_minutes <= 0) {
+    if (!isPositiveDatabaseInteger(duration_minutes)) {
       return res.status(400).json({
         error: 'Duration must be a positive whole number.',
       });

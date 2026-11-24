@@ -93,8 +93,9 @@ describe('F04 Doctor Deactivation Protection', () => {
       ([sql]) => typeof sql === 'string' && sql.includes('FROM appointments'),
     );
 
-    expect(bookingQuery[0]).toContain('appointment_date + appointment_time');
-    expect(bookingQuery[0]).toContain("status = 'BOOKED'");
+    expect(bookingQuery[0]).toContain('starts_at');
+    expect(bookingQuery[0]).toContain('ends_at');
+    expect(bookingQuery[0]).toContain("status IN ('BOOKED', 'CHECKED_IN')");
 
     expect(client.query).toHaveBeenCalledWith('ROLLBACK');
     expect(client.release).toHaveBeenCalled();
