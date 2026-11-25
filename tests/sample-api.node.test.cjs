@@ -16,19 +16,29 @@ before(async () => {
   base = `http://127.0.0.1:${server.address().port}`;
 });
 
-test('call next follows check-in order and allows only one active visit per service', async (t) => {
+test('call next respects room order and permits parallel visits in different rooms', async (t) => {
   const db = await createDemoDatabase();
   t.after(() => db.close());
   for (const id of [2, 1, 3]) await checkInAppointment(db, id);
-  assert.equal((await advanceQueue(db, 1, 'call-next')).status, 409);
+  assert.equal((await advanceQueue(db, 3, 'call-next')).status, 409);
   assert.equal((await advanceQueue(db, 1, 'complete')).status, 409);
   assert.equal((await advanceQueue(db, 2, 'call-next')).queueStatus, 'CALLED');
-  assert.equal((await advanceQueue(db, 1, 'call-next')).status, 409);
-  assert.equal((await advanceQueue(db, 3, 'call-next')).queueStatus, 'CALLED');
-  assert.equal((await advanceQueue(db, 2, 'complete')).queueStatus, 'COMPLETED');
   assert.equal((await advanceQueue(db, 1, 'call-next')).queueStatus, 'CALLED');
-  const visits = await listTodayAppointments(db);
-  assert.deepEqual(visits.map((row) => row.queueStatus), ['CALLED', 'COMPLETED', 'CALLED']);
+  assert.equal((await advanceQueue(db, 3, 'call-next')).status, 409);
+  await advanceQueue(db, 2, 'complete');
+  assert.equal((await advanceQueue(db, 3, 'call-next')).queueStatus, 'CALLED');
+  assert.deepEqual((await listTodayAppointments(db)).map((row) => row.queueStatus), ['CALLED', 'COMPLETED', 'CALLED']);
+  await advanceQueue(db, 2, 'complete');
+  assert.equal((await listTodayAppointments(db))[0].queueStatus, 'CALLED');
+});
+
+test('concurrent calls in different services cannot double-book the same doctor', async (t) => {
+  const db = await createDemoDatabase();
+  t.after(() => db.close());
+  await db.exec("UPDATE appointments SET room = 'C' WHERE appointment_id = 3");
+  for (const id of [2, 3]) await checkInAppointment(db, id);
+  const results = await Promise.all([2, 3].map((id) => advanceQueue(db, id, 'call-next')));
+  assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
 });
 after(async () => {
   await new Promise((resolve, reject) =>
@@ -148,14 +158,14 @@ test('database check-in saves the visit and ticket together and handles retries'
   const firstAndRepeat = await Promise.all([post(1), post(1)]);
   assert.deepEqual(firstAndRepeat.map((response) => response.status).sort(), [200, 201]);
   for (const response of firstAndRepeat)
-    assert.deepEqual(await response.json(), { queue: 'Q-001' });
+    assert.deepEqual(await response.json(), { queue: 'A-001' });
 
   await db.exec("UPDATE appointments SET status = 'CANCELLED' WHERE appointment_id = 2");
   assert.equal((await post(2)).status, 409);
   await db.exec("UPDATE appointments SET status = 'BOOKED' WHERE appointment_id = 2");
   const second = await post(2);
   assert.equal(second.status, 201);
-  assert.deepEqual(await second.json(), { queue: 'Q-002' });
+  assert.deepEqual(await second.json(), { queue: 'B-001' });
 
   await db.exec(`
     ALTER TABLE appointments ADD CONSTRAINT reject_test_check_in
@@ -171,13 +181,13 @@ test('database check-in saves the visit and ticket together and handles retries'
 
   const otherService = await post(3);
   assert.equal(otherService.status, 201);
-  assert.deepEqual(await otherService.json(), { queue: 'Q-001' });
+  assert.deepEqual(await otherService.json(), { queue: 'B-002' });
 
   const { appointments, checkInMode } = await (await fetch(url)).json();
   assert.equal(checkInMode, 'database');
   assert.deepEqual(
     appointments.map((row) => row.queue),
-    ['Q-001', 'Q-002', 'Q-001'],
+    ['A-001', 'B-001', 'B-002'],
   );
   const { rows } = await db.query(
     `SELECT appointment_id, a.status AS appointment_status, q.status AS queue_status
