@@ -277,8 +277,8 @@ ticket-allocation helper.
 The demo URLs do not call the queue API, use real login data or change PostgreSQL records:
 
 - Ticket preview: `http://localhost:3000/my-queue-demo.html`
-- Called preview: `http://localhost:3000/my-queue-demo.html?status=CALLED`
-- Completed preview: `http://localhost:3000/my-queue-demo.html?status=COMPLETED`
+- Currently Called preview: `http://localhost:3000/my-queue-demo.html?status=CALLED`
+- Complete preview: `http://localhost:3000/my-queue-demo.html?status=COMPLETED`
 
 The demo only previews ticket status. It does not provide staff check-in or queue calling. The
 live page `/my-queue.html` uses the live queue API and does not include demo-page JavaScript.

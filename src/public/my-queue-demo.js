@@ -7,8 +7,8 @@ const status =
 
 const statusLabels = {
   WAITING: 'Waiting',
-  CALLED: 'Called',
-  COMPLETED: 'Completed',
+  CALLED: 'Currently Called',
+  COMPLETED: 'Complete',
 };
 
 function getClinicDate() {

@@ -43,8 +43,8 @@ function renderNoTicket() {
 function renderTicket(ticket) {
   const statusLabels = {
     WAITING: 'Waiting',
-    CALLED: 'Called',
-    COMPLETED: 'Completed',
+    CALLED: 'Currently Called',
+    COMPLETED: 'Complete',
   };
   const statusLabel = statusLabels[ticket.status];
   if (!statusLabel || !Number.isInteger(Number(ticket.queueNumber))) {
