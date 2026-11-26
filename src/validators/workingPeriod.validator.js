@@ -1,5 +1,18 @@
 const clinicDateFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' });
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+const pastDateMessage = 'Working date must be today or later (Singapore time).';
+
+function isPastWorkingDate(date) {
+  return date < clinicDateFormatter.format(new Date());
+}
+
+function assertCurrentWorkingDate(date) {
+  if (isPastWorkingDate(date)) {
+    const error = new Error(pastDateMessage);
+    error.status = 400;
+    throw error;
+  }
+}
 
 function validateWorkingPeriod(date, startTime, endTime) {
   if (typeof date !== 'string' || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -11,9 +24,7 @@ function validateWorkingPeriod(date, startTime, endTime) {
     return 'Enter a valid date in YYYY-MM-DD format.';
   }
 
-  if (date < clinicDateFormatter.format(new Date())) {
-    return 'Working date must be today or later (Singapore time).';
-  }
+  if (isPastWorkingDate(date)) return pastDateMessage;
 
   if (
     typeof startTime !== 'string' ||
@@ -31,4 +42,4 @@ function validateWorkingPeriod(date, startTime, endTime) {
   return null;
 }
 
-module.exports = { validateWorkingPeriod };
+module.exports = { validateWorkingPeriod, assertCurrentWorkingDate };

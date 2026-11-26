@@ -1,79 +1,138 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Doctor Management | QNext</title>
-  <link rel="stylesheet" href="/css/admin.css">
-</head>
-
-<body>
-  <div class="app-layout">
-
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">✚</span>
-        <div>
-          <strong>QNext</strong>
-          <small>Clinic Management</small>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Doctor Management | QNext</title>
+    <link rel="stylesheet" href="/css/admin.css" />
+    <script src="/js/auth-session.js" defer></script>
+    <script src="/js/admin-clinic.js" defer></script>
+    <script src="/admin-doctors.js" defer></script>
+  </head>
+  <body class="clinic-admin">
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">✚</span><strong>Q<span>Next</span></strong>
         </div>
+        <div class="portal-label">Admin Portal</div>
+        <nav aria-label="Admin navigation">
+          <div class="nav-title">Overview</div>
+          <a href="/dashboard.html"><span aria-hidden="true">⌂</span>Dashboard</a>
+          <div class="nav-title">Clinic Management</div>
+          <a href="/admin-services.html"><span aria-hidden="true">▱</span>Clinic Services</a>
+          <a href="/admin-doctors.html" aria-current="page"
+            ><span aria-hidden="true">♙</span>Doctors</a
+          >
+          <a href="/admin-schedules.html"><span aria-hidden="true">▦</span>Doctor Schedules</a>
+          <button type="button" id="clinicLogout"><span aria-hidden="true">↪</span>Logout</button>
+        </nav>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div class="clinic-identity">
+            <span class="clinic-mark" aria-hidden="true">✚</span>
+            <div>
+              <div class="clinic-name">QNext Medical Clinic</div>
+              <span class="clinic-subtitle">Appointments &amp; queue management</span>
+            </div>
+          </div>
+          <div class="admin-profile">
+            <span id="clinicInitial" class="avatar" aria-hidden="true">A</span
+            ><span id="clinicUser">Admin</span>
+          </div>
+        </header>
+
+        <main class="content">
+          <div class="page-heading">
+            <div>
+              <h1>Doctor Management</h1>
+              <p>Manage doctor profiles, specialisations and assigned clinic services.</p>
+            </div>
+            <time class="clinic-date" id="clinicDate"></time>
+          </div>
+
+          <div class="summary-grid" aria-label="Doctor Management summary">
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">♙</span>
+              <div><strong id="stat0">–</strong><span>Total doctors</span></div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">✚</span>
+              <div><strong id="stat1">–</strong><span>Active doctors</span></div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">▱</span>
+              <div><strong id="stat2">–</strong><span>Assigned services</span></div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">◷</span>
+              <div><strong id="stat3">–</strong><span>Doctors scheduled today</span></div>
+            </article>
+          </div>
+
+          <section class="panel records-panel" aria-label="Doctors">
+            <div class="table-toolbar">
+              <h2>Doctors</h2>
+              <div class="toolbar-actions">
+                <label class="search"
+                  ><span aria-hidden="true">⌕</span
+                  ><input
+                    type="search"
+                    id="doctorSearch"
+                    aria-label="Search doctors"
+                    placeholder="Search by name, specialty or service"
+                /></label>
+                <select id="doctorStatus" aria-label="Filter doctors by status">
+                  <option value="">All statuses</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+                <button type="button" class="btn-secondary" data-open="assignmentDialog">
+                  Assign Service
+                </button>
+                <button type="button" class="btn-primary" data-open="recordDialog">
+                  <span aria-hidden="true">＋</span> Add Doctor
+                </button>
+              </div>
+            </div>
+
+            <div id="recordList">
+              <div class="table-wrapper">
+                <table class="doctors-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Doctor</th>
+                      <th scope="col">Specialisation</th>
+                      <th scope="col">Assigned Services</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="doctorsTable">
+                    <tr>
+                      <td colspan="5">Loading…</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-footer">
+                <span id="recordCount" aria-live="polite"></span>
+                <nav class="pagination" id="tablePagination" aria-label="Table pages"></nav>
+              </div>
+            </div>
+          </section>
+        </main>
       </div>
 
-      <div class="nav-title">ADMIN PORTAL</div>
-
-      <nav aria-label="Admin navigation">
-        <a href="/dashboard.html">Dashboard</a>
-        <a href="/admin-services.html">Clinic Services</a>
-        <a href="/admin-doctors.html"
-           class="active"
-           aria-current="page">Doctors</a>
-        <a href="/admin-schedules.html">Doctor Schedules</a>
-
-        <span class="nav-disabled">Appointments</span>
-        <span class="nav-disabled">Queue Management</span>
-        <span class="nav-disabled">Notifications</span>
-      </nav>
-    </aside>
-
-    <!-- Main Area -->
-    <div class="main-area">
-
-      <header class="topbar">
-        <div>
-          <div class="clinic-name">
-            ✚ Rivermede Medical Clinic
+      <dialog id="recordDialog" aria-labelledby="recordDialogTitle">
+        <section>
+          <div class="dialog-heading">
+            <h2 id="recordDialogTitle">Add Doctor</h2>
+            <button type="button" data-close aria-label="Close">×</button>
           </div>
-          <span class="clinic-subtitle">
-            Clinic Administration • Health &amp; Healing
-          </span>
-        </div>
-
-        <span class="admin-label">ADMIN PORTAL</span>
-      </header>
-
-      <main class="content">
-
-        <div class="page-heading">
-          <span class="eyebrow">Clinic Management</span>
-          <h1>Doctor Management</h1>
-          <p>
-            Manage doctor profiles, specialisations
-            and clinic service assignments.
-          </p>
-        </div>
-
-        <!-- Add / Edit Doctor -->
-        <section class="panel">
-          <h2>Add New Doctor</h2>
-          <p class="panel-description">
-            Enter the doctor's details to create
-            or update a doctor profile.
-          </p>
-
           <form id="doctorForm" class="doctor-form">
-
             <div class="form-field">
               <label for="doctorName">Doctor Name</label>
               <input
@@ -82,9 +141,8 @@
                 maxlength="100"
                 required
                 placeholder="e.g. Dr Tan"
-              >
+              />
             </div>
-
             <div class="form-field">
               <label for="specialisation">Specialisation</label>
               <input
@@ -93,85 +151,39 @@
                 maxlength="100"
                 required
                 placeholder="e.g. General Practice"
-              >
+              />
             </div>
-
             <div class="form-actions">
-              <button type="submit" class="btn-primary">
-                Add Doctor
-              </button>
+              <button type="submit" class="btn-primary">Add Doctor</button>
             </div>
-
           </form>
         </section>
-
-        <!-- Service Assignment -->
-        <section class="panel">
-          <h2>Assign Doctor to Service</h2>
-          <p class="panel-description">
-            Connect an active doctor to a clinic service
-            they are qualified to provide.
-          </p>
-
+      </dialog>
+      <dialog id="assignmentDialog" aria-labelledby="assignmentDialogTitle">
+        <section>
+          <div class="dialog-heading">
+            <h2 id="assignmentDialogTitle">Assign Doctor to Service</h2>
+            <button type="button" data-close aria-label="Close">×</button>
+          </div>
           <form id="assignmentForm" class="assignment-form">
-
             <div class="form-field">
               <label for="assignedDoctor">Select Doctor</label>
               <select id="assignedDoctor" required>
                 <option value="">Select a doctor</option>
               </select>
             </div>
-
             <div class="form-field">
               <label for="assignedService">Select Service</label>
               <select id="assignedService" required>
                 <option value="">Select a service</option>
               </select>
             </div>
-
             <div class="form-actions">
-              <button type="submit" class="btn-primary">
-                Assign Service
-              </button>
+              <button type="submit" class="btn-primary">Assign Service</button>
             </div>
-
           </form>
         </section>
-
-        <!-- Doctor Table -->
-        <section class="panel">
-          <h2>Doctor Profiles</h2>
-          <p class="panel-description">
-            View and manage registered clinic doctors.
-          </p>
-
-          <div class="table-wrapper">
-            <table class="doctors-table">
-              <thead>
-                <tr>
-                  <th>Doctor Name</th>
-                  <th>Specialisation</th>
-                  <th>Assigned Services</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-
-              <tbody id="doctorsTable">
-                <tr>
-                  <td colspan="5">
-                    Loading doctor records...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-      </main>
+      </dialog>
     </div>
-  </div>
-
-  <script src="/admin-doctors.js"></script>
-</body>
+  </body>
 </html>

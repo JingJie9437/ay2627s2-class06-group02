@@ -1,237 +1,146 @@
+const {
+  clinicAction,
+  clinicApi,
+  clinicJson,
+  clinicPager,
+  clinicRowMessage,
+  clinicStatus,
+  recordIdentity,
+  setClinicStats,
+} = window.QNextClinic;
 
-async function loadServices() {
-  const table = document.getElementById('servicesTable');
-  const searchInput = document.getElementById('serviceSearch');
+const servicesUrl = '/api/admin/services';
+const servicesTable = document.getElementById('servicesTable');
+const serviceSearch = document.getElementById('serviceSearch');
+const serviceForm = document.getElementById('serviceForm');
+const serviceDialog = document.getElementById('recordDialog');
+const serviceTitle = document.getElementById('recordDialogTitle');
+const serviceName = document.getElementById('serviceName');
+const serviceDescription = document.getElementById('description');
+const serviceDuration = document.getElementById('duration');
+const saveService = serviceForm.querySelector('button[type="submit"]');
+let services = [];
+let servicesError = '';
 
-  try {
-    const response = await fetch('/api/admin/services');
+function serviceCode(id) {
+  return 'SVC' + String(id).padStart(3, '0');
+}
 
-    if (!response.ok) {
-      throw new Error('Failed to retrieve services');
-    }
-
-    const services = await response.json();
-
-    const searchText = searchInput.value.trim().toLowerCase();
-
-    const filteredServices = services.filter((service) => {
-      return (
-        service.name.toLowerCase().includes(searchText) ||
-        (service.description || '').toLowerCase().includes(searchText)
-      );
-    });
-
-    // Clear previous table rows.
-    table.innerHTML = '';
-
-    // Display a message when no services match.
-    if (filteredServices.length === 0) {
-      const row = table.insertRow();
-      const cell = row.insertCell();
-
-      cell.colSpan = 5;
-      cell.textContent = searchText
-        ? 'No matching services found.'
-        : 'No active services found.';
-
-      return;
-    }
-
-    // Display the matching services.
-    filteredServices.forEach((service) => {
-      const row = table.insertRow();
-
-      
-      const values = [
-        service.name,
-        service.description || '-',
-        `${service.duration_minutes} minutes`,
-        service.is_active ? 'Active' : 'Inactive'
-      ];
-
-      values.forEach((value) => {
-        const cell = row.insertCell();
-        cell.textContent = value;
-      });
-
-      // Create an Edit button.
-      const actionsCell = row.insertCell();
-
-      const editButton = document.createElement('button');
-      editButton.type = 'button';
-      editButton.textContent = 'Edit';
-
-      editButton.addEventListener('click', () => {
-        // Fill the existing form with the selected service.
-        document.getElementById('serviceName').value = service.name;
-        document.getElementById('description').value =
-          service.description || '';
-        const duration = document.getElementById('duration');
-        duration.value = service.duration_minutes;
-        if (!duration.value) {
-          duration.value = '';
-          alert('This service uses an older duration. Choose 15, 30, 45 or 60 minutes to save changes.');
-        }
-
-        // Remember which service is being edited.
-        const form = document.getElementById('serviceForm');
-        form.dataset.editingId = service.service_id;
-
-        // Change the submit button label.
-        const submitButton = form.querySelector('button[type="submit"]');
-
-        if (submitButton) {
-          submitButton.textContent = 'Save Changes';
-        }
-      });
-
-      actionsCell.appendChild(editButton);
-
-      const deactivateButton = document.createElement('button');
-      deactivateButton.type = 'button';
-      deactivateButton.textContent = 'Deactivate';
-
-      deactivateButton.addEventListener('click', async () => {
-        const confirmed = confirm(
-          `Are you sure you want to deactivate ${service.name}?`
-        );
-
-        if (!confirmed) {
-          return;
-        }
-
-        try {
-          const response = await fetch(
-            `/api/admin/services/${service.service_id}`,
-            {
-              method: 'PATCH',
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                is_active: false
-              })
-            }
-          );
-
-          const result = await response.json();
-
-          if (!response.ok) {
-            if (response.status === 401) {
-              alert('Please log in as Admin before deactivating services.');
-            } else if (response.status === 403) {
-              alert('Only Admin users can deactivate services.');
-            } else {
-              alert(result.error || 'Unable to deactivate service.');
-            }
-            return;
-          }
-
-          alert('Service deactivated successfully.');
-          await loadServices();
-
-        } catch (error) {
-          console.error('Error deactivating service:', error);
-          alert('Unable to connect to the server.');
-        }
-      });
-
-      actionsCell.appendChild(deactivateButton);
-
-
-    });
-
-  } catch (error) {
-    console.error('Error loading services:', error);
-
-    table.innerHTML = '';
-
-    const row = table.insertRow();
-    const cell = row.insertCell();
-
-    cell.colSpan = 5;
-    cell.textContent = 'Unable to load services.';
+function editService(service) {
+  serviceForm.dataset.editingId = service.service_id;
+  serviceName.value = service.name;
+  serviceDescription.value = service.description || '';
+  serviceDuration.value = String(service.duration_minutes);
+  serviceTitle.textContent = 'Edit Service';
+  saveService.textContent = 'Save Changes';
+  serviceDialog.showModal();
+  if (!serviceDuration.value) {
+    alert('This service uses an older duration. Choose 15, 30, 45 or 60 minutes to save changes.');
+    serviceDuration.focus();
   }
 }
 
+function renderServices(records) {
+  servicesTable.replaceChildren();
+  if (records.length === 0) {
+    clinicRowMessage(servicesTable, 6, servicesError || 'No matching services found.');
+  }
+  records.forEach((service) => {
+    const row = servicesTable.insertRow();
+    recordIdentity(row.insertCell(), serviceCode(service.service_id), '✚');
+    const name = row.insertCell();
+    name.className = 'record-name';
+    name.textContent = service.name;
+    row.insertCell().textContent = service.description || '—';
+    row.insertCell().textContent = service.duration_minutes + ' min';
+    clinicStatus(row.insertCell(), service.is_active ? 'Active' : 'Inactive', service.is_active);
+    const actions = row.insertCell();
+    clinicAction(actions, 'Edit', () => editService(service));
+    clinicAction(
+      actions,
+      'Deactivate',
+      async (button) => {
+        if (!confirm('Deactivate ' + service.name + '?')) return;
+        button.disabled = true;
+        try {
+          await clinicApi(
+            servicesUrl + '/' + service.service_id,
+            clinicJson('PATCH', { is_active: false }),
+          );
+          await loadServices();
+        } catch (error) {
+          alert(error.message);
+        } finally {
+          button.disabled = false;
+        }
+      },
+      { danger: true, disabled: !service.is_active },
+    );
+  });
+}
 
-const serviceForm = document.getElementById('serviceForm');
+const paginateServices = clinicPager(6, 'services', renderServices);
 
+function filterServices(reset = false) {
+  const search = serviceSearch.value.trim().toLowerCase();
+  const matches = services.filter((service) =>
+    [serviceCode(service.service_id), service.name, service.description].some((value) =>
+      value?.toLowerCase().includes(search),
+    ),
+  );
+  paginateServices(matches, services.length, reset);
+}
+
+async function loadServices() {
+  try {
+    services = await clinicApi(servicesUrl);
+    servicesError = '';
+    const active = services.filter((service) => service.is_active).length;
+    setClinicStats([services.length, active, services.length - active]);
+  } catch (error) {
+    services = [];
+    servicesError = error.message;
+    setClinicStats(['–', '–', '–']);
+  }
+  filterServices();
+}
+
+serviceSearch.addEventListener('input', () => filterServices(true));
+
+serviceDialog.addEventListener('close', () => {
+  serviceForm.reset();
+  delete serviceForm.dataset.editingId;
+  serviceTitle.textContent = 'Add Service';
+  saveService.textContent = 'Add Service';
+});
 
 serviceForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-
-  const name = document.getElementById('serviceName').value.trim();
-  const description = document.getElementById('description').value.trim();
-  const durationInput = document.getElementById('duration');
-  const duration = Number(durationInput.value);
-
-  // Validate the form.
-  if (!name || name.length > 100) {
-    alert('Enter a service name between 1 and 100 characters.');
+  const name = serviceName.value.trim();
+  const duration = Number(serviceDuration.value);
+  if (!name || name.length > 100 || ![15, 30, 45, 60].includes(duration)) {
+    alert('Enter a service name and choose a duration of 15, 30, 45 or 60 minutes.');
     return;
   }
 
-  // Check whether the Admin is adding or editing.
-  const editingId = serviceForm.dataset.editingId;
-  const isEditing = Boolean(editingId);
-
-  const url = isEditing
-    ? `/api/admin/services/${editingId}`
-    : '/api/admin/services';
-
-  const method = isEditing ? 'PATCH' : 'POST';
-
+  const id = serviceForm.dataset.editingId;
+  saveService.disabled = true;
   try {
-    const response = await fetch(url, {
-      method,
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        name: name,
-        description: description,
-        duration_minutes: duration
-      })
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      if (response.status === 401) {
-        alert('Please log in as Admin before saving services.');
-      } else if (response.status === 403) {
-        alert('Only Admin users can manage services.');
-      } else {
-        alert(result.error || 'Unable to save service.');
-      }
-      return;
-    }
-
-    alert(isEditing
-      ? 'Service updated successfully!'
-      : 'Service added successfully!'
+    await clinicApi(
+      id ? servicesUrl + '/' + id : servicesUrl,
+      clinicJson(id ? 'PATCH' : 'POST', {
+        name,
+        description: serviceDescription.value.trim(),
+        duration_minutes: duration,
+      }),
     );
-
-    // Reset the form after a successful save.
-    serviceForm.reset();
-    delete serviceForm.dataset.editingId;
-
-    const submitButton = serviceForm.querySelector('button[type="submit"]');
-    submitButton.textContent = 'Add Service';
-
-    // Refresh the displayed services.
+    serviceDialog.close();
     await loadServices();
-
   } catch (error) {
-    console.error('Error saving service:', error);
-    alert('Unable to connect to the server.');
+    alert(error.message);
+  } finally {
+    saveService.disabled = false;
   }
 });
 
-
-
-document.addEventListener('DOMContentLoaded', loadServices);
-document
-  .getElementById('serviceSearch')
-  .addEventListener('input', loadServices);
+loadServices();

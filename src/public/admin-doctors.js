@@ -1,377 +1,231 @@
+const {
+  clinicAction,
+  clinicApi,
+  clinicJson,
+  clinicPager,
+  clinicRowMessage,
+  clinicStatus,
+  clinicToday,
+  doctorInitials,
+  recordIdentity,
+  setClinicStats,
+} = window.QNextClinic;
 
-async function loadDoctors() {
-  const table = document.getElementById('doctorsTable');
+const doctorsUrl = '/api/admin/doctors';
+const doctorsTable = document.getElementById('doctorsTable');
+const doctorSearch = document.getElementById('doctorSearch');
+const doctorStatus = document.getElementById('doctorStatus');
+const doctorForm = document.getElementById('doctorForm');
+const doctorDialog = document.getElementById('recordDialog');
+const doctorTitle = document.getElementById('recordDialogTitle');
+const doctorName = document.getElementById('doctorName');
+const specialisation = document.getElementById('specialisation');
+const saveDoctor = doctorForm.querySelector('button[type="submit"]');
+const assignmentForm = document.getElementById('assignmentForm');
+const assignmentDialog = document.getElementById('assignmentDialog');
+let doctors = [];
+let doctorsError = '';
 
+function editDoctor(doctor) {
+  doctorForm.dataset.editingId = doctor.doctor_id;
+  doctorName.value = doctor.name;
+  specialisation.value = doctor.specialisation;
+  doctorTitle.textContent = 'Edit Doctor';
+  saveDoctor.textContent = 'Save Changes';
+  doctorDialog.showModal();
+}
+
+function renderDoctors(records) {
+  doctorsTable.replaceChildren();
+  if (records.length === 0)
+    clinicRowMessage(doctorsTable, 5, doctorsError || 'No matching doctors found.');
+
+  records.forEach((doctor) => {
+    const row = doctorsTable.insertRow();
+    recordIdentity(row.insertCell(), doctor.name, doctorInitials(doctor.name));
+    row.insertCell().textContent = doctor.specialisation;
+    const assigned = row.insertCell();
+    if (doctor.services?.length) {
+      const chips = document.createElement('div');
+      chips.className = 'chips';
+      doctor.services.forEach((service) => {
+        const chip = document.createElement('span');
+        chip.textContent = service.name;
+        chip.className = 'chip';
+        chips.append(chip);
+      });
+      assigned.append(chips);
+    } else {
+      assigned.textContent = doctor.services ? 'Not assigned' : 'Unable to load';
+    }
+    clinicStatus(row.insertCell(), doctor.is_active ? 'Active' : 'Inactive', doctor.is_active);
+    const actions = row.insertCell();
+    clinicAction(actions, 'Edit', () => editDoctor(doctor));
+    clinicAction(actions, 'Deactivate', (button) => changeDoctorStatus(doctor, button, false), {
+      disabled: !doctor.is_active,
+    });
+    clinicAction(actions, 'Delete', (button) => changeDoctorStatus(doctor, button, true), {
+      danger: true,
+    });
+  });
+}
+
+async function changeDoctorStatus(doctor, button, remove) {
+  const question = remove
+    ? 'Permanently delete ' + doctor.name + ', their assignments and schedules?'
+    : 'Deactivate ' + doctor.name + '?';
+  if (!confirm(question)) return;
+  button.disabled = true;
   try {
-    const response = await fetch('/api/admin/doctors');
-
-    if (response.status === 401 || response.status === 403) {
-      table.innerHTML = '';
-
-      const row = table.insertRow();
-      const cell = row.insertCell();
-      cell.colSpan = 5;
-      cell.textContent = 'Please log in as Admin to view doctor records.';
-      return;
-    }
-
-    if (!response.ok) {
-      throw new Error('Failed to load doctors.');
-    }
-
-    const doctors = await response.json();
-    table.innerHTML = '';
-
-    if (doctors.length === 0) {
-      const row = table.insertRow();
-      const cell = row.insertCell();
-      cell.colSpan = 5;
-      cell.textContent = 'No doctors found.';
-      return;
-    }
-
-    
-    doctors.forEach((doctor) => {
-      const row = table.insertRow();
-
-      // Display doctor details.
-      // Display doctor name and specialisation.
-      [
-          doctor.name,
-          doctor.specialisation
-      ].forEach((value) => {
-          const cell = row.insertCell();
-          cell.textContent = value;
-      });
-
-      // Display services assigned to this doctor.
-      const servicesCell = row.insertCell();
-      servicesCell.textContent = 'Loading...';
-
-      fetch(`/api/admin/doctors/${doctor.doctor_id}/services`)
-          .then((response) => {
-              if (!response.ok) {
-                  throw new Error('Failed to load assigned services.');
-              }
-              return response.json();
-          })
-          .then((services) => {
-              servicesCell.textContent = services.length > 0
-                  ? services.map((service) => service.name).join(', ')
-                  : 'Not assigned';
-          })
-          .catch((error) => {
-              console.error(error);
-              servicesCell.textContent = 'Unable to load';
-          });
-
-      // Display doctor status.
-      const statusCell = row.insertCell();
-      statusCell.textContent = doctor.is_active
-          ? 'Active'
-          : 'Inactive';
-
-      // Create Edit button.
-      const actionsCell = row.insertCell();
-
-      const editButton = document.createElement('button');
-      editButton.type = 'button';
-      editButton.textContent = 'Edit';
-
-      editButton.addEventListener('click', () => {
-          const form = document.getElementById('doctorForm');
-
-          // Fill the form with existing doctor details.
-          document.getElementById('doctorName').value = doctor.name;
-          document.getElementById('specialisation').value =
-          doctor.specialisation;
-
-          // Store the selected doctor ID.
-          form.dataset.editingId = doctor.doctor_id;
-
-          // Change the button label.
-          form.querySelector('button[type="submit"]').textContent =
-          'Save Changes';
-
-          // Change the form heading.
-          form.closest('section').querySelector('h2').textContent =
-          'Edit Doctor';
-
-          // Move to the form.
-          form.scrollIntoView({ behavior: 'smooth' });
-      });
-
-      actionsCell.appendChild(editButton);
-
-      // Create Deactivate button.
-      const deactivateButton = document.createElement('button');
-      deactivateButton.type = 'button';
-      deactivateButton.textContent = 'Deactivate';
-
-      // An inactive doctor cannot be deactivated again.
-      deactivateButton.disabled = !doctor.is_active;
-
-      deactivateButton.addEventListener('click', async () => {
-        const confirmed = confirm(
-          `Are you sure you want to deactivate ${doctor.name}?`
-        );
-
-        if (!confirmed) {
-          return;
-        }
-
-        try {
-          const response = await fetch(
-            `/api/admin/doctors/${doctor.doctor_id}`,
-            {
-              method: 'PATCH',
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                is_active: false
-              })
-            }
-          );
-
-          const result = await response.json();
-
-          if (!response.ok) {
-            if (response.status === 401) {
-              alert('Please log in as Admin.');
-            } else if (response.status === 403) {
-              alert('Only Admin users can deactivate doctors.');
-            } else {
-              alert(result.error || 'Unable to deactivate doctor.');
-            }
-            return;
-          }
-
-          alert(`${doctor.name} has been deactivated.`);
-          await loadDoctors();
-
-        } catch (error) {
-          console.error('Error deactivating doctor:', error);
-          alert('Unable to connect to the server.');
-        }
-      });
-
-      actionsCell.appendChild(deactivateButton);
-
-      const deleteButton = document.createElement('button');
-      deleteButton.type = 'button';
-      deleteButton.textContent = 'Delete';
-      deleteButton.addEventListener('click', async () => {
-        if (!confirm(`Permanently delete ${doctor.name}, their assignments and schedules?`)) return;
-
-        deleteButton.disabled = true;
-        try {
-          const response = await fetch(`/api/admin/doctors/${doctor.doctor_id}`, { method: 'DELETE' });
-          const result = await response.json();
-          if (!response.ok) {
-            alert(result.error || 'Unable to delete doctor.');
-            return;
-          }
-
-          await Promise.all([loadDoctors(), loadAssignmentOptions()]);
-        } catch (error) {
-          console.error('Error deleting doctor:', error);
-          alert('Unable to connect to the server.');
-        } finally {
-          deleteButton.disabled = false;
-        }
-      });
-      actionsCell.appendChild(deleteButton);
-
-      });
-
-
+    await clinicApi(
+      doctorsUrl + '/' + doctor.doctor_id,
+      remove ? { method: 'DELETE' } : clinicJson('PATCH', { is_active: false }),
+    );
+    await loadDoctors();
   } catch (error) {
-    console.error(error);
-    table.innerHTML = '';
-
-    const row = table.insertRow();
-    const cell = row.insertCell();
-    cell.colSpan = 5;
-    cell.textContent = 'Unable to load doctors.';
+    alert(error.message);
+  } finally {
+    button.disabled = false;
   }
 }
 
-// Handle Add Doctor form.
-document.getElementById('doctorForm').addEventListener('submit', async (event) => {
+const paginateDoctors = clinicPager(5, 'doctors', renderDoctors);
+
+function filterDoctors(reset = false) {
+  const search = doctorSearch.value.trim().toLowerCase();
+  const status = doctorStatus.value;
+  const matches = doctors.filter((doctor) => {
+    const searchable = [
+      doctor.name,
+      doctor.specialisation,
+      ...(doctor.services || []).map((service) => service.name),
+    ];
+    return (
+      (!status || doctor.is_active === (status === 'active')) &&
+      searchable.some((value) => value.toLowerCase().includes(search))
+    );
+  });
+  paginateDoctors(matches, doctors.length, reset);
+}
+
+async function loadDoctors() {
+  try {
+    const [records, schedules] = await Promise.all([
+      clinicApi(doctorsUrl),
+      clinicApi('/api/admin/doctor-schedules').catch(() => null),
+    ]);
+    doctors = await Promise.all(
+      records.map(async (doctor) => ({
+        ...doctor,
+        services: await clinicApi(doctorsUrl + '/' + doctor.doctor_id + '/services').catch(
+          () => null,
+        ),
+      })),
+    );
+    doctorsError = '';
+    const active = doctors.filter((doctor) => doctor.is_active);
+    const today = clinicToday();
+    const todayIds = new Set(
+      schedules
+        ?.filter((schedule) => schedule.date === today)
+        .map((schedule) => schedule.doctor_id),
+    );
+    const assignments = doctors.every((doctor) => doctor.services)
+      ? doctors.reduce((count, doctor) => count + doctor.services.length, 0)
+      : '–';
+    setClinicStats([
+      doctors.length,
+      active.length,
+      assignments,
+      schedules ? active.filter((doctor) => todayIds.has(doctor.doctor_id)).length : '–',
+    ]);
+  } catch (error) {
+    doctors = [];
+    doctorsError = error.message;
+    setClinicStats(['–', '–', '–', '–']);
+  }
+  filterDoctors();
+}
+
+doctorSearch.addEventListener('input', () => filterDoctors(true));
+doctorStatus.addEventListener('change', () => filterDoctors(true));
+
+doctorDialog.addEventListener('close', () => {
+  doctorForm.reset();
+  delete doctorForm.dataset.editingId;
+  doctorTitle.textContent = 'Add Doctor';
+  saveDoctor.textContent = 'Add Doctor';
+});
+
+doctorForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-
-  const name = document.getElementById('doctorName').value.trim();
-  const specialisation = document.getElementById('specialisation').value.trim();
-
-  if (!name || !specialisation) {
+  const name = doctorName.value.trim();
+  const specialty = specialisation.value.trim();
+  if (!name || !specialty) {
     alert('Please complete all fields.');
     return;
   }
-
+  const id = doctorForm.dataset.editingId;
+  saveDoctor.disabled = true;
   try {
-    const form = document.getElementById('doctorForm');
-    const editingId = form.dataset.editingId;
-    const isEditing = Boolean(editingId);
-
-    const url = isEditing
-    ? `/api/admin/doctors/${editingId}`
-    : '/api/admin/doctors';
-
-    const response = await fetch(url, {
-    method: isEditing ? 'PATCH' : 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            name,
-            specialisation
-        })
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      if (response.status === 401) {
-        alert('Please log in as Admin before adding doctors.');
-      } else if (response.status === 403) {
-        alert('Only Admin users can add doctors.');
-      } else {
-        alert(result.error || 'Unable to add doctor.');
-      }
-      return;
-    }
-
-    alert(isEditing
-    ? 'Doctor updated successfully!'
-    : 'Doctor added successfully!'
+    await clinicApi(
+      id ? doctorsUrl + '/' + id : doctorsUrl,
+      clinicJson(id ? 'PATCH' : 'POST', {
+        name,
+        specialisation: specialty,
+      }),
     );
-
-    form.reset();
-    delete form.dataset.editingId;
-
-    form.querySelector('button[type="submit"]').textContent =
-    'Add Doctor';
-
-    form.closest('section').querySelector('h2').textContent =
-    'Add New Doctor';
-
+    doctorDialog.close();
     await loadDoctors();
-
   } catch (error) {
-    console.error(error);
-    alert('Unable to connect to the server.');
+    alert(error.message);
+  } finally {
+    saveDoctor.disabled = false;
   }
 });
 
+const assignedDoctor = document.getElementById('assignedDoctor');
+const assignedService = document.getElementById('assignedService');
+const assignService = assignmentForm.querySelector('button[type="submit"]');
 
-async function loadAssignmentOptions() {
-  const doctorSelect = document.getElementById('assignedDoctor');
-  const serviceSelect = document.getElementById('assignedService');
-
-  try {
-    // Retrieve active doctors and services.
-    const [doctorResponse, serviceResponse] = await Promise.all([
-      fetch('/api/doctors'),
-      fetch('/api/services')
-    ]);
-
-    if (!doctorResponse.ok || !serviceResponse.ok) {
-      throw new Error('Failed to load doctors or services.');
-    }
-
-    const doctors = await doctorResponse.json();
-    const services = await serviceResponse.json();
-
-    // Clear old options, keeping the placeholders.
-    doctorSelect.length = 1;
-    serviceSelect.length = 1;
-
-    // Add doctor choices.
-    doctors.forEach((doctor) => {
-      const option = document.createElement('option');
-      option.value = doctor.doctor_id;
-      option.textContent = doctor.name;
-      doctorSelect.appendChild(option);
-    });
-
-    // Add service choices.
-    services.forEach((service) => {
-      const option = document.createElement('option');
-      option.value = service.service_id;
-      option.textContent = service.name;
-      serviceSelect.appendChild(option);
-    });
-
-  } catch (error) {
-    console.error('Error loading assignment options:', error);
-    alert('Unable to load doctor and service options.');
-  }
+function fillAssignmentOptions(select, records, idField) {
+  select.length = 1;
+  records.forEach((record) => select.add(new Option(record.name, record[idField])));
 }
 
-document.addEventListener('DOMContentLoaded', loadAssignmentOptions);
-
-document.addEventListener('DOMContentLoaded', loadDoctors);
-
-
-document.getElementById('assignmentForm').addEventListener('submit', async (event) => {
-  event.preventDefault();
-
-  const doctorId = Number(
-    document.getElementById('assignedDoctor').value
-  );
-
-  const serviceId = Number(
-    document.getElementById('assignedService').value
-  );
-
-  // Validate the selections.
-  if (
-    !Number.isSafeInteger(doctorId) || doctorId <= 0 ||
-    !Number.isSafeInteger(serviceId) || serviceId <= 0
-  ) {
-    alert('Please select a doctor and a service.');
-    return;
-  }
-
+document.querySelector('[data-open="assignmentDialog"]').addEventListener('click', async () => {
+  assignService.disabled = true;
+  assignedDoctor.length = 1;
+  assignedService.length = 1;
   try {
-    const response = await fetch(
-      `/api/admin/doctors/${doctorId}/services`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          service_id: serviceId
-        })
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      if (response.status === 401) {
-        alert('Please log in as Admin before assigning services.');
-      } else if (response.status === 403) {
-        alert('Only Admin users can assign services.');
-      } else if (response.status === 409) {
-        alert(result.error || 'This assignment already exists.');
-      } else {
-        alert(result.error || 'Unable to assign service.');
-      }
-
-      return;
-    }
-
-    alert('Doctor successfully assigned to service!');
-    await loadDoctors();
-
-    // Reset dropdowns after a successful assignment.
-    document.getElementById('assignmentForm').reset();
-
+    const [activeDoctors, activeServices] = await Promise.all([
+      clinicApi('/api/doctors'),
+      clinicApi('/api/services'),
+    ]);
+    fillAssignmentOptions(assignedDoctor, activeDoctors, 'doctor_id');
+    fillAssignmentOptions(assignedService, activeServices, 'service_id');
+    assignService.disabled = !activeDoctors.length || !activeServices.length;
   } catch (error) {
-    console.error('Error assigning doctor to service:', error);
-    alert('Unable to connect to the server.');
+    alert(error.message);
   }
 });
+
+assignmentDialog.addEventListener('close', () => assignmentForm.reset());
+assignmentForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  assignService.disabled = true;
+  try {
+    await clinicApi(
+      doctorsUrl + '/' + assignedDoctor.value + '/services',
+      clinicJson('POST', { service_id: Number(assignedService.value) }),
+    );
+    assignmentDialog.close();
+    await loadDoctors();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    assignService.disabled = false;
+  }
+});
+
+loadDoctors();

@@ -1,87 +1,137 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clinic Services | QNext</title>
-  <link rel="stylesheet" href="/css/admin.css">
-</head>
-
-<body>
-  <div class="app-layout">
-
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">✚</span>
-        <div>
-          <strong>QNext</strong>
-          <small>Clinic Management</small>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clinic Services | QNext</title>
+    <link rel="stylesheet" href="/css/admin.css" />
+    <script src="/js/auth-session.js" defer></script>
+    <script src="/js/admin-clinic.js" defer></script>
+    <script src="/admin-services.js" defer></script>
+  </head>
+  <body class="clinic-admin">
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">✚</span><strong>Q<span>Next</span></strong>
         </div>
+        <div class="portal-label">Admin Portal</div>
+        <nav aria-label="Admin navigation">
+          <div class="nav-title">Overview</div>
+          <a href="/dashboard.html"><span aria-hidden="true">⌂</span>Dashboard</a>
+          <div class="nav-title">Clinic Management</div>
+          <a href="/admin-services.html" aria-current="page"
+            ><span aria-hidden="true">▱</span>Clinic Services</a
+          >
+          <a href="/admin-doctors.html"><span aria-hidden="true">♙</span>Doctors</a>
+          <a href="/admin-schedules.html"><span aria-hidden="true">▦</span>Doctor Schedules</a>
+          <button type="button" id="clinicLogout"><span aria-hidden="true">↪</span>Logout</button>
+        </nav>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div class="clinic-identity">
+            <span class="clinic-mark" aria-hidden="true">✚</span>
+            <div>
+              <div class="clinic-name">QNext Medical Clinic</div>
+              <span class="clinic-subtitle">Appointments &amp; queue management</span>
+            </div>
+          </div>
+          <div class="admin-profile">
+            <span id="clinicInitial" class="avatar" aria-hidden="true">A</span
+            ><span id="clinicUser">Admin</span>
+          </div>
+        </header>
+
+        <main class="content">
+          <div class="page-heading">
+            <div>
+              <h1>Clinic Services</h1>
+              <p>Manage the clinic’s services, including their details, duration and status.</p>
+            </div>
+            <time class="clinic-date" id="clinicDate"></time>
+          </div>
+
+          <div class="summary-grid" aria-label="Clinic Services summary">
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">▱</span>
+              <div><strong id="stat0">–</strong><span>Total services</span></div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">✓</span>
+              <div><strong id="stat1">–</strong><span>Active services</span></div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">Ⅱ</span>
+              <div><strong id="stat2">–</strong><span>Inactive services</span></div>
+            </article>
+          </div>
+
+          <section class="panel records-panel" aria-label="Service Management">
+            <div class="table-toolbar">
+              <h2>Service Management</h2>
+              <div class="toolbar-actions">
+                <label class="search"
+                  ><span aria-hidden="true">⌕</span
+                  ><input
+                    type="search"
+                    id="serviceSearch"
+                    aria-label="Search services"
+                    placeholder="Search service name or code"
+                /></label>
+                <button type="button" class="btn-primary" data-open="recordDialog">
+                  <span aria-hidden="true">＋</span> Add Service
+                </button>
+              </div>
+            </div>
+
+            <div id="recordList">
+              <div class="table-wrapper">
+                <table class="services-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Service Code</th>
+                      <th scope="col">Service Name</th>
+                      <th scope="col">Description</th>
+                      <th scope="col">Duration</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="servicesTable">
+                    <tr>
+                      <td colspan="6">Loading…</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-footer">
+                <span id="recordCount" aria-live="polite"></span>
+                <nav class="pagination" id="tablePagination" aria-label="Table pages"></nav>
+              </div>
+            </div>
+          </section>
+        </main>
       </div>
 
-      <div class="nav-title">ADMIN PORTAL</div>
-
-      <nav aria-label="Admin navigation">
-        <a href="/dashboard.html">Dashboard</a>
-        <a href="/admin-services.html" class="active"
-           aria-current="page">Clinic Services</a>
-        <a href="/admin-doctors.html">Doctors</a>
-        <a href="/admin-schedules.html">Doctor Schedules</a>
-
-        <span class="nav-disabled">Appointments</span>
-        <span class="nav-disabled">Queue Management</span>
-        <span class="nav-disabled">Notifications</span>
-      </nav>
-    </aside>
-
-    <!-- Main Content -->
-    <div class="main-area">
-
-      <header class="topbar">
-        <div>
-          <div class="clinic-name">
-            ✚ Rivermede Medical Clinic
+      <dialog id="recordDialog" aria-labelledby="recordDialogTitle">
+        <section>
+          <div class="dialog-heading">
+            <h2 id="recordDialogTitle">Add Service</h2>
+            <button type="button" data-close aria-label="Close">×</button>
           </div>
-          <span class="clinic-subtitle">
-            Clinic Administration • Health &amp; Healing
-          </span>
-        </div>
-
-        <span class="admin-label">ADMIN PORTAL</span>
-      </header>
-
-      <main class="content">
-        <div class="page-heading">
-          <span class="eyebrow">Clinic Management</span>
-          <h1>Clinic Services</h1>
-          <p>
-            Add, update and manage the medical services
-            offered by Rivermede Medical Clinic.
-          </p>
-        </div>
-
-        <!-- Add and Edit Form -->
-        <section class="panel">
-          <h2>Add or Edit Service</h2>
-          <p class="panel-description">
-            Enter the service details below to manage
-            the clinic's available services.
-          </p>
-
           <form id="serviceForm" class="service-form">
-
             <div class="form-field">
               <label for="serviceName">Service Name</label>
               <input
                 type="text"
                 id="serviceName"
+                maxlength="100"
                 placeholder="e.g. General Consultation"
                 required
-              >
+              />
             </div>
-
             <div class="form-field">
               <label for="duration">Duration (minutes)</label>
               <select id="duration" required>
@@ -92,64 +142,16 @@
                 <option value="60">60 minutes</option>
               </select>
             </div>
-
             <div class="form-field">
               <label for="description">Description</label>
-              <textarea
-                id="description"
-                placeholder="Describe the clinic service"
-              ></textarea>
+              <textarea id="description" placeholder="Describe the clinic service"></textarea>
             </div>
-
             <div class="form-actions">
-              <button type="submit" class="btn-primary">
-                Add Service
-              </button>
+              <button type="submit" class="btn-primary">Add Service</button>
             </div>
-
           </form>
         </section>
-
-        <!-- Services Table -->
-        <section class="panel">
-          <div class="table-toolbar">
-            <div>
-              <h2>All Clinic Services</h2>
-              <p class="panel-description">
-                View, search and manage existing services.
-              </p>
-            </div>
-
-            <div class="form-field">
-              <label for="serviceSearch">Search Services</label>
-              <input
-                type="search"
-                id="serviceSearch"
-                placeholder="Search by name or description"
-              >
-            </div>
-          </div>
-
-          <div class="table-wrapper">
-            <table class="services-table">
-              <thead>
-                <tr>
-                  <th>Service Name</th>
-                  <th>Description</th>
-                  <th>Duration</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="servicesTable"></tbody>
-            </table>
-          </div>
-        </section>
-      </main>
-
+      </dialog>
     </div>
-  </div>
-
-  <script src="/admin-services.js"></script>
-</body>
+  </body>
 </html>

@@ -1,5 +1,6 @@
 
 const pool = require('./db');
+const { assertCurrentWorkingDate } = require('../validators/workingPeriod.validator');
 
 // Retrieve all doctor schedules for Admin.
 async function getAllSchedules() {
@@ -67,6 +68,9 @@ async function createSchedule(doctorId, date, startTime, endTime) {
       error.status = 409;
       throw error;
     }
+
+    // The request may have crossed Singapore midnight while waiting for the lock.
+    assertCurrentWorkingDate(date);
 
     // Check whether this doctor already has an overlapping schedule
     const conflictResult = await client.query(
@@ -163,6 +167,44 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
       const error = new Error('Schedule not found.');
       error.status = 404;
       throw error;
+    }
+
+    assertCurrentWorkingDate(date);
+
+    // Clinic-only databases have no appointments table. Check the original
+    // working period while holding the doctor lock when bookings are available.
+    const { rows: [schema] } = await client.query(
+      "SELECT to_regclass('public.appointments') AS appointments"
+    );
+    if (schema.appointments) {
+      // Older tables may lack a booked-duration snapshot. Treat those bookings
+      // as possible overlaps since the current service duration can change.
+      const { rows: bookings } = await client.query(
+        `SELECT 1
+         FROM doctor_schedules ds
+         JOIN public.appointments a
+           ON a.doctor_id = ds.doctor_id
+          AND a.appointment_date = ds.date
+         CROSS JOIN LATERAL (
+           SELECT (to_jsonb(a)->>'duration_minutes')::integer AS duration_minutes
+         ) booked
+         WHERE ds.schedule_id = $1
+           AND a.status IS DISTINCT FROM 'CANCELLED'
+           AND a.appointment_time < ds.end_time
+           AND (
+             booked.duration_minutes IS NULL
+             OR a.appointment_date + a.appointment_time
+                + booked.duration_minutes * INTERVAL '1 minute' > ds.date + ds.start_time
+           )
+         LIMIT 1`,
+        [scheduleId]
+      );
+
+      if (bookings.length > 0) {
+        const error = new Error('Cannot change working hours that contain existing appointments.');
+        error.status = 409;
+        throw error;
+      }
     }
 
     // Check for overlaps with OTHER schedules

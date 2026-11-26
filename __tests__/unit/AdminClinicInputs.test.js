@@ -8,6 +8,7 @@ jest.mock('../../src/models/db', () => ({
 
 const pool = require('../../src/models/db');
 const app = require('../../src/app');
+const { createSchedule, updateSchedule } = require('../../src/models/DoctorSchedule.model');
 const { validateWorkingPeriod } = require('../../src/validators/workingPeriod.validator');
 
 const testSecret = 'qnext-clinic-input-validation-test';
@@ -134,6 +135,32 @@ test.each([
   expect(client.release).toHaveBeenCalledTimes(1);
 });
 
+test.each([
+  ['creating', createSchedule],
+  ['editing', updateSchedule],
+])('rechecks the date after locking the doctor when %s a schedule', async (_action, save) => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date('2026-11-26T15:59:59Z'));
+  const client = {
+    query: jest.fn(async (sql) => {
+      if (sql.includes('FROM doctors') && sql.includes('FOR UPDATE')) {
+        jest.setSystemTime(new Date('2026-11-26T16:00:00Z'));
+      }
+      return { rows: [{ doctor_id: 1, schedule_id: 1, is_active: true }] };
+    }),
+    release: jest.fn(),
+  };
+  pool.connect.mockResolvedValueOnce(client);
+
+  await expect(save(1, '2026-11-26', '09:00', '10:00')).rejects.toMatchObject({
+    status: 400,
+    message: expect.stringContaining('Singapore time'),
+  });
+  expect(client.query).toHaveBeenLastCalledWith('ROLLBACK');
+  expect(client.query.mock.calls.some(([sql]) => /^(INSERT|UPDATE)/.test(sql))).toBe(false);
+  expect(client.release).toHaveBeenCalledTimes(1);
+});
+
 test.each([25, 75, '30'])(
   'rejects a non-preset duration %p on create and edit',
   async (duration) => {
@@ -143,3 +170,47 @@ test.each([25, 75, '30'])(
     expect(pool.query).not.toHaveBeenCalled();
   },
 );
+
+test.each([
+  ['clinic-only database', null, [], 200],
+  ['schedule without overlapping bookings', 'appointments', [], 200],
+  ['schedule with an overlapping booking', 'appointments', [{}], 409],
+])('editing a %s checks the original working period', async (_label, table, bookings, status) => {
+  const updated = { schedule_id: 1, ...workingPeriod };
+  const client = {
+    query: jest.fn(async (sql) => {
+      if (sql.includes('to_regclass')) return { rows: [{ appointments: table }] };
+      if (sql.includes('JOIN public.appointments')) return { rows: bookings };
+      if (sql.includes('schedule_id <>')) return { rows: [] };
+      if (sql.startsWith('UPDATE')) return { rows: [updated] };
+      return { rows: [{ doctor_id: 1, schedule_id: 1, is_active: true }] };
+    }),
+    release: jest.fn(),
+  };
+  pool.connect.mockResolvedValueOnce(client);
+
+  const response = await adminRequest('put', `${schedules}/1`).send(workingPeriod);
+
+  expect(response.status).toBe(status);
+  const queries = client.query.mock.calls;
+  const lookupIndex = queries.findIndex(([sql]) => sql.includes('JOIN public.appointments'));
+  if (table) {
+    expect(lookupIndex).toBeGreaterThan(0);
+    expect(queries[lookupIndex][1]).toEqual([1]);
+    const queriesBeforeLookup = queries.slice(0, lookupIndex);
+    expect(queriesBeforeLookup.some(
+      ([sql]) => sql.includes('FROM doctors') && sql.includes('FOR UPDATE')
+    )).toBe(true);
+  } else {
+    expect(lookupIndex).toBe(-1);
+  }
+  if (status === 409) {
+    expect(response.body.error).toBe('Cannot change working hours that contain existing appointments.');
+    expect(queries.some(([sql]) => sql.startsWith('UPDATE'))).toBe(false);
+  } else {
+    expect(response.body).toEqual(updated);
+    expect(queries.some(([sql]) => sql.startsWith('UPDATE'))).toBe(true);
+  }
+  expect(client.query).toHaveBeenLastCalledWith(status === 200 ? 'COMMIT' : 'ROLLBACK');
+  expect(client.release).toHaveBeenCalledTimes(1);
+});

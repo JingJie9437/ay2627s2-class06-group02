@@ -1,177 +1,197 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Doctor Scheduling | QNext</title>
-  <link rel="stylesheet" href="/css/admin.css">
-</head>
-
-<body>
-  <div class="app-layout">
-
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">✚</span>
-        <div>
-          <strong>QNext</strong>
-          <small>Clinic Management</small>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Doctor Scheduling | QNext</title>
+    <link rel="stylesheet" href="/css/admin.css" />
+    <script src="/js/auth-session.js" defer></script>
+    <script src="/js/admin-clinic.js" defer></script>
+    <script src="/admin-schedules.js" defer></script>
+  </head>
+  <body class="clinic-admin">
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">✚</span><strong>Q<span>Next</span></strong>
         </div>
+        <div class="portal-label">Admin Portal</div>
+        <nav aria-label="Admin navigation">
+          <div class="nav-title">Overview</div>
+          <a href="/dashboard.html"><span aria-hidden="true">⌂</span>Dashboard</a>
+          <div class="nav-title">Clinic Management</div>
+          <a href="/admin-services.html"><span aria-hidden="true">▱</span>Clinic Services</a>
+          <a href="/admin-doctors.html"><span aria-hidden="true">♙</span>Doctors</a>
+          <a href="/admin-schedules.html" aria-current="page"
+            ><span aria-hidden="true">▦</span>Doctor Schedules</a
+          >
+          <button type="button" id="clinicLogout"><span aria-hidden="true">↪</span>Logout</button>
+        </nav>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div class="clinic-identity">
+            <span class="clinic-mark" aria-hidden="true">✚</span>
+            <div>
+              <div class="clinic-name">QNext Medical Clinic</div>
+              <span class="clinic-subtitle">Appointments &amp; queue management</span>
+            </div>
+          </div>
+          <div class="admin-profile">
+            <span id="clinicInitial" class="avatar" aria-hidden="true">A</span
+            ><span id="clinicUser">Admin</span>
+          </div>
+        </header>
+
+        <main class="content">
+          <div class="page-heading">
+            <div>
+              <h1>Doctor Scheduling</h1>
+              <p>Manage doctors’ working schedules and availability.</p>
+            </div>
+            <time class="clinic-date" id="clinicDate"></time>
+          </div>
+
+          <div class="summary-grid" aria-label="Doctor Scheduling summary">
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">▦</span>
+              <div><strong id="stat0">–</strong><span>Total schedules</span></div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">♙</span>
+              <div><strong id="stat1">–</strong><span>Active doctors</span></div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">◷</span>
+              <div><strong id="stat2">–</strong><span>Upcoming schedules</span></div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">△</span>
+              <div><strong id="stat3">–</strong><span>Schedule conflicts</span></div>
+            </article>
+          </div>
+
+          <section class="panel records-panel" aria-label="Schedule List">
+            <div class="table-toolbar">
+              <div class="view-switch" role="group" aria-label="Schedule view">
+                <button type="button" id="showScheduleList" aria-pressed="true">
+                  ▤ &nbsp; Schedule List
+                </button>
+                <button type="button" id="showScheduleCalendar" aria-pressed="false">
+                  ▦ &nbsp; Calendar View
+                </button>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" class="btn-primary" data-open="recordDialog">
+                  <span aria-hidden="true">＋</span> Add Schedule
+                </button>
+              </div>
+            </div>
+
+            <div class="schedule-filters">
+              <label
+                >Doctor
+                <select id="scheduleDoctorFilter">
+                  <option value="">All doctors</option>
+                </select></label
+              >
+              <label>From <input type="date" id="scheduleFrom" /></label>
+              <label>To <input type="date" id="scheduleTo" /></label>
+              <label
+                >Status
+                <select id="scheduleStatusFilter">
+                  <option value="">All statuses</option>
+                  <option>Scheduled</option>
+                  <option>Past</option>
+                </select></label
+              >
+              <button type="button" class="btn-secondary" id="clearScheduleFilters">
+                Clear filters
+              </button>
+            </div>
+            <div class="calendar" id="scheduleCalendar" hidden>
+              <div class="calendar-toolbar">
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  id="previousMonth"
+                  aria-label="Previous month"
+                >
+                  ‹
+                </button>
+                <h2 id="calendarMonth"></h2>
+                <button type="button" class="btn-secondary" id="nextMonth" aria-label="Next month">
+                  ›
+                </button>
+              </div>
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span
+                ><span>Sat</span><span>Sun</span>
+              </div>
+              <div id="calendarDays" class="calendar-days"></div>
+            </div>
+            <p id="scheduleMessage" class="feedback-message" role="status"></p>
+            <div id="recordList">
+              <div class="table-wrapper">
+                <table class="schedules-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col">Doctor</th>
+                      <th scope="col">Working Hours</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="schedulesTable">
+                    <tr>
+                      <td colspan="5">Loading…</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-footer">
+                <span id="recordCount" aria-live="polite"></span>
+                <nav class="pagination" id="tablePagination" aria-label="Table pages"></nav>
+              </div>
+            </div>
+          </section>
+        </main>
       </div>
 
-      <div class="nav-title">ADMIN PORTAL</div>
-
-      <nav aria-label="Admin navigation">
-        <a href="/dashboard.html">Dashboard</a>
-        <a href="/admin-services.html">Clinic Services</a>
-        <a href="/admin-doctors.html">Doctors</a>
-        <a
-          href="/admin-schedules.html"
-          class="active"
-          aria-current="page"
-        >
-          Doctor Schedules
-        </a>
-
-        <span class="nav-disabled">Appointments</span>
-        <span class="nav-disabled">Queue Management</span>
-        <span class="nav-disabled">Notifications</span>
-      </nav>
-    </aside>
-
-    <!-- Main Content -->
-    <div class="main-area">
-
-      <header class="topbar">
-        <div>
-          <div class="clinic-name">
-            ✚ Rivermede Medical Clinic
+      <dialog id="recordDialog" aria-labelledby="recordDialogTitle">
+        <section>
+          <div class="dialog-heading">
+            <h2 id="recordDialogTitle">Add Schedule</h2>
+            <button type="button" data-close aria-label="Close">×</button>
           </div>
-          <span class="clinic-subtitle">
-            Clinic Administration • Health &amp; Healing
-          </span>
-        </div>
-
-        <span class="admin-label">ADMIN PORTAL</span>
-      </header>
-
-      <main class="content">
-
-        <div class="page-heading">
-          <span class="eyebrow">Clinic Management</span>
-          <h1>Doctor Scheduling</h1>
-          <p>
-            Manage doctors' working dates and availability
-            at Rivermede Medical Clinic.
-          </p>
-        </div>
-
-        <!-- Create / Edit Schedule -->
-        <section class="panel">
-          <h2>Add Doctor Schedule</h2>
-          <p class="panel-description">
-            Select a doctor and set their working date,
-            start time and end time.
-          </p>
-
           <form id="scheduleForm" class="schedule-form">
-
             <div class="form-field">
               <label for="doctorId">Select Doctor</label>
               <select id="doctorId" required>
                 <option value="">Select a doctor</option>
               </select>
             </div>
-
             <div class="form-field">
               <label for="scheduleDate">Working Date</label>
-              <input
-                type="date"
-                id="scheduleDate"
-                required
-              >
+              <input type="date" id="scheduleDate" required />
             </div>
-
             <div class="form-field">
               <label for="startTime">Start Time</label>
-              <input
-                type="time"
-                id="startTime"
-                required
-              >
+              <input type="time" id="startTime" required />
             </div>
-
             <div class="form-field">
               <label for="endTime">End Time</label>
-              <input
-                type="time"
-                id="endTime"
-                required
-              >
+              <input type="time" id="endTime" required />
             </div>
-
             <div class="form-actions">
-              <button
-                type="button"
-                id="cancelEdit"
-                class="btn-secondary"
-                hidden
-              >
-                Cancel Edit
-              </button>
-
-              <button
-                type="submit"
-                id="saveSchedule"
-                class="btn-primary"
-              >
-                Add Schedule
-              </button>
+              <button type="submit" id="saveSchedule" class="btn-primary">Add Schedule</button>
             </div>
           </form>
-
           <p id="formMessage" class="feedback-message" role="status"></p>
         </section>
-
-        <!-- Working Schedules Table -->
-        <section class="panel">
-          <h2>Doctor Working Schedules</h2>
-          <p class="panel-description">
-            View, edit and manage the doctors'
-            scheduled working periods.
-          </p>
-
-          <p
-            id="scheduleMessage"
-            class="feedback-message"
-            role="status"
-          >
-            Schedule records will appear here.
-          </p>
-
-          <div class="table-wrapper">
-            <table class="schedules-table">
-              <thead>
-                <tr>
-                  <th>Doctor</th>
-                  <th>Date</th>
-                  <th>Start Time</th>
-                  <th>End Time</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-
-              <tbody id="schedulesTable"></tbody>
-            </table>
-          </div>
-        </section>
-
-      </main>
+      </dialog>
     </div>
-  </div>
-
-  <script src="/admin-schedules.js" defer></script>
-</body>
+  </body>
 </html>

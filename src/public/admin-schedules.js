@@ -1,393 +1,316 @@
-const scheduleDateInput = document.getElementById('scheduleDate');
-const clinicDateFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' });
+const {
+  clinicAction,
+  clinicApi,
+  clinicJson,
+  clinicPager,
+  clinicRowMessage,
+  clinicStatus,
+  clinicToday,
+  doctorInitials,
+  recordIdentity,
+  setClinicStats,
+} = window.QNextClinic;
 
-function refreshMinimumScheduleDate() {
-  scheduleDateInput.min = clinicDateFormatter.format(new Date());
+const schedulesUrl = '/api/admin/doctor-schedules';
+const schedulesTable = document.getElementById('schedulesTable');
+const scheduleMessage = document.getElementById('scheduleMessage');
+const formMessage = document.getElementById('formMessage');
+const scheduleForm = document.getElementById('scheduleForm');
+const scheduleDialog = document.getElementById('recordDialog');
+const scheduleTitle = document.getElementById('recordDialogTitle');
+const scheduleDate = document.getElementById('scheduleDate');
+const doctorSelect = document.getElementById('doctorId');
+const startTime = document.getElementById('startTime');
+const endTime = document.getElementById('endTime');
+const saveSchedule = document.getElementById('saveSchedule');
+const doctorFilter = document.getElementById('scheduleDoctorFilter');
+const dateFrom = document.getElementById('scheduleFrom');
+const dateTo = document.getElementById('scheduleTo');
+const statusFilter = document.getElementById('scheduleStatusFilter');
+const listButton = document.getElementById('showScheduleList');
+const calendarButton = document.getElementById('showScheduleCalendar');
+const calendar = document.getElementById('scheduleCalendar');
+const calendarDays = document.getElementById('calendarDays');
+const dateDisplay = new Intl.DateTimeFormat('en-SG', { timeZone: 'UTC', dateStyle: 'medium' });
+const monthDisplay = new Intl.DateTimeFormat('en-SG', {
+  timeZone: 'UTC',
+  month: 'long',
+  year: 'numeric',
+});
+
+let schedules = [];
+let activeDoctors = null;
+let schedulesError = '';
+let calendarMonth = new Date(clinicToday().slice(0, 7) + '-01T00:00:00Z');
+let visibleSchedules = [];
+
+function refreshMinimumDate() {
+  scheduleDate.min = clinicToday();
+}
+refreshMinimumDate();
+scheduleDate.addEventListener('focus', refreshMinimumDate);
+
+function clinicScheduleStatus(schedule, now) {
+  return new Date(schedule.date + 'T' + schedule.end_time + '+08:00') > now ? 'Scheduled' : 'Past';
 }
 
-refreshMinimumScheduleDate();
-scheduleDateInput.addEventListener('focus', refreshMinimumScheduleDate);
+function scheduleHours(schedule) {
+  return schedule.start_time.slice(0, 5) + ' – ' + schedule.end_time.slice(0, 5);
+}
 
-async function loadDoctorOptions() {
-  const doctorSelect = document.getElementById('doctorId');
+function editSchedule(schedule) {
+  refreshMinimumDate();
+  scheduleForm.dataset.editingId = schedule.schedule_id;
+  if (![...doctorSelect.options].some((option) => option.value === String(schedule.doctor_id))) {
+    doctorSelect.add(new Option(schedule.doctor_name, schedule.doctor_id));
+  }
+  doctorSelect.value = schedule.doctor_id;
+  doctorSelect.disabled = true;
+  scheduleDate.value = schedule.date;
+  startTime.value = schedule.start_time.slice(0, 5);
+  endTime.value = schedule.end_time.slice(0, 5);
+  scheduleTitle.textContent = 'Edit Doctor Schedule';
+  saveSchedule.textContent = 'Save Changes';
+  scheduleDialog.showModal();
+}
 
+async function deleteSchedule(schedule, button) {
+  if (!confirm('Delete the schedule for ' + schedule.doctor_name + ' on ' + schedule.date + '?'))
+    return;
+  button.disabled = true;
+  scheduleMessage.textContent = 'Deleting schedule…';
   try {
-    // Get active doctors from the public API.
-    const response = await fetch('/api/doctors');
-
-    if (!response.ok) {
-      throw new Error('Failed to load doctors.');
-    }
-
-    const doctors = await response.json();
-
-    // Clear previous options.
-    doctorSelect.innerHTML = '';
-
-    // Add placeholder.
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = 'Select a doctor';
-    doctorSelect.appendChild(placeholder);
-
-    // Add doctors to the dropdown.
-    doctors.forEach((doctor) => {
-      const option = document.createElement('option');
-
-      option.value = doctor.doctor_id;
-      option.textContent = doctor.name;
-
-      doctorSelect.appendChild(option);
-    });
-
+    await clinicApi(schedulesUrl + '/' + schedule.schedule_id, { method: 'DELETE' });
+    await loadSchedules('Schedule deleted successfully.');
   } catch (error) {
-    console.error('Error loading doctors:', error);
-
-    document.getElementById('formMessage').textContent =
-      'Unable to load doctors. Please try again.';
+    scheduleMessage.textContent = error.message;
+  } finally {
+    button.disabled = false;
   }
 }
 
-// Load doctors when the webpage is ready.
-document.addEventListener('DOMContentLoaded', loadDoctorOptions);
+function renderSchedules(records) {
+  schedulesTable.replaceChildren();
+  if (records.length === 0) {
+    clinicRowMessage(schedulesTable, 5, schedulesError || 'No matching schedules found.');
+  }
 
+  const now = new Date();
+  records.forEach((schedule) => {
+    const row = schedulesTable.insertRow();
+    row.insertCell().textContent = dateDisplay.format(new Date(schedule.date));
+    recordIdentity(row.insertCell(), schedule.doctor_name, doctorInitials(schedule.doctor_name));
+    const hours = row.insertCell();
+    hours.className = 'hours';
+    hours.textContent = scheduleHours(schedule);
+    const status = clinicScheduleStatus(schedule, now);
+    clinicStatus(row.insertCell(), status, status === 'Scheduled');
+    const actions = row.insertCell();
+    clinicAction(actions, 'Edit', () => editSchedule(schedule));
+    clinicAction(actions, 'Delete', (button) => deleteSchedule(schedule, button), { danger: true });
+  });
+}
 
-async function loadSchedules() {
-  const table = document.getElementById('schedulesTable');
-  const message = document.getElementById('scheduleMessage');
+const paginateSchedules = clinicPager(7, 'schedules', renderSchedules);
 
-  table.innerHTML = '';
-  message.textContent = 'Loading doctor schedules...';
+function renderCalendar() {
+  calendarDays.replaceChildren();
+  document.getElementById('calendarMonth').textContent = monthDisplay.format(calendarMonth);
+  const offset = (calendarMonth.getUTCDay() + 6) % 7;
+  const year = calendarMonth.getUTCFullYear();
+  const month = calendarMonth.getUTCMonth();
+  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const monthKey = calendarMonth.toISOString().slice(0, 7);
+  const matchesByDate = Map.groupBy(
+    visibleSchedules.filter((schedule) => schedule.date.startsWith(monthKey)),
+    (schedule) => schedule.date,
+  );
 
-  try {
-    const response = await fetch('/api/admin/doctor-schedules');
-
-    // Handle authentication.
-    if (response.status === 401) {
-      message.textContent =
-        'Please log in as Admin to view doctor schedules.';
-      return;
-    }
-
-    if (response.status === 403) {
-      message.textContent =
-        'Only Admin users can view doctor schedules.';
-      return;
-    }
-
-    if (!response.ok) {
-      throw new Error('Failed to retrieve schedules.');
-    }
-
-    const schedules = await response.json();
-
-    if (schedules.length === 0) {
-      message.textContent = 'No doctor schedules found.';
-      return;
-    }
-
-    message.textContent =
-      `${schedules.length} doctor schedule(s) found.`;
-
-    schedules.forEach((schedule) => {
-      const row = table.insertRow();
-
-      const date = new Date(schedule.date)
-        .toLocaleDateString('en-SG', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-          timeZone: 'Asia/Singapore'
-        });
-
-      [
-        schedule.doctor_name,
-        date,
-        schedule.start_time.slice(0, 5),
-        schedule.end_time.slice(0, 5)
-      ].forEach((value) => {
-        const cell = row.insertCell();
-        cell.textContent = value;
-      });
-
-      
-        const actionsCell = row.insertCell();
-
-        const editButton = document.createElement('button');
-        editButton.type = 'button';
-        editButton.textContent = 'Edit';
-
-        editButton.addEventListener('click', () => {
-        const form = document.getElementById('scheduleForm');
-
-        // Remember which schedule is being edited.
-        form.dataset.editingId = schedule.schedule_id;
-
-        // Fill the form with existing schedule details.
-        document.getElementById('doctorId').value =
-            String(schedule.doctor_id);
-
-        document.getElementById('scheduleDate').value =
-            schedule.date;
-
-        document.getElementById('startTime').value =
-            schedule.start_time.slice(0, 5);
-
-        document.getElementById('endTime').value =
-            schedule.end_time.slice(0, 5);
-
-        // Doctor cannot be changed when editing.
-        document.getElementById('doctorId').disabled = true;
-
-        document.getElementById('saveSchedule').textContent =
-            'Save Changes';
-
-        document.getElementById('cancelEdit').hidden = false;
-
-        document.querySelector('#scheduleForm')
-            .closest('section')
-            .querySelector('h2')
-            .textContent = 'Edit Doctor Schedule';
-
-        document.getElementById('formMessage').textContent =
-            'Editing schedule #' + schedule.schedule_id;
-
-        form.scrollIntoView({ behavior: 'smooth' });
-        });
-
-        actionsCell.appendChild(editButton);
-
-        
-        const deleteButton = document.createElement('button');
-
-        deleteButton.type = 'button';
-        deleteButton.textContent = 'Delete';
-
-        deleteButton.addEventListener('click', async () => {
-        const confirmed = confirm(
-            `Are you sure you want to delete the schedule for ` +
-            `${schedule.doctor_name} on ${schedule.date}?`
-        );
-
-        if (!confirmed) {
-            return;
-        }
-
-        const message = document.getElementById('scheduleMessage');
-
-        deleteButton.disabled = true;
-        message.textContent = 'Deleting schedule...';
-
-        try {
-            const response = await fetch(
-            `/api/admin/doctor-schedules/${schedule.schedule_id}`,
-            {
-                method: 'DELETE'
-            }
-            );
-
-            const result = await response.json();
-
-            if (response.status === 401) {
-            message.textContent =
-                'Please log in as Admin to delete schedules.';
-            return;
-            }
-
-            if (response.status === 403) {
-            message.textContent =
-                'Only Admin users can delete schedules.';
-            return;
-            }
-
-            if (response.status === 409) {
-            message.textContent =
-                result.error || result.message ||
-                'Cannot delete this schedule because of existing bookings.';
-            return;
-            }
-
-            if (!response.ok) {
-            message.textContent =
-                result.error || result.message ||
-                'Unable to delete schedule.';
-            return;
-            }
-
-            await loadSchedules();
-
-            document.getElementById('scheduleMessage').textContent =
-            'Schedule deleted successfully!';
-
-        } catch (error) {
-            console.error('Error deleting schedule:', error);
-
-            message.textContent =
-            'Unable to connect to the server.';
-
-        } finally {
-            deleteButton.disabled = false;
-        }
-        });
-
-        actionsCell.appendChild(deleteButton);
-
-
+  for (let index = 0; index < Math.ceil((offset + days) / 7) * 7; index++) {
+    const cell = document.createElement('div');
+    cell.className = 'calendar-day';
+    calendarDays.append(cell);
+    const day = index - offset + 1;
+    if (day < 1 || day > days) continue;
+    const label = document.createElement('strong');
+    label.textContent = day;
+    cell.append(label);
+    const date = monthKey + '-' + String(day).padStart(2, '0');
+    (matchesByDate.get(date) || []).forEach((schedule) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = schedule.start_time.slice(0, 5) + ' ' + schedule.doctor_name;
+      button.setAttribute(
+        'aria-label',
+        'Edit ' +
+          schedule.doctor_name +
+          ', ' +
+          dateDisplay.format(new Date(date)) +
+          ', ' +
+          scheduleHours(schedule),
+      );
+      button.addEventListener('click', () => editSchedule(schedule));
+      cell.append(button);
     });
-
-  } catch (error) {
-    console.error('Error loading schedules:', error);
-    message.textContent =
-      'Unable to load doctor schedules. Please try again.';
   }
 }
 
-// Load schedules when the webpage is ready.
-document.addEventListener('DOMContentLoaded', loadSchedules);
+function filterSchedules(reset = false) {
+  const now = new Date();
+  visibleSchedules = schedules.filter(
+    (schedule) =>
+      (!doctorFilter.value || String(schedule.doctor_id) === doctorFilter.value) &&
+      (!dateFrom.value || schedule.date >= dateFrom.value) &&
+      (!dateTo.value || schedule.date <= dateTo.value) &&
+      (!statusFilter.value || clinicScheduleStatus(schedule, now) === statusFilter.value),
+  );
+  if (reset && !calendar.hidden && dateFrom.value) {
+    calendarMonth = new Date(dateFrom.value.slice(0, 7) + '-01T00:00:00Z');
+  }
+  paginateSchedules(visibleSchedules, schedules.length, reset);
+  if (!calendar.hidden) renderCalendar();
+}
 
+function changeScheduleView(showCalendar) {
+  listButton.setAttribute('aria-pressed', String(!showCalendar));
+  calendarButton.setAttribute('aria-pressed', String(showCalendar));
+  document.getElementById('recordList').hidden = showCalendar;
+  calendar.hidden = !showCalendar;
+  if (showCalendar) {
+    const date =
+      dateFrom.value ||
+      visibleSchedules.find((schedule) => schedule.date >= clinicToday())?.date ||
+      visibleSchedules[0]?.date;
+    calendarMonth = new Date((date || clinicToday()).slice(0, 7) + '-01T00:00:00Z');
+    renderCalendar();
+  }
+}
 
+function changeMonth(amount) {
+  calendarMonth.setUTCMonth(calendarMonth.getUTCMonth() + amount);
+  renderCalendar();
+}
 
-document.getElementById('scheduleForm').addEventListener(
-  'submit',
-  async (event) => {
-    event.preventDefault();
+function countConflicts(records) {
+  const groups = new Map();
+  const conflicts = new Set();
+  records.forEach((schedule) => {
+    const key = schedule.doctor_id + '|' + schedule.date;
+    const existing = groups.get(key) || [];
+    existing.forEach((other) => {
+      if (other.start_time < schedule.end_time && other.end_time > schedule.start_time) {
+        conflicts.add(other.schedule_id);
+        conflicts.add(schedule.schedule_id);
+      }
+    });
+    existing.push(schedule);
+    groups.set(key, existing);
+  });
+  return conflicts.size;
+}
 
-    const form = document.getElementById('scheduleForm');
-    const message = document.getElementById('formMessage');
-    const saveButton = document.getElementById('saveSchedule');
-
-    const editingId = form.dataset.editingId;
-    const isEditing = Boolean(editingId);
-
-    const doctorId = Number(
-      document.getElementById('doctorId').value
+async function loadSchedules(successMessage = '') {
+  try {
+    [schedules, activeDoctors] = await Promise.all([
+      clinicApi(schedulesUrl),
+      clinicApi('/api/doctors').catch(() => null),
+    ]);
+    schedulesError = '';
+    const doctorsById = new Map(
+      (activeDoctors || []).map((doctor) => [doctor.doctor_id, doctor.name]),
     );
-
-    refreshMinimumScheduleDate();
-    const date = scheduleDateInput.value;
-    const startTime = document.getElementById('startTime').value;
-    const endTime = document.getElementById('endTime').value;
-
-    if (!Number.isSafeInteger(doctorId) || doctorId <= 0) {
-      message.textContent = 'Please select a doctor.';
-      return;
-    }
-
-    if (!date || !startTime || !endTime) {
-      message.textContent = 'Please complete all fields.';
-      return;
-    }
-
-    if (date < scheduleDateInput.min) {
-      message.textContent = 'Working date must be today or later (Singapore time).';
-      return;
-    }
-
-    if (startTime >= endTime) {
-      message.textContent =
-        'Start time must be earlier than end time.';
-      return;
-    }
-
-    const url = isEditing
-      ? `/api/admin/doctor-schedules/${editingId}`
-      : '/api/admin/doctor-schedules';
-
-    const method = isEditing ? 'PUT' : 'POST';
-
-    const payload = {
-      date,
-      start_time: startTime,
-      end_time: endTime
-    };
-
-    if (!isEditing) {
-      payload.doctor_id = doctorId;
-    }
-
-    saveButton.disabled = true;
-    message.textContent = 'Saving schedule...';
-
-    try {
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const result = await response.json();
-
-      if (response.status === 401) {
-        message.textContent =
-          'Please log in as Admin to manage schedules.';
-        return;
-      }
-
-      if (response.status === 403) {
-        message.textContent =
-          'Only Admin users can manage schedules.';
-        return;
-      }
-
-      if (!response.ok) {
-        message.textContent =
-          result.error || result.message ||
-          'Unable to save schedule.';
-        return;
-      }
-
-      // Reset the form after a successful request.
-      form.reset();
-      delete form.dataset.editingId;
-
-      document.getElementById('doctorId').disabled = false;
-      document.getElementById('saveSchedule').textContent =
-        'Add Schedule';
-      document.getElementById('cancelEdit').hidden = true;
-
-      form.closest('section').querySelector('h2')
-        .textContent = 'Add Doctor Schedule';
-
-      message.textContent = isEditing
-        ? 'Schedule updated successfully!'
-        : 'Schedule added successfully!';
-
-      await loadSchedules();
-
-    } catch (error) {
-      console.error('Error saving schedule:', error);
-      message.textContent =
-        'Unable to connect to the server.';
-
-    } finally {
-      saveButton.disabled = false;
-    }
+    schedules.forEach((schedule) => doctorsById.set(schedule.doctor_id, schedule.doctor_name));
+    const selected = doctorFilter.value;
+    doctorFilter.length = 1;
+    doctorsById.forEach((name, id) => doctorFilter.add(new Option(name, id)));
+    doctorFilter.value = doctorsById.has(Number(selected)) ? selected : '';
+    const now = new Date();
+    setClinicStats([
+      schedules.length,
+      activeDoctors?.length ?? '–',
+      schedules.filter(
+        (schedule) => new Date(schedule.date + 'T' + schedule.start_time + '+08:00') > now,
+      ).length,
+      countConflicts(schedules),
+    ]);
+    scheduleMessage.textContent = successMessage;
+  } catch (error) {
+    schedules = [];
+    schedulesError = error.message;
+    scheduleMessage.textContent = error.message;
+    setClinicStats(['–', '–', '–', '–']);
   }
-);
+  filterSchedules();
+}
 
-
-document.getElementById('cancelEdit').addEventListener(
-  'click',
-  () => {
-    const form = document.getElementById('scheduleForm');
-
-    form.reset();
-    delete form.dataset.editingId;
-
-    document.getElementById('doctorId').disabled = false;
-
-    document.getElementById('saveSchedule').textContent =
-      'Add Schedule';
-
-    document.getElementById('cancelEdit').hidden = true;
-
-    form.closest('section').querySelector('h2')
-      .textContent = 'Add Doctor Schedule';
-
-    document.getElementById('formMessage').textContent =
-      'Editing cancelled.';
+document.querySelector('[data-open="recordDialog"]').addEventListener('click', async () => {
+  refreshMinimumDate();
+  saveSchedule.disabled = true;
+  try {
+    const doctors = activeDoctors || (await clinicApi('/api/doctors'));
+    doctorSelect.length = 1;
+    doctors.forEach((doctor) => doctorSelect.add(new Option(doctor.name, doctor.doctor_id)));
+    saveSchedule.disabled = false;
+  } catch (error) {
+    formMessage.textContent = error.message;
   }
-);
+});
 
+scheduleDialog.addEventListener('close', () => {
+  scheduleForm.reset();
+  delete scheduleForm.dataset.editingId;
+  doctorSelect.disabled = false;
+  doctorSelect.length = 1;
+  formMessage.textContent = '';
+  scheduleTitle.textContent = 'Add Doctor Schedule';
+  saveSchedule.textContent = 'Add Schedule';
+});
+
+scheduleForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  refreshMinimumDate();
+  if (!scheduleDate.reportValidity()) return;
+  if (startTime.value >= endTime.value) {
+    formMessage.textContent = 'Start time must be earlier than end time.';
+    return;
+  }
+
+  const id = scheduleForm.dataset.editingId;
+  const payload = {
+    date: scheduleDate.value,
+    start_time: startTime.value,
+    end_time: endTime.value,
+  };
+  if (!id) payload.doctor_id = Number(doctorSelect.value);
+
+  saveSchedule.disabled = true;
+  formMessage.textContent = 'Saving schedule…';
+  try {
+    await clinicApi(
+      id ? schedulesUrl + '/' + id : schedulesUrl,
+      clinicJson(id ? 'PUT' : 'POST', payload),
+    );
+    scheduleDialog.close();
+    await loadSchedules(id ? 'Schedule updated successfully.' : 'Schedule added successfully.');
+  } catch (error) {
+    formMessage.textContent = error.message;
+  } finally {
+    saveSchedule.disabled = false;
+  }
+});
+
+[doctorFilter, dateFrom, dateTo, statusFilter].forEach((control) => {
+  control.addEventListener('change', () => filterSchedules(true));
+});
+document.getElementById('clearScheduleFilters').addEventListener('click', () => {
+  [doctorFilter, dateFrom, dateTo, statusFilter].forEach((control) => {
+    control.value = '';
+  });
+  filterSchedules(true);
+});
+listButton.addEventListener('click', () => changeScheduleView(false));
+calendarButton.addEventListener('click', () => changeScheduleView(true));
+document.getElementById('previousMonth').addEventListener('click', () => changeMonth(-1));
+document.getElementById('nextMonth').addEventListener('click', () => changeMonth(1));
+
+loadSchedules();
