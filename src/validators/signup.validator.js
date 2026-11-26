@@ -12,12 +12,23 @@ function normalisePhone(phone) {
   return digits;
 }
 
-function isValidDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+function dateOfBirthError(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Enter a valid date of birth.';
   const date = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return false;
-  if (date.toISOString().slice(0, 10) !== value) return false;
-  return date <= new Date() && date.getUTCFullYear() >= 1900;
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    return 'Enter a valid date of birth.';
+  }
+  if (date.getUTCFullYear() < 1900) return 'Date of birth must be in 1900 or later.';
+  if (date > new Date()) return 'Date of birth cannot be in the future.';
+  return '';
+}
+
+function isValidPassword(password) {
+  return (
+    typeof password === 'string' &&
+    PASSWORD_REGEX.test(password) &&
+    Buffer.byteLength(password, 'utf8') <= MAX_PASSWORD_BYTES
+  );
 }
 function isValidPassword(password) {
   return (
@@ -45,8 +56,9 @@ function validateSignup(body = {}) {
   if (!SG_MOBILE_REGEX.test(phone)) {
     errors.phone = 'Enter a valid Singapore mobile number (8 digits starting with 8 or 9).';
   }
-  if (dateOfBirth !== null && !isValidDate(dateOfBirth)) {
-    errors.dateOfBirth = 'Enter a valid date of birth that is not in the future.';
+  if (dateOfBirth !== null) {
+    const dobError = dateOfBirthError(dateOfBirth);
+    if (dobError) errors.dateOfBirth = dobError;
   }
   if (!LANGUAGES.includes(preferredLanguage)) {
     errors.preferredLanguage = 'Choose a supported language.';

@@ -1,0 +1,187 @@
+const request = require('supertest');
+const app = require('../../src/app');
+const pool = require('../../src/models/db');
+
+const patient = {
+  fullName: 'Tan Ah Kow',
+  email: 'tan@example.com',
+  phone: '9123 4567',
+  password: 'abc12345',
+  confirmPassword: 'abc12345',
+  agreeTerms: true,
+};
+
+function register(body = patient) {
+  return request(app).post('/api/auth/register').send(body);
+}
+
+function login(identifier, password) {
+  return request(app).post('/api/auth/login').send({ identifier, password });
+}
+
+beforeEach(async () => {
+  await pool.query("DELETE FROM users WHERE email LIKE '%@example.com'");
+  await pool.query(
+    "UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE role = 'ADMIN'",
+  );
+});
+
+afterAll(async () => {
+  await pool.query("DELETE FROM users WHERE email LIKE '%@example.com'");
+  await pool.end();
+});
+
+describe('POST /api/auth/register', () => {
+  test('creates a patient, hides the hash and sets an httpOnly session cookie', async () => {
+    const res = await register();
+    expect(res.status).toBe(201);
+    expect(res.body.user).toMatchObject({
+      email: 'tan@example.com',
+      phone: '91234567',
+      role: 'PATIENT',
+    });
+    expect(res.body.user.passwordHash).toBeUndefined();
+    const cookie = res.headers['set-cookie'][0];
+    expect(cookie).toMatch(/^qnext_session=/);
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).toMatch(/SameSite=Strict/);
+  });
+
+  test('stores the password as a bcrypt hash', async () => {
+    await register();
+    const { rows } = await pool.query('SELECT password_hash FROM users WHERE email = $1', [
+      'tan@example.com',
+    ]);
+    expect(rows[0].password_hash).toMatch(/^\$2[aby]\$10\$/);
+  });
+
+  test('always creates PATIENT even if a role is sent', async () => {
+    const res = await register({ ...patient, role: 'ADMIN' });
+    expect(res.body.user.role).toBe('PATIENT');
+  });
+
+  test('returns 400 with field errors for invalid input', async () => {
+    const res = await register({ ...patient, phone: '1234', email: 'bad' });
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toHaveProperty('phone');
+    expect(res.body.errors).toHaveProperty('email');
+  });
+
+  test('returns 400 for a multibyte password over the 72-byte bcrypt limit', async () => {
+    const password = 'é'.repeat(36) + 'A1';
+    const res = await register({ ...patient, password, confirmPassword: password });
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toHaveProperty('password');
+  });
+
+  test('returns 409 for a duplicate email', async () => {
+    await register();
+    const res = await register({ ...patient, phone: '81234567' });
+    expect(res.status).toBe(409);
+    expect(res.body.errors).toHaveProperty('email');
+  });
+
+  test('returns 409 for a duplicate phone', async () => {
+    await register();
+    const res = await register({ ...patient, email: 'other@example.com' });
+    expect(res.status).toBe(409);
+    expect(res.body.errors).toHaveProperty('phone');
+  });
+});
+
+describe('POST /api/auth/login', () => {
+  beforeEach(async () => {
+    await register();
+  });
+
+  test('logs in with email and sets the session cookie', async () => {
+    const res = await login('TAN@example.com', 'abc12345');
+    expect(res.status).toBe(200);
+    expect(res.body.user.passwordHash).toBeUndefined();
+    expect(res.headers['set-cookie'][0]).toMatch(/^qnext_session=/);
+  });
+
+  test('logs in with phone in any format', async () => {
+    const res = await login('+65 9123 4567', 'abc12345');
+    expect(res.status).toBe(200);
+  });
+
+  test('gives the same 401 message for a wrong password and an unknown account', async () => {
+    const wrongPassword = await login('tan@example.com', 'wrong1234');
+    const unknown = await login('nobody@example.com', 'abc12345');
+    expect(wrongPassword.status).toBe(401);
+    expect(unknown.status).toBe(401);
+    expect(wrongPassword.body).toEqual(unknown.body);
+  });
+
+  test('rejects a login password longer than 72 bytes even if its first 72 bytes match', async () => {
+    const stored = 'é'.repeat(35) + 'A1';
+    await register({
+      ...patient,
+      email: 'bytes@example.com',
+      phone: '81239876',
+      password: stored,
+      confirmPassword: stored,
+    });
+    expect((await login('bytes@example.com', stored)).status).toBe(200);
+    expect((await login('bytes@example.com', `${stored}XYZ`)).status).toBe(401);
+  });
+
+  test('returns 400 when fields are missing', async () => {
+    const res = await request(app).post('/api/auth/login').send({});
+    expect(res.status).toBe(400);
+  });
+
+  test('locks the account after 5 failed attempts and refuses the correct password', async () => {
+    for (let i = 0; i < 4; i += 1) {
+      expect((await login('tan@example.com', 'wrong1234')).status).toBe(401);
+    }
+    expect((await login('tan@example.com', 'wrong1234')).status).toBe(423);
+    const correct = await login('tan@example.com', 'abc12345');
+    expect(correct.status).toBe(423);
+    expect(correct.body.error).toMatch(/Too many failed attempts/);
+  });
+
+  test('resets the failure count after a successful login', async () => {
+    await login('tan@example.com', 'wrong1234');
+    await login('tan@example.com', 'abc12345');
+    const { rows } = await pool.query('SELECT failed_login_count FROM users WHERE email = $1', [
+      'tan@example.com',
+    ]);
+    expect(rows[0].failed_login_count).toBe(0);
+  });
+});
+
+describe('session routes', () => {
+  test('GET /me works with the session cookie and fails after logout', async () => {
+    const agent = request.agent(app);
+    await agent.post('/api/auth/register').send(patient);
+    const me = await agent.get('/api/auth/me');
+    expect(me.status).toBe(200);
+    expect(me.body.email).toBe('tan@example.com');
+
+    const out = await agent.post('/api/auth/logout');
+    expect(out.status).toBe(200);
+    expect((await agent.get('/api/auth/me')).status).toBe(401);
+  });
+
+  test('GET /me returns 401 without a session', async () => {
+    expect((await request(app).get('/api/auth/me')).status).toBe(401);
+  });
+
+  test('GET /users returns 403 for a patient and 200 for the seeded admin', async () => {
+    const patientToken = (await register()).body.token;
+    const adminToken = (await login('admin@qnext.sg', 'Admin12345')).body.token;
+
+    const asPatient = await request(app)
+      .get('/api/auth/users')
+      .set('Authorization', `Bearer ${patientToken}`);
+    expect(asPatient.status).toBe(403);
+
+    const asAdmin = await request(app)
+      .get('/api/auth/users')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(asAdmin.status).toBe(200);
+    expect(asAdmin.body.some((u) => u.role === 'ADMIN')).toBe(true);
+  });
+});

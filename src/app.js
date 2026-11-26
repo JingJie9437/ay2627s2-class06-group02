@@ -16,6 +16,7 @@ const { requireAuth, requireRole } = require('./middlewares/auth.middleware');
 const queueRouter = require('./routers/Queue.router');
 const adminOperationsRouter = require('./routers/adminOperationsRouter');
 const authRouter = require('./routers/Auth.router');
+const notificationRouter = require('./routers/Notification.router');
 const app = express();
 
 // Parse incoming JSON request bodies (e.g. from POST/PUT requests)
@@ -40,6 +41,7 @@ app.use('/api/users', profileRouter);
 app.use('/api/appointments', appointmentRouter);
 app.use('/api/queue', requireAuth, queueRouter);
 app.use('/api/admin', adminOperationsRouter);
+app.use('/api/notifications', notificationRouter);
 
 // 404 handler â€” if no route above matched the request,
 // create a 404 error and pass it to the error handler below.
