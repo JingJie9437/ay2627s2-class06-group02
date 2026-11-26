@@ -53,6 +53,11 @@ function updateCount(element, count) {
   element.textContent = count;
 }
 
+function patientInitials(patient) {
+  const names = patient.trim().split(/\s+/);
+  return (names[0].charAt(0) + (names.length > 1 ? names.at(-1).charAt(0) : '')).toUpperCase();
+}
+
 function ticketBadge(number) {
   const badge = document.createElement('strong');
   badge.className = 'queue-ticket';
@@ -115,8 +120,7 @@ function renderAppointments() {
     const initials = document.createElement('span');
     initials.className = 'patient-initials';
     initials.setAttribute('aria-hidden', 'true');
-    const names = appointment.patient.trim().split(/\s+/);
-    initials.textContent = (names[0].charAt(0) + (names.length > 1 ? names.at(-1).charAt(0) : '')).toUpperCase();
+    initials.textContent = patientInitials(appointment.patient);
     const patientName = document.createElement('strong');
     patientName.textContent = appointment.patient;
     const reference = document.createElement('small');
@@ -178,34 +182,41 @@ function roomQueue(name) {
   return { active, waiting, next };
 }
 
+function queuePreview(visit) {
+  const card = document.createElement('div');
+  card.className = 'queue-preview-patient';
+  const avatar = document.createElement('span');
+  avatar.className = 'patient-initials';
+  avatar.setAttribute('aria-hidden', 'true');
+  avatar.textContent = patientInitials(visit.patient);
+  const info = document.createElement('div');
+  const patient = document.createElement('strong');
+  patient.textContent = visit.patient;
+  const metadata = document.createElement('small');
+  metadata.textContent = `#${visit.id} · ${visit.service}`;
+  info.append(patient, metadata);
+  const time = document.createElement('time');
+  time.textContent = visit.time;
+  card.append(avatar, info, time);
+  return card;
+}
+
 function renderServiceBoard() {
-  const rooms = new Set(appointments.map((row) => row.room));
+  const rooms = [...new Set(appointments.map((row) => row.room))].sort();
   const serviceList = document.getElementById('service-load');
   serviceList.replaceChildren();
   for (const name of rooms) {
     const { active, waiting, next } = roomQueue(name);
-    const item = document.createElement('li');
-    const title = document.createElement('strong');
-    const count = document.createElement('span');
-    title.textContent = `Room ${name}`;
-    count.textContent = `${waiting.length} waiting`;
-    item.append(title, count);
-    for (const visit of active) {
-      const called = document.createElement('small');
-      called.className = 'service-call';
-      called.append('Now serving ', ticketBadge(visit.queue), ` · ${visit.doctor}`);
-      item.append(called);
-    }
-    const summary = document.createElement('small');
-    if (next) {
-      summary.append('Next to call: ', ticketBadge(next.queue), ` · ${next.patient} · ${next.doctor}`);
-    } else {
-      summary.textContent = waiting.length ? 'Waiting for an assigned doctor to finish.' : 'No patients waiting.';
-    }
-    item.append(summary);
+    const item = document.getElementById('queue-preview-template').content.firstElementChild.cloneNode(true);
+    item.querySelector('h3').textContent = `Room ${name}`;
+    item.querySelector('.preview-count').textContent = `${waiting.length} waiting`;
+    const serving = item.querySelector('.preview-serving .preview-people');
+    if (active.length) serving.replaceChildren(...active.map(queuePreview));
+    const upcoming = next || waiting[0];
+    if (upcoming) item.querySelector('.preview-next .preview-people').replaceChildren(queuePreview(upcoming));
     serviceList.append(item);
   }
-  if (!rooms.size) {
+  if (!rooms.length) {
     const empty = document.createElement('li');
     empty.textContent = 'No rooms scheduled today.';
     serviceList.append(empty);

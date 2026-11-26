@@ -135,14 +135,27 @@ td button:hover:enabled, [data-field="call-next"]:hover:enabled { background: #0
 
 #service-board { display: none; }
 [data-view="dashboard"] #service-board { display: block; }
-#services-heading { font-size: 18px; }
-#service-load { list-style: none; padding: 0; margin: 8px 0 0; }
+#services-heading { font-size: 20px; line-height: 1.25; }
+#service-load { list-style: none; padding: 0; margin: 10px 0 0; }
 #service-load li {
-  display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 3px 8px;
-  border-top: 1px solid var(--line); padding: 12px 0; font-size: 13px;
+  display: grid; gap: 7px; border-top: 1px solid var(--line); padding: 10px 0 12px;
 }
-#service-load small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
-#service-load span { color: #125f53; background: #e5f4ed; border-radius: 9px; padding: 2px 7px; font-size: 11px; font-weight: 620; }
+.queue-preview-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.queue-preview-heading h3 { margin: 0; font-size: 16px; }
+.preview-count { color: #215951; background: #e3f1ed; border-radius: 20px; padding: 3px 10px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.queue-preview-room h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px 3px; font-size: 12px; line-height: 1.35; }
+.queue-preview-room h4 svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.preview-serving h4 { color: #11645f; }
+.preview-people { display: grid; gap: 4px; }
+.preview-people > small { padding: 7px 11px; color: var(--muted); font-size: 12px; }
+.queue-preview-patient { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: #f4f5f8; }
+.preview-serving .queue-preview-patient { background: #eaf6f5; }
+.queue-preview-patient .patient-initials { width: 34px; height: 34px; }
+.preview-serving .patient-initials { background: #d8e7fa; color: #234f83; }
+.queue-preview-patient strong, .queue-preview-patient small { display: block; overflow-wrap: anywhere; }
+.queue-preview-patient strong { font-size: 14px; line-height: 1.25; }
+.queue-preview-patient small { color: var(--muted); font-size: 12px; }
+.queue-preview-patient time { font-size: 13px; font-variant-numeric: tabular-nums; }
 .arrival-brief {
   display: flex; align-items: center; gap: 15px; margin-bottom: 14px; padding: 15px 18px;
   background: #edf6f6; border: 1px solid #cfe4e3; border-inline-start: 4px solid #148379; border-radius: 10px;
@@ -151,15 +164,14 @@ td button:hover:enabled, [data-field="call-next"]:hover:enabled { background: #0
 .arrival-brief h2 { margin-bottom: 3px; font-size: 12px; font-weight: 550; color: #3a6464; letter-spacing: 0; }
 .arrival-brief strong { font-size: 15px; }
 .arrival-brief p { font-size: 12px; color: var(--muted); }
-[data-view="dashboard"] main { display: grid; grid-template-columns: minmax(0,1fr) minmax(255px,26%); column-gap: 16px; align-items: start; }
+[data-view="dashboard"] main { display: grid; grid-template-columns: minmax(0,1fr) minmax(270px,30%); column-gap: 16px; align-items: start; }
 [data-view="dashboard"] .page-heading, [data-view="dashboard"] .metrics { grid-column: 1 / -1; }
 [data-view="dashboard"] .arrival-brief { display: none; }
 [data-view="dashboard"] .appointments-panel { grid-column: 1; grid-row: 3; min-width: 0; }
 [data-view="dashboard"] #service-board {
   grid-column: 2; grid-row: 3; padding: 18px; min-width: 0;
 }
-#service-load .service-call { margin: 4px 0; padding: 6px 9px; background: #eaf6ef; color: #245d49; border-radius: 5px; }
-#service-board > .text-link { justify-content: center; padding: 9px 12px; width: 100%; color: white; background: var(--teal); border-radius: 7px; }
+#service-board > .text-link { justify-content: center; padding: 10px 12px; width: 100%; color: white; background: var(--teal); border-radius: 7px; }
 #service-board > .text-link:hover { background: #075951; }
 .roster-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; background: #fcfdfd; }
 .check-in-link { display: none; }
