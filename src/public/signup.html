@@ -6,15 +6,37 @@
     <title>Sign Up | QNext</title>
     <link rel="stylesheet" href="./css/auth.css" />
   </head>
-
   <body>
     <div class="auth-layout">
-      <!-- Left: welcome panel -->
       <aside class="auth-hero">
         <div class="brand">
-          <div class="brand-icon" aria-hidden="true">+</div>
+          <svg
+            class="brand-symbol"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+            viewBox="0 0 48 48"
+          >
+            <rect
+              x="1"
+              y="1"
+              width="46"
+              height="46"
+              rx="13"
+              fill="#10374a"
+              stroke="#61c8bb"
+              stroke-width="2"
+            />
+            <path
+              fill="#edfff9"
+              d="M18 18v-6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4L16 30h-4a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z"
+            />
+            <path
+              fill="#65dfc5"
+              d="M32 18h4a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6v6a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3v-4z"
+            />
+          </svg>
           <div>
-            <p class="brand-name">QNext</p>
+            <p class="brand-name">Q<span>Next</span></p>
             <p class="brand-tagline">Smart Clinic Appointment &amp; Queue Management</p>
           </div>
         </div>
@@ -31,7 +53,6 @@
         </ul>
       </aside>
 
-      <!-- Right: sign-up form -->
       <main class="auth-main">
         <section class="auth-card">
           <nav class="auth-tabs" aria-label="Login or sign up">
@@ -72,7 +93,7 @@
                   >Date of Birth <span class="optional">(optional)</span></label
                 >
                 <small class="hint">Helps the clinic verify your records.</small>
-                <input id="dateOfBirth" name="dateOfBirth" type="date" min="1900-01-01" />
+                <input id="dateOfBirth" name="dateOfBirth" type="date" />
                 <small class="error-text"></small>
               </div>
             </div>
