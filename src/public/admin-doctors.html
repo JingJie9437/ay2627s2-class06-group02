@@ -4,151 +4,174 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QNext - Doctor Management</title>
-
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 0;
-      background: #f4f7fb;
-      color: #173052;
-    }
-
-    header {
-      background: #102b50;
-      color: white;
-      padding: 22px 30px;
-    }
-
-    main {
-      max-width: 1000px;
-      margin: 30px auto;
-      padding: 0 20px;
-    }
-
-    section {
-      background: white;
-      padding: 24px;
-      margin-bottom: 24px;
-      border-radius: 10px;
-      box-shadow: 0 2px 8px #00000012;
-    }
-
-    label {
-      display: block;
-      margin-top: 12px;
-      font-weight: bold;
-    }
-
-    input, select {
-      padding: 10px;
-      margin-top: 6px;
-      width: 100%;
-      box-sizing: border-box;
-    }
-
-    button {
-      background: #008f8b;
-      color: white;
-      border: none;
-      padding: 10px 16px;
-      margin-top: 16px;
-      border-radius: 5px;
-      cursor: pointer;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 15px;
-    }
-
-    th, td {
-      border-bottom: 1px solid #ddd;
-      padding: 12px;
-      text-align: left;
-    }
-
-    th {
-      background: #eaf1f8;
-    }
-  </style>
+  <title>Doctor Management | QNext</title>
+  <link rel="stylesheet" href="/css/admin.css">
 </head>
 
 <body>
-  <header>
-    <h1>QNext - Doctor Management</h1>
-    <p>Rivermede Medical Clinic</p>
-  </header>
+  <div class="app-layout">
 
-  <main>
-    <section>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✚</span>
+        <div>
+          <strong>QNext</strong>
+          <small>Clinic Management</small>
+        </div>
+      </div>
 
-      <section>
-        <h2>Assign Doctor to Service</h2>
+      <div class="nav-title">ADMIN PORTAL</div>
 
-        <form id="assignmentForm">
-          <label for="assignedDoctor">Select Doctor</label>
-          <select id="assignedDoctor" required>
-            <option value="">Select a doctor</option>
-          </select>
+      <nav aria-label="Admin navigation">
+        <a href="/dashboard.html">Dashboard</a>
+        <a href="/admin-services.html">Clinic Services</a>
+        <a href="/admin-doctors.html"
+           class="active"
+           aria-current="page">Doctors</a>
+        <a href="/admin-schedules.html">Doctor Schedules</a>
 
-          <label for="assignedService">Select Service</label>
-          <select id="assignedService" required>
-            <option value="">Select a service</option>
-          </select>
+        <span class="nav-disabled">Appointments</span>
+        <span class="nav-disabled">Queue Management</span>
+        <span class="nav-disabled">Notifications</span>
+      </nav>
+    </aside>
 
-          <button type="submit">Assign Service</button>
-        </form>
-      </section>
-      <h2>Add New Doctor</h2>
+    <!-- Main Area -->
+    <div class="main-area">
 
-      <form id="doctorForm">
-        <label for="doctorName">Doctor Name</label>
-        <input
-          type="text"
-          id="doctorName"
-          maxlength="100"
-          required
-          placeholder="e.g. Dr Tan"
-        >
+      <header class="topbar">
+        <div>
+          <div class="clinic-name">
+            ✚ Rivermede Medical Clinic
+          </div>
+          <span class="clinic-subtitle">
+            Clinic Administration • Health &amp; Healing
+          </span>
+        </div>
 
-        <label for="specialisation">Specialisation</label>
-        <input
-          type="text"
-          id="specialisation"
-          maxlength="100"
-          required
-          placeholder="e.g. General Practice"
-        >
+        <span class="admin-label">ADMIN PORTAL</span>
+      </header>
 
-        <button type="submit">Add Doctor</button>
-      </form>
-    </section>
+      <main class="content">
 
-    <section>
-      <h2>Doctor Profiles</h2>
+        <div class="page-heading">
+          <span class="eyebrow">Clinic Management</span>
+          <h1>Doctor Management</h1>
+          <p>
+            Manage doctor profiles, specialisations
+            and clinic service assignments.
+          </p>
+        </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Doctor Name</th>
-            <th>Specialisation</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
+        <!-- Add / Edit Doctor -->
+        <section class="panel">
+          <h2>Add New Doctor</h2>
+          <p class="panel-description">
+            Enter the doctor's details to create
+            or update a doctor profile.
+          </p>
 
-        <tbody id="doctorsTable">
-          <tr>
-            <td colspan="4">
-              Doctor records will appear here.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-  </main>
+          <form id="doctorForm" class="doctor-form">
+
+            <div class="form-field">
+              <label for="doctorName">Doctor Name</label>
+              <input
+                type="text"
+                id="doctorName"
+                maxlength="100"
+                required
+                placeholder="e.g. Dr Tan"
+              >
+            </div>
+
+            <div class="form-field">
+              <label for="specialisation">Specialisation</label>
+              <input
+                type="text"
+                id="specialisation"
+                maxlength="100"
+                required
+                placeholder="e.g. General Practice"
+              >
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">
+                Add Doctor
+              </button>
+            </div>
+
+          </form>
+        </section>
+
+        <!-- Service Assignment -->
+        <section class="panel">
+          <h2>Assign Doctor to Service</h2>
+          <p class="panel-description">
+            Connect an active doctor to a clinic service
+            they are qualified to provide.
+          </p>
+
+          <form id="assignmentForm" class="assignment-form">
+
+            <div class="form-field">
+              <label for="assignedDoctor">Select Doctor</label>
+              <select id="assignedDoctor" required>
+                <option value="">Select a doctor</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="assignedService">Select Service</label>
+              <select id="assignedService" required>
+                <option value="">Select a service</option>
+              </select>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">
+                Assign Service
+              </button>
+            </div>
+
+          </form>
+        </section>
+
+        <!-- Doctor Table -->
+        <section class="panel">
+          <h2>Doctor Profiles</h2>
+          <p class="panel-description">
+            View and manage registered clinic doctors.
+          </p>
+
+          <div class="table-wrapper">
+            <table class="doctors-table">
+              <thead>
+                <tr>
+                  <th>Doctor Name</th>
+                  <th>Specialisation</th>
+                  <th>Assigned Services</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody id="doctorsTable">
+                <tr>
+                  <td colspan="5">
+                    Loading doctor records...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
   <script src="/admin-doctors.js"></script>
 </body>
 </html>

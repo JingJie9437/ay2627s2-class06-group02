@@ -4,7 +4,7 @@ async function loadServices() {
   const searchInput = document.getElementById('serviceSearch');
 
   try {
-    const response = await fetch('/api/services');
+    const response = await fetch('/api/admin/services');
 
     if (!response.ok) {
       throw new Error('Failed to retrieve services');

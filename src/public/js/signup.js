@@ -13,9 +13,9 @@ const CHECKS = {
       ? ''
       : 'Enter a Singapore mobile number (8 digits starting with 8 or 9).',
   password: (v) =>
-    /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(v)
+    /^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(v) && new TextEncoder().encode(v).length <= 72
       ? ''
-      : 'Password must be at least 8 characters, with letters and numbers.',
+      : 'Password must be at least 8 characters with letters and numbers, and at most 72 bytes.',
   confirmPassword: (v) => (v && v === form.password.value ? '' : 'Passwords do not match.'),
   agreeTerms: () => (form.agreeTerms.checked ? '' : 'You must agree before continuing.'),
 };

@@ -402,3 +402,33 @@ body {
 .profile-card dd {
   margin: 0;
 }
+
+
+#adminFeatures {
+  margin-top: 30px;
+}
+
+.admin-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.admin-links a {
+  display: inline-block;
+  background: #0f8f7e;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.admin-links a:hover {
+  background: #0b7366;
+}
+
+#adminFeatures[hidden] {
+  display: none;
+}

@@ -35,14 +35,41 @@ async function loadDoctors() {
       const row = table.insertRow();
 
       // Display doctor details.
+      // Display doctor name and specialisation.
       [
           doctor.name,
-          doctor.specialisation,
-          doctor.is_active ? 'Active' : 'Inactive'
+          doctor.specialisation
       ].forEach((value) => {
           const cell = row.insertCell();
           cell.textContent = value;
       });
+
+      // Display services assigned to this doctor.
+      const servicesCell = row.insertCell();
+      servicesCell.textContent = 'Loading...';
+
+      fetch(`/api/admin/doctors/${doctor.doctor_id}/services`)
+          .then((response) => {
+              if (!response.ok) {
+                  throw new Error('Failed to load assigned services.');
+              }
+              return response.json();
+          })
+          .then((services) => {
+              servicesCell.textContent = services.length > 0
+                  ? services.map((service) => service.name).join(', ')
+                  : 'Not assigned';
+          })
+          .catch((error) => {
+              console.error(error);
+              servicesCell.textContent = 'Unable to load';
+          });
+
+      // Display doctor status.
+      const statusCell = row.insertCell();
+      statusCell.textContent = doctor.is_active
+          ? 'Active'
+          : 'Inactive';
 
       // Create Edit button.
       const actionsCell = row.insertCell();
@@ -140,7 +167,7 @@ async function loadDoctors() {
 
     const row = table.insertRow();
     const cell = row.insertCell();
-    cell.colSpan = 4;
+    cell.colSpan = 5;
     cell.textContent = 'Unable to load doctors.';
   }
 }
@@ -313,6 +340,7 @@ document.getElementById('assignmentForm').addEventListener('submit', async (even
     }
 
     alert('Doctor successfully assigned to service!');
+    await loadDoctors();
 
     // Reset dropdowns after a successful assignment.
     document.getElementById('assignmentForm').reset();

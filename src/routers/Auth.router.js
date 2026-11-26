@@ -1,7 +1,12 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { validateSignup, parseIdentifier } = require('../validators/signup.validator');
+const {
+  validateSignup,
+  parseIdentifier,
+  MAX_PASSWORD_BYTES,
+} = require('../validators/signup.validator');
+
 const {
   createUser,
   findUserForLogin,
@@ -66,6 +71,10 @@ router.post('/login', async (req, res, next) => {
   const { identifier, password } = req.body || {};
   if (!identifier || typeof password !== 'string' || password.length === 0) {
     return res.status(400).json({ error: 'Enter your email/phone and password.' });
+  }
+
+  if (Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_BYTES) {
+    return res.status(401).json({ error: INVALID_LOGIN });
   }
 
   try {
