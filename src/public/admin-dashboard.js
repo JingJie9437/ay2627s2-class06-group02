@@ -64,12 +64,22 @@
       view.setAttribute('aria-label', `View ${appointment.booking_reference}`);
       view.addEventListener('click', () => details(appointment));
       actions.append(view);
-      if (appointment.status === 'BOOKED' && appointment.appointment_date === today()) {
+      if (
+        appointment.status === 'BOOKED' &&
+        appointment.appointment_date === today() &&
+        !appointment.ticket_id
+      ) {
+        actions.append('Awaiting ticket');
+      } else if (
+        appointment.status === 'BOOKED' &&
+        appointment.appointment_date === today() &&
+        appointment.queue_status === 'WAITING'
+      ) {
         const button = document.createElement('button');
         button.type = 'button';
         button.disabled = busy;
-        button.textContent = 'Check in';
-        button.setAttribute('aria-label', `Check in ${appointment.full_name}`);
+        button.textContent = 'Approve ticket';
+        button.setAttribute('aria-label', `Approve ticket for ${appointment.full_name}`);
         button.addEventListener('click', () => checkIn(appointment.appointment_id));
         actions.append(button);
       }
@@ -164,7 +174,7 @@
       render();
       await load();
       message(
-        `Check-in saved: ${ticketLabel(ticket.queue_number)}. Open the queue console to call the patient.`,
+        `Ticket ${ticketLabel(ticket.queue_number)} approved. Open the queue console to call the patient.`,
       );
     } catch (error) {
       message(saved ? `Check-in was saved; refresh failed: ${error.message}` : error.message, true);

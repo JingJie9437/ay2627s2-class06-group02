@@ -1,6 +1,5 @@
 const pool = require('./db');
 const createError = require('http-errors');
-const { issueQueueTicket } = require('./Queue.model');
 const TODAY = "(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date";
 
 async function getDashboardSummary(date) {
@@ -9,7 +8,7 @@ async function getDashboardSummary(date) {
     COUNT(*)::int AS appointments,
     COUNT(*) FILTER (WHERE a.status = 'CHECKED_IN')::int AS checked_in,
     COUNT(*) FILTER (WHERE a.status = 'COMPLETED')::int AS completed,
-    COUNT(*) FILTER (WHERE q.status = 'WAITING')::int AS waiting,
+    COUNT(*) FILTER (WHERE q.status = 'WAITING' AND a.status = 'CHECKED_IN')::int AS waiting,
     COUNT(*) FILTER (WHERE q.status = 'CALLED')::int AS called
     FROM appointments a LEFT JOIN queue_tickets q USING (appointment_id)
     WHERE a.appointment_date = COALESCE($1::date, ${TODAY})`,
@@ -53,6 +52,8 @@ async function listQueue(serviceId) {
     LEFT JOIN doctors d ON d.doctor_id = a.doctor_id
     LEFT JOIN services s ON s.service_id = q.service_id
     WHERE q.service_id = $1 AND q.queue_date = ${TODAY}
+      AND a.service_id = q.service_id AND a.appointment_date = q.queue_date
+      AND a.status IN ('CHECKED_IN', 'COMPLETED')
     ORDER BY q.queue_number`,
     [serviceId],
   );
@@ -87,27 +88,23 @@ async function checkInAppointment(appointmentId) {
       throw createError(409, 'Check-in is only available on the appointment date.');
     }
 
-    if (appointment.status === 'CHECKED_IN') {
-      const { rows: tickets } = await client.query(
-        `SELECT * FROM queue_tickets WHERE appointment_id = $1 AND service_id = $2
-           AND queue_date = ${TODAY} AND status IN ('WAITING', 'CALLED')`,
-        [appointmentId, appointment.service_id],
-      );
-      if (!tickets[0]) throw createError(409, 'The appointment and queue ticket do not match.');
-      return tickets[0];
-    }
-    if (appointment.status !== 'BOOKED') {
+    if (!['BOOKED', 'CHECKED_IN', 'COMPLETED'].includes(appointment.status))
       throw createError(409, 'Only booked appointments can be checked in.');
-    }
 
-    const existing = await client.query(
-      'SELECT ticket_id FROM queue_tickets WHERE appointment_id = $1',
-      [appointmentId],
+    const {
+      rows: [ticket],
+    } = await client.query(
+      `SELECT * FROM queue_tickets WHERE appointment_id = $1 AND service_id = $2
+       AND queue_date = ${TODAY}`,
+      [appointmentId, appointment.service_id],
     );
-    if (existing.rows.length) {
-      throw createError(409, 'This booking already has a queue ticket.');
-    }
-    const ticket = await issueQueueTicket(client, appointment);
+    if (!ticket) throw createError(409, 'A ticket must be issued for this appointment first.');
+    if (appointment.status === 'CHECKED_IN' && ['WAITING', 'CALLED'].includes(ticket.status))
+      return ticket;
+    if (appointment.status === 'COMPLETED' && ticket.status === 'COMPLETED') return ticket;
+    if (appointment.status !== 'BOOKED' || ticket.status !== 'WAITING')
+      throw createError(409, 'The appointment and queue ticket do not match.');
+
     await client.query("UPDATE appointments SET status = 'CHECKED_IN' WHERE appointment_id = $1", [
       appointmentId,
     ]);
@@ -138,9 +135,10 @@ async function callNext(serviceId, expectedTicketId) {
     if (active.rows.length)
       throw createError(409, 'Complete the current patient before calling another.');
     const { rows } = await client.query(
-      `SELECT q.* FROM queue_tickets q
+      `SELECT q.* FROM queue_tickets q JOIN appointments a USING (appointment_id)
       WHERE q.service_id=$1 AND q.queue_date=${TODAY} AND q.status='WAITING'
-      ORDER BY q.queue_number LIMIT 1 FOR UPDATE`,
+        AND a.status='CHECKED_IN' AND a.service_id=q.service_id AND a.appointment_date=q.queue_date
+      ORDER BY q.queue_number LIMIT 1 FOR UPDATE OF q`,
       [serviceId],
     );
     if (!rows[0]) throw createError(409, 'No waiting patients for this service.');
