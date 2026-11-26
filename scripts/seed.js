@@ -1,4 +1,5 @@
 const { Pool } = require('pg');
+const bcrypt = require('bcryptjs');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -53,6 +54,14 @@ async function seed() {
     );
   }
   console.log(`Inserted ${somethings.length} somethings.`);
+
+  const adminPasswordHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'Admin12345', 10);
+  await pool.query(
+    `INSERT INTO users (full_name, email, phone, password_hash, role)
+     VALUES ($1, $2, $3, $4, 'ADMIN')`,
+    ['Clinic Admin', 'admin@qnext.sg', '80000001', adminPasswordHash],
+  );
+  console.log('Inserted 1 admin account.');
 
   console.log('Seed data inserted successfully.');
 }

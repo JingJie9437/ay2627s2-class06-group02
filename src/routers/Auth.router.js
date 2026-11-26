@@ -1,0 +1,133 @@
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const { validateSignup, parseIdentifier } = require('../validators/signup.validator');
+const {
+  createUser,
+  findUserForLogin,
+  findUserById,
+  recordFailedLogin,
+  resetFailedLogins,
+  listUsers,
+} = require('../models/User.model');
+const {
+  requireAuth,
+  requireRole,
+  setSessionCookie,
+  clearSessionCookie,
+} = require('../middlewares/auth.middleware');
+
+const router = express.Router();
+const SALT_ROUNDS = 10;
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MINUTES = 15;
+const INVALID_LOGIN = 'Invalid email/phone or password.';
+
+const DUPLICATE_FIELDS = {
+  users_email_key: { email: 'This email is already registered.' },
+  users_phone_key: { phone: 'This phone number is already registered.' },
+};
+
+function startSession(res, user) {
+  const token = jwt.sign({ sub: String(user.id), role: user.role }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES_IN || '1h',
+  });
+  setSessionCookie(res, token);
+  return token;
+}
+
+function lockedResponse(res, lockedUntil) {
+  const minutes = Math.max(1, Math.ceil((new Date(lockedUntil) - Date.now()) / 60000));
+  return res.status(423).json({
+    error: `Too many failed attempts. Please try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
+  });
+}
+
+router.post('/register', async (req, res, next) => {
+  const { errors, data } = validateSignup(req.body);
+  if (Object.keys(errors).length > 0) {
+    return res.status(400).json({ errors });
+  }
+
+  try {
+    const passwordHash = await bcrypt.hash(data.password, SALT_ROUNDS);
+    const user = await createUser({ ...data, passwordHash });
+    const token = startSession(res, user);
+    return res.status(201).json({ message: 'Account created.', user, token });
+  } catch (error) {
+    if (error.code === '23505' && DUPLICATE_FIELDS[error.constraint]) {
+      return res.status(409).json({ errors: DUPLICATE_FIELDS[error.constraint] });
+    }
+    return next(error);
+  }
+});
+
+router.post('/login', async (req, res, next) => {
+  const { identifier, password } = req.body || {};
+  if (!identifier || typeof password !== 'string' || password.length === 0) {
+    return res.status(400).json({ error: 'Enter your email/phone and password.' });
+  }
+
+  try {
+    const { field, value } = parseIdentifier(identifier);
+    const user = await findUserForLogin(field, value);
+    if (!user) {
+      return res.status(401).json({ error: INVALID_LOGIN });
+    }
+
+    if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
+      return lockedResponse(res, user.lockedUntil);
+    }
+
+    const passwordOk = await bcrypt.compare(password, user.passwordHash);
+    if (!passwordOk) {
+      const attempt = await recordFailedLogin(user.id, MAX_FAILED_LOGINS, LOCK_MINUTES);
+      if (attempt.lockedUntil) {
+        return lockedResponse(res, attempt.lockedUntil);
+      }
+      return res.status(401).json({ error: INVALID_LOGIN });
+    }
+
+    if (user.status !== 'ACTIVE') {
+      return res.status(401).json({ error: INVALID_LOGIN });
+    }
+
+    await resetFailedLogins(user.id);
+
+    const token = startSession(res, user);
+
+    // eslint-disable-next-line no-unused-vars
+    const { passwordHash, lockedUntil, ...safeUser } = user;
+    return res.status(200).json({ token, user: safeUser });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post('/logout', (req, res) => {
+  clearSessionCookie(res);
+  return res.status(200).json({ message: 'Logged out.' });
+});
+
+router.get('/me', requireAuth, async (req, res, next) => {
+  try {
+    const user = await findUserById(req.user.id);
+    if (!user) {
+      return res.status(401).json({ error: 'Please log in to continue.' });
+    }
+    return res.status(200).json(user);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/users', requireAuth, requireRole('ADMIN'), async (req, res, next) => {
+  try {
+    const users = await listUsers();
+    return res.status(200).json(users);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+module.exports = router;

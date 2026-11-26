@@ -1,0 +1,68 @@
+const jwt = require('jsonwebtoken');
+
+const SESSION_COOKIE = 'qnext_session';
+
+function readSessionCookie(req) {
+  const cookies = (req.headers.cookie || '').split(';');
+  for (const cookie of cookies) {
+    const [name, ...rest] = cookie.trim().split('=');
+    if (name === SESSION_COOKIE) {
+      return decodeURIComponent(rest.join('='));
+    }
+  }
+  return null;
+}
+
+function readToken(req) {
+  const [scheme, token] = (req.headers.authorization || '').split(' ');
+  if (scheme === 'Bearer' && token) {
+    return token;
+  }
+  return readSessionCookie(req);
+}
+
+const cookieOptions = () => ({
+  httpOnly: true,
+  sameSite: 'strict',
+  secure: process.env.NODE_ENV === 'production',
+  path: '/',
+});
+
+module.exports.setSessionCookie = function setSessionCookie(res, token) {
+  res.cookie(SESSION_COOKIE, token, cookieOptions());
+};
+
+module.exports.clearSessionCookie = function clearSessionCookie(res) {
+  res.clearCookie(SESSION_COOKIE, cookieOptions());
+};
+
+module.exports.requireAuth = function requireAuth(req, res, next) {
+  const token = readToken(req);
+  if (!token) {
+    return res.status(401).json({ error: 'Please log in to continue.' });
+  }
+
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = { id: Number(payload.sub), role: payload.role };
+    return next();
+  } catch (error) {
+    const message =
+      error.name === 'TokenExpiredError'
+        ? 'Your session has expired. Please log in again.'
+        : 'Please log in to continue.';
+    return res.status(401).json({ error: message });
+  }
+};
+
+module.exports.requireRole = function requireRole(...allowedRoles) {
+  return function checkRole(req, res, next) {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Please log in to continue.' });
+    }
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ error: 'You do not have permission to access this.' });
+    }
+    return next();
+  };
+};

@@ -142,7 +142,7 @@ module.exports.getMyQueue = async function getMyQueue(patientId) {
        ON appointment.appointment_id = ticket.appointment_id
      JOIN services AS service
        ON service.service_id = ticket.service_id
-     WHERE appointment.patient_id = $1
+     WHERE appointment.user_id = $1
        AND ticket.queue_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date
      ORDER BY ticket.queue_number DESC
      LIMIT 1`,

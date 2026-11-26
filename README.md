@@ -426,3 +426,110 @@ After running `npm run report`, the following reports are generated:
 | `playwright-report/index.html` | Playwright E2E test report |
 
 On push to `main`, these reports are automatically published to GitHub Pages.
+
+## Authentication (F12)
+
+### Environment variables
+Add to both `.env.dev` and `.env.test` (use a different secret in each):
+```
+JWT_SECRET=<long random string>
+JWT_EXPIRES_IN=1h
+```
+Generate a secret: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`
+
+### Endpoints
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/auth/signup` | – | Create a patient account. 201 created, 400 validation errors, 409 email/phone taken |
+| POST | `/auth/login` | – | Body: `{ identifier, password }` (email or SG phone). Returns `{ token, user }` |
+| GET | `/auth/me` | Bearer | Returns the logged-in user |
+
+### Protecting a backend route
+```js
+const { requireAuth } = require('../middlewares/auth.middleware');
+
+router.get('/my-appointments', requireAuth, async (req, res) => {
+  // req.user = { id, role }
+});
+```
+Missing, invalid or expired token → `401`. Do not build separate logins.
+
+### Calling a protected route from a page
+Load the helper before your page script:
+```html
+<script src="./js/auth-session.js"></script>
+<script src="./js/your-page.js"></script>
+```
+In your script:
+```js
+/* global QNextAuth */
+const response = await QNextAuth.authFetch('/appointments');
+```
+`authFetch` adds the token and redirects to login if the session has expired.
+
+| Helper | Use |
+|---|---|
+| `QNextAuth.authFetch(url, options)` | `fetch` with the token attached |
+| `QNextAuth.getStoredUser()` | `{ id, fullName, email, phone, role }` of the logged-in user |
+| `QNextAuth.logout()` | Clears the session and returns to login |
+
+### Roles
+`PATIENT` (public sign-up), `DOCTOR`, `STAFF`, `ADMIN`. After login, users go to the page set in `ROLE_HOME` in `src/public/js/auth-session.js`. Update it when your dashboard is ready.
+
+### Pages
+`/signup.html`, `/login.html`, `/dashboard.html` (temporary landing page after login)
+
+## Authentication (F12)
+
+### Environment variables
+Add to both `.env.dev` and `.env.test` (use a different secret in each):
+```
+JWT_SECRET=<long random string>
+JWT_EXPIRES_IN=1h
+```
+Generate a secret: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`
+
+### Seeded admin account
+`npm run migration:reset` creates `admin@qnext.sg` / `Admin12345` (override with `ADMIN_PASSWORD` in `.env`).
+
+### Endpoints
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | – | Create a patient account and log in. 201, 400 validation errors, 409 email/phone taken |
+| POST | `/api/auth/login` | – | Body: `{ identifier, password }` (email or SG phone). 401 invalid, 423 locked after 5 failures |
+| POST | `/api/auth/logout` | – | Clears the session cookie |
+| GET | `/api/auth/me` | Session | Returns the logged-in user |
+| GET | `/api/auth/users` | ADMIN | Lists all users |
+
+### Session
+Login and register set an httpOnly, SameSite=Strict cookie named `qnext_session` (Secure when `NODE_ENV=production`). `Authorization: Bearer <token>` is also accepted for Postman and tests.
+
+### Protecting a backend route
+```js
+const { requireAuth, requireRole } = require('../middlewares/auth.middleware');
+
+router.get('/api/patients/me', requireAuth, handler);
+router.get('/api/admin/...', requireAuth, requireRole('ADMIN'), handler);
+```
+`req.user = { id, role }`. Missing, invalid or expired session → 401. Wrong role → 403.
+
+### Protecting a page
+```html
+<script src="./js/auth-session.js"></script>
+<script src="./js/your-page.js"></script>
+```
+```js
+/* global QNextAuth */
+QNextAuth.guardPage(['PATIENT']);
+const response = await QNextAuth.authFetch('/api/patients/me');
+```
+
+| Helper | Use |
+|---|---|
+| `QNextAuth.guardPage(roles)` | Redirects to login if not logged in, or to the user's home page if the role is not allowed |
+| `QNextAuth.authFetch(url, options)` | `fetch` that redirects to login on 401 |
+| `QNextAuth.getStoredUser()` | `{ id, fullName, email, phone, role, ... }` of the logged-in user |
+| `QNextAuth.logout()` | Ends the session and returns to login |
+
+### Roles
+`PATIENT` (public sign-up) and `ADMIN` (seed only). After login, users go to the page set in `ROLE_HOME` in `src/public/js/auth-session.js`.

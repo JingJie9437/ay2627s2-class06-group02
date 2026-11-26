@@ -29,7 +29,7 @@ describe('GET /api/queue/me', () => {
   });
 
   test('allows only patient accounts', async () => {
-    const response = await request(createApp({ user_id: 8, role: 'ADMIN' })).get('/api/queue/me');
+    const response = await request(createApp({ id: 8, role: 'ADMIN' })).get('/api/queue/me');
 
     expect(response.status).toBe(403);
     expect(getMyQueue).not.toHaveBeenCalled();
@@ -39,7 +39,7 @@ describe('GET /api/queue/me', () => {
     const ticket = { ticketId: 7, queueNumber: 15 };
     getMyQueue.mockResolvedValue(ticket);
 
-    const response = await request(createApp({ user_id: 8, role: 'PATIENT' })).get('/api/queue/me');
+    const response = await request(createApp({ id: 8, role: 'PATIENT' })).get('/api/queue/me');
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ ticket });
