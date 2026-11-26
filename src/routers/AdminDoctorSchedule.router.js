@@ -1,5 +1,10 @@
 
 const express = require('express');
+const { validateWorkingPeriod } = require('../validators/workingPeriod.validator');
+const {
+  isPositiveDatabaseInteger,
+  parseDatabaseId
+} = require('../validators/databaseInteger.validator');
 
 const {
   getAllSchedules,
@@ -36,9 +41,9 @@ router.get('/', requireAdmin, async (req, res, next) => {
     const { doctorId } = req.query;
 
     if (doctorId !== undefined) {
-      const id = Number(doctorId);
+      const id = parseDatabaseId(doctorId);
 
-      if (!Number.isSafeInteger(id) || id <= 0) {
+      if (id === null) {
         return res.status(400).json({
           error: 'Invalid doctor ID.'
         });
@@ -68,46 +73,15 @@ router.post('/', requireAdmin, async (req, res, next) => {
     } = req.body || {};
 
     // Validate doctor ID
-    if (!Number.isSafeInteger(doctor_id) || doctor_id <= 0) {
+    if (!isPositiveDatabaseInteger(doctor_id)) {
       return res.status(400).json({
         error: 'Invalid doctor ID.'
       });
     }
 
-    // Validate date format and actual calendar date
-    const validDate =
-      typeof date === 'string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-      Number.isFinite(Date.parse(`${date}T00:00:00Z`)) &&
-      new Date(`${date}T00:00:00Z`)
-        .toISOString()
-        .slice(0, 10) === date;
-
-    if (!validDate) {
-      return res.status(400).json({
-        error: 'Enter a valid date in YYYY-MM-DD format.'
-      });
-    }
-
-    // Validate time format (HH:MM)
-    const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-    if (
-      typeof start_time !== 'string' ||
-      typeof end_time !== 'string' ||
-      !timePattern.test(start_time) ||
-      !timePattern.test(end_time)
-    ) {
-      return res.status(400).json({
-        error: 'Time must be in HH:MM format.'
-      });
-    }
-
-    // Start time must be earlier than end time
-    if (start_time >= end_time) {
-      return res.status(400).json({
-        error: 'Start time must be earlier than end time.'
-      });
+    const validationError = validateWorkingPeriod(date, start_time, end_time);
+    if (validationError) {
+      return res.status(400).json({ error: validationError });
     }
 
     // Create the schedule in PostgreSQL
@@ -129,13 +103,10 @@ router.post('/', requireAdmin, async (req, res, next) => {
 // Update an existing doctor working schedule
 router.put('/:id', requireAdmin, async (req, res, next) => {
   try {
-    const scheduleId = Number(req.params.id);
+    const scheduleId = parseDatabaseId(req.params.id);
 
     // Validate schedule ID
-    if (
-      !Number.isSafeInteger(scheduleId) ||
-      scheduleId <= 0
-    ) {
+    if (scheduleId === null) {
       return res.status(400).json({
         error: 'Invalid schedule ID.'
       });
@@ -147,39 +118,9 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
       end_time
     } = req.body || {};
 
-    // Validate the date
-    const validDate =
-      typeof date === 'string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-      Number.isFinite(Date.parse(`${date}T00:00:00Z`)) &&
-      new Date(`${date}T00:00:00Z`)
-        .toISOString()
-        .slice(0, 10) === date;
-
-    if (!validDate) {
-      return res.status(400).json({
-        error: 'Enter a valid date in YYYY-MM-DD format.'
-      });
-    }
-
-    // Validate working hours
-    const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-    if (
-      typeof start_time !== 'string' ||
-      typeof end_time !== 'string' ||
-      !timePattern.test(start_time) ||
-      !timePattern.test(end_time)
-    ) {
-      return res.status(400).json({
-        error: 'Time must be in HH:MM format.'
-      });
-    }
-
-    if (start_time >= end_time) {
-      return res.status(400).json({
-        error: 'Start time must be earlier than end time.'
-      });
+    const validationError = validateWorkingPeriod(date, start_time, end_time);
+    if (validationError) {
+      return res.status(400).json({ error: validationError });
     }
 
     // Update the schedule in PostgreSQL
@@ -202,13 +143,10 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
 // Remove a doctor's working schedule.
 router.delete('/:id', requireAdmin, async (req, res, next) => {
   try {
-    const scheduleId = Number(req.params.id);
+    const scheduleId = parseDatabaseId(req.params.id);
 
     // Validate the schedule ID.
-    if (
-      !Number.isSafeInteger(scheduleId) ||
-      scheduleId <= 0
-    ) {
+    if (scheduleId === null) {
       return res.status(400).json({
         error: 'Invalid schedule ID.'
       });

@@ -10,7 +10,7 @@ async function loadDoctors() {
 
       const row = table.insertRow();
       const cell = row.insertCell();
-      cell.colSpan = 4;
+      cell.colSpan = 5;
       cell.textContent = 'Please log in as Admin to view doctor records.';
       return;
     }
@@ -25,7 +25,7 @@ async function loadDoctors() {
     if (doctors.length === 0) {
       const row = table.insertRow();
       const cell = row.insertCell();
-      cell.colSpan = 4;
+      cell.colSpan = 5;
       cell.textContent = 'No doctors found.';
       return;
     }

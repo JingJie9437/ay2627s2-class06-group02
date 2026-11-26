@@ -1,3 +1,12 @@
+const scheduleDateInput = document.getElementById('scheduleDate');
+const clinicDateFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' });
+
+function refreshMinimumScheduleDate() {
+  scheduleDateInput.min = clinicDateFormatter.format(new Date());
+}
+
+refreshMinimumScheduleDate();
+scheduleDateInput.addEventListener('focus', refreshMinimumScheduleDate);
 
 async function loadDoctorOptions() {
   const doctorSelect = document.getElementById('doctorId');
@@ -254,7 +263,8 @@ document.getElementById('scheduleForm').addEventListener(
       document.getElementById('doctorId').value
     );
 
-    const date = document.getElementById('scheduleDate').value;
+    refreshMinimumScheduleDate();
+    const date = scheduleDateInput.value;
     const startTime = document.getElementById('startTime').value;
     const endTime = document.getElementById('endTime').value;
 
@@ -265,6 +275,11 @@ document.getElementById('scheduleForm').addEventListener(
 
     if (!date || !startTime || !endTime) {
       message.textContent = 'Please complete all fields.';
+      return;
+    }
+
+    if (date < scheduleDateInput.min) {
+      message.textContent = 'Working date must be today or later (Singapore time).';
       return;
     }
 

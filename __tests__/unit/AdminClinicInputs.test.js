@@ -1,0 +1,112 @@
+const request = require('supertest');
+const jwt = require('jsonwebtoken');
+
+jest.mock('../../src/models/db', () => ({
+  query: jest.fn(),
+  connect: jest.fn(),
+}));
+
+const pool = require('../../src/models/db');
+const app = require('../../src/app');
+const { validateWorkingPeriod } = require('../../src/validators/workingPeriod.validator');
+
+const testSecret = 'qnext-clinic-input-validation-test';
+const adminToken = jwt.sign({ sub: '1', role: 'ADMIN' }, testSecret);
+const services = '/api/admin/services';
+const doctors = '/api/admin/doctors';
+const schedules = '/api/admin/doctor-schedules';
+const outOfRange = 2_147_483_648;
+const workingPeriod = { date: '2099-06-01', start_time: '09:00', end_time: '10:00' };
+
+beforeEach(() => {
+  jest.replaceProperty(process, 'env', { ...process.env, JWT_SECRET: testSecret });
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.clearAllMocks();
+  jest.useRealTimers();
+});
+
+function adminRequest(method, path) {
+  return request(app)[method](path).set('Authorization', `Bearer ${adminToken}`);
+}
+
+test.each([
+  ['post', services],
+  ['patch', `${services}/1`],
+])('%s %s rejects durations above the PostgreSQL INTEGER range', async (method, path) => {
+  const response = await adminRequest(method, path).send({
+    name: 'Consultation',
+    duration_minutes: outOfRange,
+  });
+  expect(response.status).toBe(400);
+  expect(response.body.error).toMatch(/Duration/);
+  expect(pool.query).not.toHaveBeenCalled();
+});
+
+test.each([25, 90, 2_147_483_647])(
+  'retains support for a duration of %i minutes',
+  async (duration) => {
+    const service = { service_id: 1, duration_minutes: duration };
+    pool.query.mockResolvedValueOnce({ rows: [service] });
+    const response = await adminRequest('post', services).send({
+      name: 'Consultation',
+      duration_minutes: duration,
+    });
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual(service);
+  },
+);
+
+test.each([
+  ['patch', `${services}/${outOfRange}`, { is_active: false }],
+  ['patch', `${doctors}/${outOfRange}`, { is_active: false }],
+  ['get', `${doctors}/${outOfRange}/services`, null],
+  ['post', `${doctors}/1/services`, { service_id: outOfRange }],
+  ['get', `${schedules}?doctorId=${outOfRange}`, null],
+  ['get', `${schedules}?doctorId=1&doctorId=1`, null],
+  ['post', schedules, { doctor_id: outOfRange, ...workingPeriod }],
+  ['put', `${schedules}/${outOfRange}`, workingPeriod],
+  ['delete', `${schedules}/${outOfRange}`, null],
+])('%s %s rejects an invalid ID before querying the database', async (method, path, body) => {
+  const req = adminRequest(method, path);
+  const response = await (body ? req.send(body) : req);
+  expect(response.status).toBe(400);
+  expect(response.body.error).toMatch(/^Invalid .* ID\.$/);
+  expect(pool.query).not.toHaveBeenCalled();
+  expect(pool.connect).not.toHaveBeenCalled();
+});
+
+test.each([
+  ['post', schedules],
+  ['put', `${schedules}/1`],
+])('%s %s rejects a past working date before opening a transaction', async (method, path) => {
+  const response = await adminRequest(method, path).send({
+    ...workingPeriod,
+    doctor_id: 1,
+    date: '2000-01-01',
+  });
+  expect(response.status).toBe(400);
+  expect(response.body.error).toContain('Singapore time');
+  expect(pool.connect).not.toHaveBeenCalled();
+});
+
+test('a date becomes past at Singapore midnight', () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date('2026-11-26T15:59:59Z'));
+  expect(validateWorkingPeriod('2026-11-26', '09:00', '10:00')).toBeNull();
+
+  jest.setSystemTime(new Date('2026-11-26T16:00:00Z'));
+  expect(validateWorkingPeriod('2026-11-26', '09:00', '10:00')).toMatch(/today or later/);
+  expect(validateWorkingPeriod('2026-11-27', '09:00', '10:00')).toBeNull();
+});
+
+test.each([
+  ['2027-02-29', '09:00', '10:00', 'valid date'],
+  ['0000-06-01', '09:00', '10:00', 'valid date'],
+  ['2099-06-01', '24:00', '10:00', 'HH:MM'],
+  ['2099-06-01', '10:00', '10:00', 'earlier than end time'],
+])('rejects the invalid working period %s %s–%s', (date, start, end, message) => {
+  expect(validateWorkingPeriod(date, start, end)).toContain(message);
+});

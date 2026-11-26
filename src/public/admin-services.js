@@ -154,14 +154,13 @@ async function loadServices() {
 const serviceForm = document.getElementById('serviceForm');
 
 
-document.getElementById('serviceForm').addEventListener('submit', async (event) => {
+serviceForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-
-  const form = document.getElementById('serviceForm');
 
   const name = document.getElementById('serviceName').value.trim();
   const description = document.getElementById('description').value.trim();
-  const duration = Number(document.getElementById('duration').value);
+  const durationInput = document.getElementById('duration');
+  const duration = durationInput.valueAsNumber;
 
   // Validate the form.
   if (!name || name.length > 100) {
@@ -169,13 +168,17 @@ document.getElementById('serviceForm').addEventListener('submit', async (event) 
     return;
   }
 
-  if (!Number.isInteger(duration) || duration <= 0) {
-    alert('Duration must be a positive whole number.');
+  if (
+    !Number.isInteger(duration) ||
+    duration < Number(durationInput.min) ||
+    duration > Number(durationInput.max)
+  ) {
+    alert('Duration must be a whole number from 1 to 2,147,483,647 minutes.');
     return;
   }
 
   // Check whether the Admin is adding or editing.
-  const editingId = form.dataset.editingId;
+  const editingId = serviceForm.dataset.editingId;
   const isEditing = Boolean(editingId);
 
   const url = isEditing
@@ -216,10 +219,10 @@ document.getElementById('serviceForm').addEventListener('submit', async (event) 
     );
 
     // Reset the form after a successful save.
-    form.reset();
-    delete form.dataset.editingId;
+    serviceForm.reset();
+    delete serviceForm.dataset.editingId;
 
-    const submitButton = form.querySelector('button[type="submit"]');
+    const submitButton = serviceForm.querySelector('button[type="submit"]');
     submitButton.textContent = 'Add Service';
 
     // Refresh the displayed services.

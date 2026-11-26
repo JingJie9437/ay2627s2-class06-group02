@@ -1,5 +1,9 @@
 
 const express = require('express');
+const {
+  isPositiveDatabaseInteger,
+  parseDatabaseId
+} = require('../validators/databaseInteger.validator');
 
 const {
   getAllDoctors,
@@ -79,9 +83,9 @@ router.post('/', requireAdmin, async (req, res, next) => {
  // PATCH /api/admin/doctors/:id
 router.patch('/:id', requireAdmin, async (req, res, next) => {
   try {
-    const doctorId = Number(req.params.id);
+    const doctorId = parseDatabaseId(req.params.id);
 
-    if (!Number.isSafeInteger(doctorId) || doctorId <= 0) {
+    if (doctorId === null) {
       return res.status(400).json({
         error: 'Invalid doctor ID.'
       });
@@ -163,9 +167,9 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
 // View the services assigned to a doctor.
 router.get('/:id/services', requireAdmin, async (req, res, next) => {
   try {
-    const doctorId = Number(req.params.id);
+    const doctorId = parseDatabaseId(req.params.id);
 
-    if (!Number.isSafeInteger(doctorId) || doctorId <= 0) {
+    if (doctorId === null) {
       return res.status(400).json({
         error: 'Invalid doctor ID.'
       });
@@ -183,16 +187,16 @@ router.get('/:id/services', requireAdmin, async (req, res, next) => {
 // Assign a doctor to a clinic service.
 router.post('/:id/services', requireAdmin, async (req, res, next) => {
   try {
-    const doctorId = Number(req.params.id);
+    const doctorId = parseDatabaseId(req.params.id);
     const serviceId = req.body?.service_id;
 
-    if (!Number.isSafeInteger(doctorId) || doctorId <= 0) {
+    if (doctorId === null) {
       return res.status(400).json({
         error: 'Invalid doctor ID.'
       });
     }
 
-    if (!Number.isSafeInteger(serviceId) || serviceId <= 0) {
+    if (!isPositiveDatabaseInteger(serviceId)) {
       return res.status(400).json({
         error: 'Invalid service ID.'
       });
