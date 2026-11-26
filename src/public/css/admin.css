@@ -403,6 +403,17 @@ textarea {
   cursor: not-allowed;
 }
 
+.doctors-table .delete-doctor {
+  color: #b42318;
+  border-color: #e6b7b2;
+}
+
+.doctors-table .delete-doctor:hover:not(:disabled) {
+  color: #b42318;
+  border-color: #b42318;
+  background: #fff1ef;
+}
+
 @media (max-width: 600px) {
   .doctor-form,
   .assignment-form {

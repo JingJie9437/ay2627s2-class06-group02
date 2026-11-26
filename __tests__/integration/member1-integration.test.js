@@ -77,7 +77,7 @@ test('Member 1 creates the catalog and working hours used by Member 2 booking an
   extraServices.push(service.service_id);
   const doctorResponse = await admin
     .post('/api/admin/doctors')
-    .send({ name: 'Dr Integration', specialisation: 'General Practice' });
+    .send({ name: 'Dr Integration', specialisation: 'General Practice', gender: 'Male' });
   expect(doctorResponse.status).toBe(201);
   const doctor = doctorResponse.body;
   extraDoctors.push(doctor.doctor_id);
@@ -158,7 +158,7 @@ test('shared starts_at and ends_at stay synchronized with patient dates and stor
     (
       await admin
         .patch(`/api/admin/services/${fixture.service}`)
-        .send({ name: `Edited service ${fixture.service}`, duration_minutes: 10 })
+        .send({ name: `Edited service ${fixture.service}`, duration_minutes: 15 })
     ).status,
   ).toBe(200);
   const row = (
@@ -298,7 +298,7 @@ test('schedule deletion uses the booked duration even after the service duration
     (
       await admin
         .patch(`/api/admin/services/${fixture.service}`)
-        .send({ name: `Shorter service ${fixture.service}`, duration_minutes: 10 })
+        .send({ name: `Shorter service ${fixture.service}`, duration_minutes: 15 })
     ).status,
   ).toBe(200);
   const id = (

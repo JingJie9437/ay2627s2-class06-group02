@@ -1,4 +1,5 @@
 const { isPositiveDatabaseInteger } = require('../validators/databaseInteger.validator');
+const { isServiceDuration } = require('../validators/serviceDuration.validator');
 const express = require('express');
 const {
   getAllServices,
@@ -49,9 +50,9 @@ router.post('/', requireAdmin, async (req, res, next) => {
       });
     }
 
-    if (!isPositiveDatabaseInteger(duration_minutes)) {
+    if (!isServiceDuration(duration_minutes)) {
       return res.status(400).json({
-        error: 'Duration must be a positive whole number.',
+        error: 'Duration must be 15, 30, 45 or 60 minutes. The maximum is 60 minutes.',
       });
     }
 
@@ -122,9 +123,9 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
       });
     }
 
-    if (!isPositiveDatabaseInteger(duration_minutes)) {
+    if (!isServiceDuration(duration_minutes)) {
       return res.status(400).json({
-        error: 'Duration must be a positive whole number.',
+        error: 'Duration must be 15, 30, 45 or 60 minutes. The maximum is 60 minutes.',
       });
     }
 

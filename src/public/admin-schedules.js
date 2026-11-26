@@ -1,3 +1,16 @@
+function refreshScheduleDateMinimum() {
+  const today = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  document.getElementById('scheduleDate').min = today;
+  return today;
+}
+
+refreshScheduleDateMinimum();
+window.addEventListener('focus', refreshScheduleDateMinimum);
+document.addEventListener('visibilitychange', refreshScheduleDateMinimum);
+document.getElementById('scheduleDate').addEventListener('focus', refreshScheduleDateMinimum);
+// Keep an open form current when the clinic date changes at midnight.
+setInterval(refreshScheduleDateMinimum, 60 * 1000);
+
 async function loadDoctorOptions() {
   const doctorSelect = document.getElementById('doctorId');
 
@@ -102,6 +115,7 @@ async function loadSchedules() {
 
       editButton.addEventListener('click', () => {
         const form = document.getElementById('scheduleForm');
+        refreshScheduleDateMinimum();
 
         // Remember which schedule is being edited.
         form.dataset.editingId = schedule.schedule_id;
@@ -229,6 +243,11 @@ document.getElementById('scheduleForm').addEventListener('submit', async (event)
 
   if (!date || !startTime || !endTime) {
     message.textContent = 'Please complete all fields.';
+    return;
+  }
+
+  if (date < refreshScheduleDateMinimum()) {
+    message.textContent = 'Working date must be today or later (Singapore time).';
     return;
   }
 

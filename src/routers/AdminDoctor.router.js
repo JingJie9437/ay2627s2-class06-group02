@@ -6,6 +6,7 @@ const {
   createDoctor,
   updateDoctor,
   deactivateDoctor,
+  deleteDoctor,
   getDoctorServices,
   assignDoctorToService,
 } = require('../models/Doctor.model');
@@ -43,8 +44,8 @@ router.get('/', requireAdmin, async (req, res, next) => {
 router.post('/', requireAdmin, async (req, res, next) => {
   try {
     const { name, specialisation, gender } = req.body || {};
-    if (gender !== undefined && gender !== null && !['Male', 'Female'].includes(gender)) {
-      return res.status(400).json({ error: 'Gender must be Male or Female, or left blank.' });
+    if (!['Male', 'Female'].includes(gender)) {
+      return res.status(400).json({ error: 'Select Male or Female before adding a doctor.' });
     }
 
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
@@ -104,8 +105,10 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
     }
 
     const { name, specialisation, gender } = req.body || {};
-    if (gender !== undefined && gender !== null && !['Male', 'Female'].includes(gender)) {
-      return res.status(400).json({ error: 'Gender must be Male or Female, or left blank.' });
+    if (gender !== undefined && !['Male', 'Female'].includes(gender)) {
+      return res
+        .status(400)
+        .json({ error: 'Gender must be Male or Female and cannot be cleared.' });
     }
 
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
@@ -141,6 +144,21 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
     }
 
     next(error);
+  }
+});
+
+router.delete('/:id', requireAdmin, async (req, res, next) => {
+  const doctorId = Number(req.params.id);
+  if (!isPositiveDatabaseInteger(doctorId))
+    return res.status(400).json({ error: 'Invalid doctor ID.' });
+  try {
+    const doctor = await deleteDoctor(doctorId);
+    if (!doctor) return res.status(404).json({ error: 'Doctor not found.' });
+    return res.json({ message: 'Doctor deleted successfully.', doctorId });
+  } catch (error) {
+    if (error.status === 409 || error.status === 503)
+      return res.status(error.status).json({ error: error.message });
+    return next(error);
   }
 });
 

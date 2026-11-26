@@ -137,6 +137,56 @@ async function deactivateDoctor(id) {
   }
 }
 
+// Permanently remove only doctors without appointment history.
+async function deleteDoctor(id) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // Booking and schedule writers lock the same doctor before making changes.
+    const doctor = (
+      await client.query('SELECT * FROM doctors WHERE doctor_id = $1 FOR UPDATE', [id])
+    ).rows[0];
+    if (!doctor) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    const table = await client.query("SELECT to_regclass('public.appointments') AS table_name");
+    if (!table.rows[0].table_name) {
+      const error = new Error('Cannot delete a doctor until appointment data is available.');
+      error.status = 503;
+      throw error;
+    }
+    const appointments = await client.query(
+      'SELECT 1 FROM appointments WHERE doctor_id = $1 LIMIT 1',
+      [id],
+    );
+    if (appointments.rows.length) {
+      const error = new Error(
+        'This doctor has appointment history and cannot be deleted. Deactivate the doctor instead.',
+      );
+      error.status = 409;
+      throw error;
+    }
+    await client.query('DELETE FROM doctor_schedules WHERE doctor_id = $1', [id]);
+    await client.query('DELETE FROM doctor_services WHERE doctor_id = $1', [id]);
+    await client.query('DELETE FROM doctors WHERE doctor_id = $1', [id]);
+    await client.query('COMMIT');
+    return doctor;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    if (error.code === '23503') {
+      const conflict = new Error(
+        'This doctor is linked to other records and cannot be deleted. Deactivate the doctor instead.',
+      );
+      conflict.status = 409;
+      throw conflict;
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 // Get the services assigned to a doctor.
 async function getDoctorServices(doctorId) {
   const { rows } = await pool.query(
@@ -163,6 +213,7 @@ async function assignDoctorToService(doctorId, serviceId) {
        AND d.is_active = TRUE
        AND s.service_id = $2
        AND s.is_active = TRUE
+     FOR KEY SHARE OF d, s
      ON CONFLICT (doctor_id, service_id) DO NOTHING
      RETURNING *`,
     [doctorId, serviceId],
@@ -178,6 +229,7 @@ module.exports = {
   createDoctor,
   updateDoctor,
   deactivateDoctor,
+  deleteDoctor,
   getDoctorServices,
   assignDoctorToService,
 };

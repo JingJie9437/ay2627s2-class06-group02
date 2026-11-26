@@ -1,3 +1,19 @@
+const durationSelect = document.getElementById('duration');
+
+function durationLabel(minutes) {
+  const blocks = minutes / 15;
+  return `${minutes} minutes (${blocks} ${blocks === 1 ? 'block' : 'blocks'})`;
+}
+
+for (let minutes = 15; minutes <= 60; minutes += 15) {
+  durationSelect.add(new Option(durationLabel(minutes), String(minutes)));
+}
+
+function selectDuration(minutes) {
+  // Older records outside the rule require an explicit valid selection when edited.
+  durationSelect.value = [15, 30, 45, 60].includes(minutes) ? String(minutes) : '';
+}
+
 async function loadServices() {
   const table = document.getElementById('servicesTable');
   const searchInput = document.getElementById('serviceSearch');
@@ -61,7 +77,7 @@ async function loadServices() {
         // Fill the existing form with the selected service.
         document.getElementById('serviceName').value = service.name;
         document.getElementById('description').value = service.description || '';
-        document.getElementById('duration').value = service.duration_minutes;
+        selectDuration(service.duration_minutes);
 
         // Remember which service is being edited.
         const form = document.getElementById('serviceForm');
@@ -150,8 +166,8 @@ document.getElementById('serviceForm').addEventListener('submit', async (event) 
     return;
   }
 
-  if (!Number.isInteger(duration) || duration <= 0) {
-    alert('Duration must be a positive whole number.');
+  if (!Number.isInteger(duration) || duration <= 0 || duration > 60 || duration % 15 !== 0) {
+    alert('Choose 15, 30, 45 or 60 minutes. The maximum duration is 60 minutes.');
     return;
   }
 

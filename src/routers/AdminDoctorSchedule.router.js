@@ -1,5 +1,6 @@
 const { isPositiveDatabaseInteger } = require('../validators/databaseInteger.validator');
 const express = require('express');
+const { assertScheduleDate } = require('../validators/scheduleDate.validator');
 
 const {
   getAllSchedules,
@@ -68,18 +69,7 @@ router.post('/', requireAdmin, async (req, res, next) => {
       });
     }
 
-    // Validate date format and actual calendar date
-    const validDate =
-      typeof date === 'string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-      Number.isFinite(Date.parse(`${date}T00:00:00Z`)) &&
-      new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date;
-
-    if (!validDate) {
-      return res.status(400).json({
-        error: 'Enter a valid date in YYYY-MM-DD format.',
-      });
-    }
+    assertScheduleDate(date);
 
     // Validate time format (HH:MM)
     const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -126,18 +116,7 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
 
     const { date, start_time, end_time } = req.body || {};
 
-    // Validate the date
-    const validDate =
-      typeof date === 'string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-      Number.isFinite(Date.parse(`${date}T00:00:00Z`)) &&
-      new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date;
-
-    if (!validDate) {
-      return res.status(400).json({
-        error: 'Enter a valid date in YYYY-MM-DD format.',
-      });
-    }
+    assertScheduleDate(date);
 
     // Validate working hours
     const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;

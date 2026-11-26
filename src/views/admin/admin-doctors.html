@@ -81,13 +81,16 @@
                 />
               </div>
 
-              <div class="form-actions">
-                <label for="doctorGender">Gender (optional)</label>
-                <select id="doctorGender">
-                  <option value="">Not specified</option>
+              <div class="form-field">
+                <label for="doctorGender">Gender</label>
+                <select id="doctorGender" aria-describedby="genderHint" required>
+                  <option value="" disabled selected>Select gender</option>
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
                 </select>
+                <small id="genderHint"
+                  >Required. Shown to patients when they select a doctor.</small
+                >
               </div>
 
               <div class="form-actions">
@@ -127,6 +130,10 @@
           <!-- Doctor Table -->
           <section class="panel">
             <h2>Doctor Profiles</h2>
+            <p class="panel-description">
+              Delete removes a doctor and their assignments and schedules. Doctors with appointment
+              history must be deactivated instead.
+            </p>
             <p class="panel-description">View and manage registered clinic doctors.</p>
 
             <div class="table-wrapper">
@@ -135,6 +142,7 @@
                   <tr>
                     <th>Doctor Name</th>
                     <th>Specialisation</th>
+                    <th>Gender</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
@@ -142,7 +150,7 @@
 
                 <tbody id="doctorsTable">
                   <tr>
-                    <td colspan="4">Loading doctor records...</td>
+                    <td colspan="5">Loading doctor records...</td>
                   </tr>
                 </tbody>
               </table>

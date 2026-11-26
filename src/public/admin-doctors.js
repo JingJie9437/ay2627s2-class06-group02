@@ -9,7 +9,7 @@ async function loadDoctors() {
 
       const row = table.insertRow();
       const cell = row.insertCell();
-      cell.colSpan = 4;
+      cell.colSpan = 5;
       cell.textContent = 'Please log in as Admin to view doctor records.';
       return;
     }
@@ -24,7 +24,7 @@ async function loadDoctors() {
     if (doctors.length === 0) {
       const row = table.insertRow();
       const cell = row.insertCell();
-      cell.colSpan = 4;
+      cell.colSpan = 5;
       cell.textContent = 'No doctors found.';
       return;
     }
@@ -33,12 +33,15 @@ async function loadDoctors() {
       const row = table.insertRow();
 
       // Display doctor details.
-      [doctor.name, doctor.specialisation, doctor.is_active ? 'Active' : 'Inactive'].forEach(
-        (value) => {
-          const cell = row.insertCell();
-          cell.textContent = value;
-        },
-      );
+      [
+        doctor.name,
+        doctor.specialisation,
+        doctor.gender || '—',
+        doctor.is_active ? 'Active' : 'Inactive',
+      ].forEach((value) => {
+        const cell = row.insertCell();
+        cell.textContent = value;
+      });
 
       // Create Edit button.
       const actionsCell = row.insertCell();
@@ -118,6 +121,43 @@ async function loadDoctors() {
       });
 
       actionsCell.appendChild(deactivateButton);
+
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.textContent = 'Delete';
+      deleteButton.className = 'delete-doctor';
+      deleteButton.addEventListener('click', async () => {
+        if (deleteButton.disabled) return;
+        const confirmed = confirm(
+          `Permanently delete ${doctor.name}? This removes the doctor's service assignments and working schedules. Doctors with appointment history cannot be deleted.`,
+        );
+        if (!confirmed) return;
+        deleteButton.disabled = true;
+        editButton.disabled = true;
+        deactivateButton.disabled = true;
+        try {
+          const response = await fetch(`/api/admin/doctors/${doctor.doctor_id}`, {
+            method: 'DELETE',
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Unable to delete doctor.');
+          const form = document.getElementById('doctorForm');
+          if (form.dataset.editingId === String(doctor.doctor_id)) {
+            form.reset();
+            delete form.dataset.editingId;
+            form.querySelector('button[type="submit"]').textContent = 'Add Doctor';
+            form.closest('section').querySelector('h2').textContent = 'Add New Doctor';
+          }
+          alert('Doctor deleted successfully.');
+          await Promise.all([loadDoctors(), loadAssignmentOptions()]);
+        } catch (error) {
+          alert(error.message || 'Unable to connect to the server.');
+          deleteButton.disabled = false;
+          editButton.disabled = false;
+          deactivateButton.disabled = !doctor.is_active;
+        }
+      });
+      actionsCell.appendChild(deleteButton);
     });
   } catch (error) {
     console.error(error);
@@ -125,7 +165,7 @@ async function loadDoctors() {
 
     const row = table.insertRow();
     const cell = row.insertCell();
-    cell.colSpan = 4;
+    cell.colSpan = 5;
     cell.textContent = 'Unable to load doctors.';
   }
 }
@@ -136,10 +176,14 @@ document.getElementById('doctorForm').addEventListener('submit', async (event) =
 
   const name = document.getElementById('doctorName').value.trim();
   const specialisation = document.getElementById('specialisation').value.trim();
-  const gender = document.getElementById('doctorGender').value || null;
+  const gender = document.getElementById('doctorGender').value;
 
   if (!name || !specialisation) {
     alert('Please complete all fields.');
+    return;
+  }
+  if (!['Male', 'Female'].includes(gender)) {
+    alert('Select Male or Female before saving the doctor.');
     return;
   }
 
@@ -184,7 +228,7 @@ document.getElementById('doctorForm').addEventListener('submit', async (event) =
 
     form.closest('section').querySelector('h2').textContent = 'Add New Doctor';
 
-    await loadDoctors();
+    await Promise.all([loadDoctors(), loadAssignmentOptions()]);
   } catch (error) {
     console.error(error);
     alert('Unable to connect to the server.');

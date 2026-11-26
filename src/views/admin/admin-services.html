@@ -71,7 +71,12 @@
 
               <div class="form-field">
                 <label for="duration">Duration (minutes)</label>
-                <input type="number" id="duration" min="1" placeholder="e.g. 15" required />
+                <select id="duration" required aria-describedby="durationHint">
+                  <option value="">Select duration</option>
+                </select>
+                <small id="durationHint"
+                  >Choose 15, 30, 45 or 60 minutes. Maximum duration: 60 minutes.</small
+                >
               </div>
 
               <div class="form-field">

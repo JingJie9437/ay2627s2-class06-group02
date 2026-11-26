@@ -381,7 +381,7 @@ test('patient browser books the service, doctor and schedule created through Mem
     expect(service.status()).toBe(201);
     serviceId = (await service.json()).service_id;
     const doctor = await admin.post('/api/admin/doctors', {
-      data: { name: doctorName, specialisation: 'General Practice' },
+      data: { name: doctorName, specialisation: 'General Practice', gender: 'Female' },
     });
     expect(doctor.status()).toBe(201);
     doctorId = (await doctor.json()).doctor_id;

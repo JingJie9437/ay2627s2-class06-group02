@@ -1,4 +1,5 @@
 const pool = require('./db');
+const { assertScheduleDate } = require('../validators/scheduleDate.validator');
 
 // Retrieve all doctor schedules for Admin.
 async function getAllSchedules() {
@@ -66,6 +67,9 @@ async function createSchedule(doctorId, date, startTime, endTime) {
       error.status = 409;
       throw error;
     }
+
+    // Recheck the clinic date after waiting for the doctor lock across midnight.
+    assertScheduleDate(date);
 
     // Check whether this doctor already has an overlapping schedule
     const conflictResult = await client.query(
@@ -156,6 +160,8 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
       error.status = 404;
       throw error;
     }
+
+    assertScheduleDate(date);
 
     // Check for overlaps with OTHER schedules
     const conflict = await client.query(
