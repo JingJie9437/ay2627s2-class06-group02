@@ -30,13 +30,6 @@ function isValidPassword(password) {
     Buffer.byteLength(password, 'utf8') <= MAX_PASSWORD_BYTES
   );
 }
-function isValidPassword(password) {
-  return (
-    typeof password === 'string' &&
-    PASSWORD_REGEX.test(password) &&
-    Buffer.byteLength(password, 'utf8') <= MAX_PASSWORD_BYTES
-  );
-}
 
 function validateSignup(body = {}) {
   const errors = {};
