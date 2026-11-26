@@ -45,4 +45,13 @@ describe('GET /api/queue/me', () => {
     expect(response.body).toEqual({ ticket });
     expect(getMyQueue).toHaveBeenCalledWith(8);
   });
+
+  test('accepts req.user.id from the shared JWT middleware', async () => {
+    getMyQueue.mockResolvedValue({ ticketId: 7 });
+
+    const response = await request(createApp({ id: 12, role: 'PATIENT' })).get('/api/queue/me');
+
+    expect(response.status).toBe(200);
+    expect(getMyQueue).toHaveBeenCalledWith(12);
+  });
 });

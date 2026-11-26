@@ -1,9 +1,35 @@
 const pool = require('../../src/models/db');
-const { getMyQueue, issueQueueTicket } = require('../../src/models/Queue.model');
+const {
+  getMyQueue,
+  issueQueueTicket,
+  QUEUE_STATUSES,
+  validateQueueStatusTransition,
+} = require('../../src/models/Queue.model');
 
 jest.mock('../../src/models/db', () => ({
   query: jest.fn(),
 }));
+
+describe('Queue.model - status transitions', () => {
+  test('allows WAITING to CALLED', () => {
+    expect(validateQueueStatusTransition(QUEUE_STATUSES.WAITING, QUEUE_STATUSES.CALLED)).toBe(true);
+  });
+
+  test('allows CALLED to COMPLETED', () => {
+    expect(validateQueueStatusTransition(QUEUE_STATUSES.CALLED, QUEUE_STATUSES.COMPLETED)).toBe(
+      true,
+    );
+  });
+
+  test('rejects invalid transition and unknown status', () => {
+    expect(() =>
+      validateQueueStatusTransition(QUEUE_STATUSES.WAITING, QUEUE_STATUSES.COMPLETED),
+    ).toThrow('Invalid queue transition');
+    expect(() => validateQueueStatusTransition(QUEUE_STATUSES.WAITING, 'UNKNOWN')).toThrow(
+      'Unknown queue status',
+    );
+  });
+});
 
 describe('Queue.model - issueQueueTicket', () => {
   test('allocates a service/day number using the supplied transaction client', async () => {
@@ -40,8 +66,26 @@ describe('Queue.model - issueQueueTicket', () => {
   test('requires a valid appointment and transaction client', async () => {
     await expect(issueQueueTicket(null, {})).rejects.toThrow('transaction client is required');
     await expect(issueQueueTicket({ query: jest.fn() }, {})).rejects.toThrow(
-      'appointment id and service id are required',
+      'appointment id is required',
     );
+  });
+
+  test('supports appointmentId with doctorId from a doctor-scoped check-in', async () => {
+    const ticket = { ticket_id: 9, appointment_id: 5, doctor_id: 2, queue_number: 1 };
+    const client = {
+      query: jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ queue_date: '2026-11-15' }] })
+        .mockResolvedValueOnce({ rows: [{ queue_number: 1 }] })
+        .mockResolvedValueOnce({ rows: [ticket] }),
+    };
+
+    await expect(issueQueueTicket(client, { appointmentId: 5, doctorId: 2 })).resolves.toEqual(
+      ticket,
+    );
+    expect(client.query.mock.calls[2][0]).toContain('doctor_id');
+    expect(client.query.mock.calls[3][1]).toEqual([5, 2, '2026-11-15', 1]);
   });
 });
 
@@ -106,5 +150,33 @@ describe('Queue.model - getMyQueue', () => {
       .mockResolvedValueOnce({ rows: [] });
 
     await expect(getMyQueue(3)).resolves.toMatchObject({ estimatedWaitMinutes: null });
+  });
+
+  test('falls back to the doctor-scoped Member 4 queue schema', async () => {
+    pool.query
+      .mockRejectedValueOnce({ code: '42703', message: 'column does not exist' })
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            ticket_id: 9,
+            appointment_id: 5,
+            service_id: 2,
+            service_name: 'General Consultation',
+            queue_date: '2026-11-15',
+            queue_number: 15,
+            status: 'WAITING',
+            tickets_ahead: 2,
+            service_duration_minutes: null,
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [{ queue_number: 12 }] });
+
+    await expect(getMyQueue(3)).resolves.toMatchObject({
+      ticketId: 9,
+      queueNumber: 15,
+      nowCalling: 12,
+      ticketsAhead: 2,
+    });
   });
 });

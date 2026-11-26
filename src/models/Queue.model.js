@@ -1,6 +1,18 @@
 const pool = require('./db');
 
-const QUEUE_NUMBER_SQL = `
+const QUEUE_STATUSES = Object.freeze({
+  WAITING: 'WAITING',
+  CALLED: 'CALLED',
+  COMPLETED: 'COMPLETED',
+});
+
+const QUEUE_TRANSITIONS = Object.freeze({
+  WAITING: [QUEUE_STATUSES.CALLED],
+  CALLED: [QUEUE_STATUSES.COMPLETED],
+  COMPLETED: [],
+});
+
+const SERVICE_QUEUE_NUMBER_SQL = `
   INSERT INTO queue_counters (service_id, queue_date, next_number)
   VALUES ($1, $2, 2)
   ON CONFLICT (service_id, queue_date)
@@ -8,16 +20,46 @@ const QUEUE_NUMBER_SQL = `
   RETURNING next_number - 1 AS queue_number
 `;
 
+const DOCTOR_QUEUE_NUMBER_SQL = `
+  INSERT INTO queue_counters (doctor_id, queue_date, last_number)
+  VALUES ($1, $2, 1)
+  ON CONFLICT (doctor_id, queue_date)
+  DO UPDATE SET last_number = queue_counters.last_number + 1
+  RETURNING last_number AS queue_number
+`;
+
+module.exports.QUEUE_STATUSES = QUEUE_STATUSES;
+
+module.exports.validateQueueStatusTransition = function validateQueueStatusTransition(
+  currentStatus,
+  nextStatus,
+) {
+  const allowedNextStatuses = QUEUE_TRANSITIONS[currentStatus];
+  if (!allowedNextStatuses) {
+    throw new RangeError(`Unknown queue status: ${currentStatus}`);
+  }
+  if (!Object.values(QUEUE_STATUSES).includes(nextStatus)) {
+    throw new RangeError(`Unknown queue status: ${nextStatus}`);
+  }
+  if (!allowedNextStatuses.includes(nextStatus)) {
+    throw new RangeError(`Invalid queue transition: ${currentStatus} -> ${nextStatus}`);
+  }
+  return true;
+};
+
 module.exports.issueQueueTicket = async function issueQueueTicket(client, appointment) {
   if (!client || typeof client.query !== 'function') {
     throw new TypeError('A transaction client is required to issue a queue ticket');
   }
-  if (!appointment || !appointment.appointment_id || !appointment.service_id) {
-    throw new TypeError('An appointment id and service id are required to issue a queue ticket');
+  if (!appointment || (!appointment.appointment_id && !appointment.appointmentId)) {
+    throw new TypeError('An appointment id is required to issue a queue ticket');
   }
+  const appointmentId = appointment.appointment_id ?? appointment.appointmentId;
+  const serviceId = appointment.service_id ?? appointment.serviceId;
+  const doctorId = appointment.doctor_id ?? appointment.doctorId;
 
   const existing = await client.query('SELECT * FROM queue_tickets WHERE appointment_id = $1', [
-    appointment.appointment_id,
+    appointmentId,
   ]);
   if (existing.rows[0]) return existing.rows[0];
 
@@ -25,25 +67,41 @@ module.exports.issueQueueTicket = async function issueQueueTicket(client, appoin
     "SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date AS queue_date",
   );
   const queueDate = dateRows[0].queue_date;
-  const { rows: counterRows } = await client.query(QUEUE_NUMBER_SQL, [
-    appointment.service_id,
-    queueDate,
-  ]);
+  const doctorScoped = Boolean(doctorId);
+  if (doctorScoped && !doctorId) {
+    throw new TypeError('A doctor id is required for the shared doctor-scoped queue');
+  }
+  if (!doctorScoped && !serviceId) {
+    throw new TypeError('A service id is required for the shared service-scoped queue');
+  }
+
+  const scopeId = doctorScoped ? doctorId : serviceId;
+  const counterSql = doctorScoped ? DOCTOR_QUEUE_NUMBER_SQL : SERVICE_QUEUE_NUMBER_SQL;
+  const { rows: counterRows } = await client.query(counterSql, [scopeId, queueDate]);
   const queueNumber = counterRows[0].queue_number;
 
-  const { rows: insertedRows } = await client.query(
-    `INSERT INTO queue_tickets
-      (appointment_id, service_id, queue_date, queue_number, status, checked_in_at)
-     VALUES ($1, $2, $3, $4, 'WAITING', CURRENT_TIMESTAMP)
-     ON CONFLICT (appointment_id) DO NOTHING
-     RETURNING *`,
-    [appointment.appointment_id, appointment.service_id, queueDate, queueNumber],
-  );
+  const insertSql = doctorScoped
+    ? `INSERT INTO queue_tickets
+        (appointment_id, doctor_id, queue_date, queue_number, status, checked_in_at)
+       VALUES ($1, $2, $3, $4, 'WAITING', CURRENT_TIMESTAMP)
+       ON CONFLICT (appointment_id) DO NOTHING
+       RETURNING *`
+    : `INSERT INTO queue_tickets
+        (appointment_id, service_id, queue_date, queue_number, status, checked_in_at)
+       VALUES ($1, $2, $3, $4, 'WAITING', CURRENT_TIMESTAMP)
+       ON CONFLICT (appointment_id) DO NOTHING
+       RETURNING *`;
+  const { rows: insertedRows } = await client.query(insertSql, [
+    appointmentId,
+    scopeId,
+    queueDate,
+    queueNumber,
+  ]);
   if (insertedRows[0]) return insertedRows[0];
 
   const { rows: duplicateRows } = await client.query(
     'SELECT * FROM queue_tickets WHERE appointment_id = $1',
-    [appointment.appointment_id],
+    [appointmentId],
   );
   if (!duplicateRows[0]) {
     throw new Error('Queue ticket was not created and no existing ticket was found');
@@ -52,8 +110,14 @@ module.exports.issueQueueTicket = async function issueQueueTicket(client, appoin
 };
 
 module.exports.getMyQueue = async function getMyQueue(patientId) {
-  const { rows } = await pool.query(
-    `SELECT
+  const patientIdValue = Number(patientId);
+  if (!Number.isSafeInteger(patientIdValue) || patientIdValue < 1) {
+    throw new TypeError('A valid patient id is required');
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `SELECT
        ticket.ticket_id,
        ticket.appointment_id,
        ticket.service_id,
@@ -82,22 +146,63 @@ module.exports.getMyQueue = async function getMyQueue(patientId) {
        AND ticket.queue_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date
      ORDER BY ticket.queue_number DESC
      LIMIT 1`,
-    [patientId],
-  );
+      [patientIdValue],
+    );
+    if (!rows[0]) return null;
+    return await formatQueueResult(rows[0], false);
+  } catch (error) {
+    if (!['42703', '42P01'].includes(error.code)) throw error;
+  }
 
-  const ticket = rows[0];
-  if (!ticket) return null;
-
-  const { rows: callingRows } = await pool.query(
-    `SELECT queue_number
-     FROM queue_tickets
-     WHERE service_id = $1
-       AND queue_date = $2
-       AND status = 'CALLED'
-     ORDER BY called_at DESC, queue_number DESC
+  const { rows } = await pool.query(
+    `SELECT
+       ticket.ticket_id,
+       ticket.appointment_id,
+       ticket.doctor_id AS service_id,
+       'General Consultation' AS service_name,
+       ticket.queue_date::text AS queue_date,
+       ticket.queue_number,
+       CASE WHEN ticket.status = 'IN_CONSULTATION' THEN 'CALLED' ELSE ticket.status END AS status,
+       ticket.checked_in_at,
+       NULL::TIMESTAMPTZ AS called_at,
+       NULL::TIMESTAMPTZ AS completed_at,
+       (
+         SELECT COUNT(*)::integer
+         FROM queue_tickets AS ahead
+         WHERE ahead.doctor_id = ticket.doctor_id
+           AND ahead.queue_date = ticket.queue_date
+           AND ahead.queue_number < ticket.queue_number
+           AND ahead.status IN ('WAITING', 'CALLED', 'IN_CONSULTATION')
+       ) AS tickets_ahead,
+       NULL::INTEGER AS service_duration_minutes
+     FROM queue_tickets AS ticket
+     JOIN appointments AS appointment
+       ON appointment.appointment_id = ticket.appointment_id
+     WHERE appointment.user_id = $1
+       AND ticket.queue_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date
+     ORDER BY ticket.queue_number DESC
      LIMIT 1`,
-    [ticket.service_id, ticket.queue_date],
+    [patientIdValue],
   );
+  if (!rows[0]) return null;
+  return await formatQueueResult(rows[0], true);
+};
+
+async function formatQueueResult(ticket, doctorScoped) {
+  const callingQuery = doctorScoped
+    ? `SELECT queue_number
+       FROM queue_tickets
+       WHERE doctor_id = $1 AND queue_date = $2
+         AND status IN ('CALLED', 'IN_CONSULTATION')
+       ORDER BY queue_number DESC LIMIT 1`
+    : `SELECT queue_number
+       FROM queue_tickets
+       WHERE service_id = $1 AND queue_date = $2 AND status = 'CALLED'
+       ORDER BY called_at DESC, queue_number DESC LIMIT 1`;
+  const { rows: callingRows } = await pool.query(callingQuery, [
+    ticket.service_id,
+    ticket.queue_date,
+  ]);
 
   const ticketsAhead = Number(ticket.tickets_ahead);
   const serviceDuration = Number(ticket.service_duration_minutes);
@@ -119,4 +224,4 @@ module.exports.getMyQueue = async function getMyQueue(patientId) {
         ? ticketsAhead * serviceDuration
         : null,
   };
-};
+}

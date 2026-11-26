@@ -43,8 +43,8 @@ function renderNoTicket() {
 function renderTicket(ticket) {
   const statusLabels = {
     WAITING: 'Waiting',
-    CALLED: 'Called',
-    COMPLETED: 'Completed',
+    CALLED: 'Currently Called',
+    COMPLETED: 'Complete',
   };
   const statusLabel = statusLabels[ticket.status];
   if (!statusLabel || !Number.isInteger(Number(ticket.queueNumber))) {
@@ -86,8 +86,16 @@ async function loadQueue() {
   refreshButton.disabled = true;
   queueContent.setAttribute('aria-busy', 'true');
   try {
+    const authToken =
+      window.QNextAuth?.getToken?.() ||
+      window.localStorage?.getItem('qnextToken') ||
+      window.localStorage?.getItem('token');
+
     const response = await fetch('/api/queue/me', {
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      },
       credentials: 'same-origin',
     });
     if (response.status === 401) throw new Error('Please sign in to view your queue ticket.');

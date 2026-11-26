@@ -12,6 +12,7 @@ A Node.js + Express web application with a full CI/CD pipeline, automated testin
 - [Getting Started](#getting-started)
 - [NPM Scripts](#npm-scripts)
 - [API Endpoints](#api-endpoints)
+- [Member 3 - Patient Queue Tracking](#member-3---patient-queue-tracking)
 - [Testing](#testing)
 - [CI/CD Pipeline](#cicd-pipeline)
 - [Reports](#reports)
@@ -71,13 +72,20 @@ This project demonstrates a CRUD web application with a complete CI/CD workflow.
 │   ├── models/
 │   │   ├── db.js               # PostgreSQL connection pool
 │   │   ├── Person.model.js     # Person model
-│   │   └── Something.model.js  # Something model (full CRUD)
+│   │   ├── Something.model.js  # Something model (full CRUD)
+│   │   └── Queue.model.js      # Member 3 queue allocation and patient status
 │   ├── routers/
 │   │   ├── Person.router.js    # GET /persons
-│   │   └── Something.router.js # CRUD /somethings
+│   │   ├── Something.router.js # CRUD /somethings
+│   │   └── Queue.router.js     # Member 3 patient queue API
 │   └── public/
 │       ├── index.html          # Frontend UI
-│       └── index.js            # Frontend JavaScript
+│       ├── index.js            # Frontend JavaScript
+│       ├── my-queue.html       # Member 3 patient queue page
+│       ├── my-queue.js         # Queue refresh and demo flow
+│       ├── my-queue.css        # Shared Member 3 queue styling
+│       ├── queue-check-in.html # Member 3 patient check-in guidance/demo
+│       └── queue-check-in.css  # Member 3 check-in page styling
 ├── e2e-tests/                  # Playwright E2E test specs
 ├── schema.sql                  # Database schema (single source of truth)
 ├── package.json
@@ -181,10 +189,43 @@ The app runs at `http://localhost:3000` by default.
 | ------ | --------------- | --------------------------------------------------- | ------------- |
 | `GET`  | `/api/queue/me` | Get the signed-in patient's queue ticket and status | 200, 401, 403 |
 
-The route expects authentication middleware to populate `req.user` with `user_id` and `role`.
-Queue tickets are created by the Admin check-in transaction through the internal allocation
-helper; patients cannot create tickets directly. Estimated wait time uses the service duration
-multiplied by the number of tickets ahead.
+The route accepts authentication middleware populating `req.user` with `id`, `user_id`, or `sub`,
+and `role`. Member 5's shared JWT contract provides `req.user.id`. Queue tickets are created only
+by the Admin check-in transaction through `issueQueueTicket(client, appointment)`; patients cannot
+create tickets directly. Member 4 supplies a PostgreSQL transaction client and the helper does not
+commit or close it. Estimated wait time uses the service duration multiplied by tickets ahead.
+
+Member 4 may pass either the service-scoped or doctor-scoped appointment shape:
+
+```js
+// Service queue
+await issueQueueTicket(client, {
+  appointment_id: appointment.appointment_id,
+  service_id: appointment.service_id,
+});
+
+// Doctor queue used by Member 4
+await issueQueueTicket(client, {
+  appointmentId: appointment.appointment_id,
+  doctorId: appointment.doctor_id,
+});
+```
+
+Member 4 should use the exported `validateQueueStatusTransition(currentStatus, nextStatus)`
+before call-next or completion updates. Allowed transitions are:
+
+```text
+WAITING -> CALLED -> COMPLETED
+```
+
+Call Next and Complete remain Member 4 operations. Member 3 does not expose patient POST endpoints
+for ticket creation, calling or completion.
+
+For a separate UI-only patient ticket preview, open `/my-queue-demo.html`. Use
+`?status=CALLED` or `?status=COMPLETED` to preview those states. The demo uses separate demo HTML
+and JavaScript files and never calls `/api/queue/me` or changes the database. Staff check-in and
+queue calling remain outside Member 3 and belong to Member 4. The live page is
+`/my-queue.html`.
 
 ### Somethings (CRUD)
 
@@ -200,6 +241,54 @@ multiplied by the number of tickets ahead.
 | Method | Endpoint   | Description     | Status Codes |
 | ------ | ---------- | --------------- | ------------ |
 | `GET`  | `/persons` | Get all persons | 200          |
+
+---
+
+## Member 3 - Patient Queue Tracking
+
+Member 3 owns **F05 Patient Queue Status** and **F06 Digital Queue Ticket Generation**:
+patient queue-tracking pages, queue read logic, queue counters and queue tickets, and the reusable
+ticket-allocation helper.
+
+### Implemented files
+
+| Area       | Files                                                                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pages      | `src/public/my-queue.html`, `src/public/my-queue.css`, `src/public/my-queue.js`, `src/public/queue-check-in.html`, `src/public/queue-check-in.css` |
+| API        | `src/routers/Queue.router.js`                                                                                                                      |
+| Data logic | `src/models/Queue.model.js`                                                                                                                        |
+| Database   | `queue_counters` and `queue_tickets` in `schema.sql`                                                                                               |
+| Tests      | `__tests__/unit/Queue.model.test.js`, `__tests__/unit/Queue.router.test.js`                                                                        |
+
+### Patient queue behaviour
+
+- `GET /api/queue/me` returns only the authenticated patient's current-day ticket.
+- Ticket numbers restart per service and per local Singapore date.
+- The patient page shows the service, queue number, status, currently called number, tickets
+  ahead and a wait estimate based on the service duration.
+- A patient with no ticket receives a no-ticket/check-in explanation.
+- Tickets are created only through the reusable `issueQueueTicket(client, appointment)` helper
+  inside Member 4's Admin check-in transaction. It does not commit or close the transaction.
+- Repeated check-in calls reuse the same appointment ticket; concurrent check-ins use an atomic
+  counter.
+
+### Demo-only preview
+
+The demo URLs do not call the queue API, use real login data or change PostgreSQL records:
+
+- Ticket preview: `http://localhost:3000/my-queue-demo.html`
+- Currently Called preview: `http://localhost:3000/my-queue-demo.html?status=CALLED`
+- Complete preview: `http://localhost:3000/my-queue-demo.html?status=COMPLETED`
+
+The demo only previews ticket status. It does not provide staff check-in or queue calling. The
+live page `/my-queue.html` uses the live queue API and does not include demo-page JavaScript.
+
+### Integration dependencies
+
+- Member 2 provides appointment IDs, patient IDs, service IDs and appointment state.
+- Member 4 owns the Admin check-in transaction and call/complete operations.
+- Member 5 provides authentication and the `req.user.user_id` / `req.user.role` contract.
+- Member 1 provides active service records and service duration values used in the estimate.
 
 ---
 
@@ -312,10 +401,10 @@ Push / PR to main
 
 Set these in **Settings → Secrets and variables → Actions**:
 
-| Secret         | Example Value                                                          |
-| -------------- | ---------------------------------------------------------------------- |
+| Secret         | Example Value                                            |
+| -------------- | -------------------------------------------------------- |
 | `DATABASE_URL` | `postgresql://user:password@host/dbname?sslmode=require` |
-| `APP_PORT`     | `3001`                                                                 |
+| `APP_PORT`     | `3001`                                                   |
 
 ### GitHub Pages Setup
 

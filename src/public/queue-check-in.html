@@ -24,8 +24,15 @@
           <a class="nav-link" href="./my-appointments.html"
             ><span aria-hidden="true">▤</span> My Appointments</a
           >
-          <a class="nav-link" href="./my-queue.html"><span aria-hidden="true">◷</span> My Queue</a>
-          <a class="nav-link active" href="./queue-check-in.html" aria-current="page">
+          <a class="nav-link" href="./my-queue.html">
+            <span aria-hidden="true">◷</span> My Queue
+          </a>
+          <a
+            class="nav-link active"
+            href="./queue-check-in.html"
+            id="checkInNav"
+            aria-current="page"
+          >
             <span aria-hidden="true">✓</span> Queue Ticket &amp; Check-in
           </a>
           <a class="nav-link" href="./notifications.html"
@@ -73,7 +80,7 @@
             <span class="notice-icon" aria-hidden="true">i</span>
             <div>
               <h2 id="notice-title">Your ticket is issued at the clinic</h2>
-              <p>
+              <p id="noticeText">
                 Queue tickets are created by clinic staff when they check you in. Patients cannot
                 generate a queue ticket before check-in.
               </p>
