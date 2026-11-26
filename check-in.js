@@ -27,10 +27,11 @@ document.getElementById('clinic-date').textContent = new Intl.DateTimeFormat('en
 let appointments = null;
 let loading = false;
 let databaseCheckIn = false;
-const statusLabels = { booked: 'Booked', 'checked-in': 'Checked in', called: 'Called', completed: 'Completed' };
+const statusLabels = { booked: 'Booked', pending: 'Awaiting approval', 'checked-in': 'Checked in', called: 'Called', completed: 'Completed' };
 
 function visitStatus(appointment) {
   if (!appointment.queue) return 'booked';
+  if (appointment.queueStatus === 'PENDING_APPROVAL') return 'pending';
   if (appointment.queueStatus === 'CALLED') return 'called';
   if (appointment.queueStatus === 'COMPLETED') return 'completed';
   return 'checked-in';
@@ -63,7 +64,7 @@ function renderAppointments() {
   if (appointments === null) return;
   renderQueue();
   renderServiceBoard();
-  const nextArrival = appointments.filter((visit) => visitStatus(visit) === 'booked')
+  const nextArrival = appointments.filter((visit) => ['booked', 'pending'].includes(visitStatus(visit)))
     .sort((a, b) => a.time.localeCompare(b.time) || a.id - b.id)[0];
   const arrivalTime = document.getElementById('arrival-time');
   arrivalTime.hidden = !nextArrival;
@@ -73,7 +74,7 @@ function renderAppointments() {
   document.getElementById('arrival-details').textContent = nextArrival
     ? `Appointment #${nextArrival.id} · ${nextArrival.service} · ${nextArrival.doctor}` : '';
   document.getElementById('arrival-brief').hidden = false;
-  const checkedIn = appointments.filter((appointment) => appointment.queue).length;
+  const checkedIn = appointments.filter((visit) => visit.queue && visitStatus(visit) !== 'pending').length;
   updateCount(totalCount, appointments.length);
   updateCount(waitingCount, appointments.filter((row) => visitStatus(row) === 'checked-in').length);
   updateCount(completedCount, appointments.filter((row) => visitStatus(row) === 'completed').length);
@@ -137,16 +138,16 @@ function renderAppointments() {
     cell().append(appointment.queue ? ticketBadge(appointment.queue) : 'Not issued');
     const action = document.createElement('td');
     action.dataset.label = 'Action';
-    if (status === 'booked') {
+    if (status === 'pending') {
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = 'Check in';
+      button.textContent = 'Approve ticket';
       button.disabled = loading;
-      button.addEventListener('click', () => checkIn(appointment));
-      button.setAttribute('aria-label', `Check in ${appointment.patient}`);
+      button.addEventListener('click', () => approveTicket(appointment));
+      button.setAttribute('aria-label', `Approve ticket for ${appointment.patient}`);
       action.append(button);
     } else {
-      action.textContent = { 'checked-in': 'Checked in', called: 'Patient called', completed: 'Visit complete' }[status];
+      action.textContent = { booked: 'Awaiting ticket', 'checked-in': 'Ticket approved', called: 'Patient called', completed: 'Visit complete' }[status];
     }
     row.append(action);
     rowsElement.append(row);
@@ -268,7 +269,7 @@ function renderRoom(name) {
 function showReceptionView() {
   const views = {
     dashboard: ['Admin dashboard', 'Today’s appointments and consultation queues at a glance.'],
-    arrivals: ['Patient check-in', 'Confirm arrivals and issue queue tickets.'],
+    arrivals: ['Patient check-in', 'Confirm arrivals and approve existing queue tickets.'],
     queue: ['Queue management', 'Call the next patient and complete the current visit for each room.'],
   };
   const hash = location.hash.slice(1);
@@ -299,19 +300,18 @@ function setLoading(busy) {
   renderAppointments();
 }
 
-async function checkIn(appointment) {
-  if (loading || appointment.queue) return;
+async function approveTicket(appointment) {
+  if (loading || visitStatus(appointment) !== 'pending') return;
   messageElement.dataset.error = 'false';
   if (!databaseCheckIn) {
-    const next = appointments.filter((item) => item.room === appointment.room && item.queue).length + 1;
-    appointment.queue = `${appointment.room}-${String(next).padStart(3, '0')}`;
-    messageElement.textContent = `${appointment.patient} checked in · ${appointment.queue}`;
+    appointment.queueStatus = 'WAITING';
+    messageElement.textContent = `Ticket approved · ${appointment.queue} · ${appointment.patient}`;
     renderAppointments();
     return;
   }
 
   setLoading(true);
-  messageElement.textContent = `Checking in ${appointment.patient}…`;
+  messageElement.textContent = `Approving ${appointment.queue}…`;
   try {
     const response = await fetch(`/api/appointments/${appointment.id}/check-in`, {
       method: 'POST',
@@ -322,7 +322,8 @@ async function checkIn(appointment) {
     if (typeof data.queue !== 'string')
       throw new Error('The server did not return a queue number.');
     appointment.queue = data.queue;
-    messageElement.textContent = `${appointment.patient} checked in · ${appointment.queue}`;
+    appointment.queueStatus = 'WAITING';
+    messageElement.textContent = `Ticket approved · ${appointment.queue} · ${appointment.patient}`;
   } catch (error) {
     messageElement.dataset.error = 'true';
     messageElement.textContent =

@@ -35,7 +35,7 @@ test('call next respects room order and permits parallel visits in different roo
 test('concurrent calls in different services cannot double-book the same doctor', async (t) => {
   const db = await createDemoDatabase();
   t.after(() => db.close());
-  await db.exec("UPDATE appointments SET room = 'C' WHERE appointment_id = 3");
+  await db.exec("UPDATE appointments SET room = 'C' WHERE appointment_id = 3; UPDATE queue_tickets SET room = 'C' WHERE appointment_id = 3");
   for (const id of [2, 3]) await checkInAppointment(db, id);
   const results = await Promise.all([2, 3].map((id) => advanceQueue(db, id, 'call-next')));
   assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
@@ -56,7 +56,7 @@ test('appointments API returns usable sample rows without exposing persistence f
   assert.equal(new Set(appointments.map((row) => row.id)).size, appointments.length);
   for (const row of appointments) {
     for (const field of ['patient', 'doctor', 'service', 'time']) assert.ok(row[field]);
-    assert.equal(row.queue, undefined);
+    assert.equal(row.queueStatus, 'PENDING_APPROVAL');
   }
 });
 
@@ -68,7 +68,7 @@ test('API rejects writes and the next read still has the original samples', asyn
   }
   const data = await (await fetch(`${base}/api/appointments`)).json();
   assert.equal(data.appointments.length, 3);
-  assert.ok(data.appointments.every((row) => !row.queue));
+  assert.ok(data.appointments.every((row) => row.queueStatus === 'PENDING_APPROVAL'));
 });
 
 test('serves public pages and styles with their proper types', async () => {
@@ -134,7 +134,7 @@ test('database mode reads current bookings and excludes other dates and cancelle
   });
 });
 
-test('database check-in saves the visit and ticket together and handles retries', async (t) => {
+test('reception approves an existing ticket and preserves its identity on retries', async (t) => {
   const db = await createDemoDatabase();
   const dbServer = createServer(
     () => listTodayAppointments(db),
@@ -155,8 +155,10 @@ test('database check-in saves the visit and ticket together and handles retries'
   assert.equal((await post('invalid')).status, 400);
   assert.equal((await post(999)).status, 404);
   assert.equal((await fetch(`${url}/1/check-in`, { method: 'POST' })).status, 415);
+  const issued = (await db.query('SELECT * FROM queue_tickets ORDER BY ticket_id')).rows;
+  assert.equal((await advanceQueue(db, 1, 'call-next')).status, 409);
   const firstAndRepeat = await Promise.all([post(1), post(1)]);
-  assert.deepEqual(firstAndRepeat.map((response) => response.status).sort(), [200, 201]);
+  assert.deepEqual(firstAndRepeat.map((response) => response.status).sort(), [200, 200]);
   for (const response of firstAndRepeat)
     assert.deepEqual(await response.json(), { queue: 'A-001' });
 
@@ -164,7 +166,7 @@ test('database check-in saves the visit and ticket together and handles retries'
   assert.equal((await post(2)).status, 409);
   await db.exec("UPDATE appointments SET status = 'BOOKED' WHERE appointment_id = 2");
   const second = await post(2);
-  assert.equal(second.status, 201);
+  assert.equal(second.status, 200);
   assert.deepEqual(await second.json(), { queue: 'B-001' });
 
   await db.exec(`
@@ -176,13 +178,14 @@ test('database check-in saves the visit and ticket together and handles retries'
     SELECT a.status, q.ticket_id FROM appointments a
     LEFT JOIN queue_tickets q USING (appointment_id) WHERE a.appointment_id = 3
   `);
-  assert.deepEqual(afterFailure.rows, [{ status: 'BOOKED', ticket_id: null }]);
+  assert.deepEqual(afterFailure.rows, [{ status: 'BOOKED', ticket_id: issued[2].ticket_id }]);
   await db.exec('ALTER TABLE appointments DROP CONSTRAINT reject_test_check_in');
 
   const otherService = await post(3);
-  assert.equal(otherService.status, 201);
+  assert.equal(otherService.status, 200);
   assert.deepEqual(await otherService.json(), { queue: 'B-002' });
 
+  assert.deepEqual((await db.query('SELECT * FROM queue_tickets ORDER BY ticket_id')).rows, issued);
   const { appointments, checkInMode } = await (await fetch(url)).json();
   assert.equal(checkInMode, 'database');
   assert.deepEqual(
@@ -201,4 +204,14 @@ test('database check-in saves the visit and ticket together and handles retries'
       queue_status: 'WAITING',
     })),
   );
+});
+
+test('approval cannot create a missing ticket and pending tickets do not block an approved patient', async (t) => {
+  const db = await createDemoDatabase();
+  t.after(() => db.close());
+  await db.exec('DELETE FROM queue_tickets WHERE appointment_id = 1');
+  assert.equal((await checkInAppointment(db, 1)).status, 409);
+  assert.equal((await listTodayAppointments(db))[0].queue, undefined);
+  assert.equal((await checkInAppointment(db, 3)).queue, 'B-002');
+  assert.equal((await advanceQueue(db, 3, 'call-next')).queueStatus, 'CALLED');
 });

@@ -2,6 +2,8 @@
 module.exports = [
   {
     id: 1,
+    queue: 'A-001',
+    queueStatus: 'PENDING_APPROVAL',
     room: 'A',
     patient: 'Alex Tan',
     doctorId: 1,
@@ -11,6 +13,8 @@ module.exports = [
   },
   {
     id: 2,
+    queue: 'B-001',
+    queueStatus: 'PENDING_APPROVAL',
     room: 'B',
     patient: 'Sam Lee',
     doctor: 'Dr Sarah Lee',
@@ -20,6 +24,8 @@ module.exports = [
   },
   {
     id: 3,
+    queue: 'B-002',
+    queueStatus: 'PENDING_APPROVAL',
     room: 'B',
     patient: 'Jamie Ong',
     doctorId: 2,
