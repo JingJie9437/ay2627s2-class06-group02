@@ -80,6 +80,19 @@
           <ul id="service-load"></ul>
           <a class="text-link" href="#queue">Manage queues <span aria-hidden="true">&rarr;</span></a>
         </section>
+        <template id="queue-preview-template">
+          <li class="queue-preview-room">
+            <div class="queue-preview-heading"><h3></h3><span class="preview-count"></span></div>
+            <div class="preview-serving">
+              <h4><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM15 7v3m0 4v3"/></svg>Now serving</h4>
+              <div class="preview-people"><small>No active visit</small></div>
+            </div>
+            <div class="preview-next">
+              <h4><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Next in queue</h4>
+              <div class="preview-people"><small>No patients waiting</small></div>
+            </div>
+          </li>
+        </template>
         <section id="queue-panel" aria-label="Queue actions" hidden>
           <p id="no-rooms" hidden>No rooms scheduled today.</p>
         </section>
