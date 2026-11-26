@@ -158,6 +158,31 @@ async function loadDoctors() {
 
       actionsCell.appendChild(deactivateButton);
 
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.textContent = 'Delete';
+      deleteButton.addEventListener('click', async () => {
+        if (!confirm(`Permanently delete ${doctor.name}, their assignments and schedules?`)) return;
+
+        deleteButton.disabled = true;
+        try {
+          const response = await fetch(`/api/admin/doctors/${doctor.doctor_id}`, { method: 'DELETE' });
+          const result = await response.json();
+          if (!response.ok) {
+            alert(result.error || 'Unable to delete doctor.');
+            return;
+          }
+
+          await Promise.all([loadDoctors(), loadAssignmentOptions()]);
+        } catch (error) {
+          console.error('Error deleting doctor:', error);
+          alert('Unable to connect to the server.');
+        } finally {
+          deleteButton.disabled = false;
+        }
+      });
+      actionsCell.appendChild(deleteButton);
+
       });
 
 

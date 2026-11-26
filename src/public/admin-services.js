@@ -66,8 +66,12 @@ async function loadServices() {
         document.getElementById('serviceName').value = service.name;
         document.getElementById('description').value =
           service.description || '';
-        document.getElementById('duration').value =
-          service.duration_minutes;
+        const duration = document.getElementById('duration');
+        duration.value = service.duration_minutes;
+        if (!duration.value) {
+          duration.value = '';
+          alert('This service uses an older duration. Choose 15, 30, 45 or 60 minutes to save changes.');
+        }
 
         // Remember which service is being edited.
         const form = document.getElementById('serviceForm');
@@ -160,20 +164,11 @@ serviceForm.addEventListener('submit', async (event) => {
   const name = document.getElementById('serviceName').value.trim();
   const description = document.getElementById('description').value.trim();
   const durationInput = document.getElementById('duration');
-  const duration = durationInput.valueAsNumber;
+  const duration = Number(durationInput.value);
 
   // Validate the form.
   if (!name || name.length > 100) {
     alert('Enter a service name between 1 and 100 characters.');
-    return;
-  }
-
-  if (
-    !Number.isInteger(duration) ||
-    duration < Number(durationInput.min) ||
-    duration > Number(durationInput.max)
-  ) {
-    alert('Duration must be a whole number from 1 to 2,147,483,647 minutes.');
     return;
   }
 

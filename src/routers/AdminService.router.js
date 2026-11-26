@@ -1,7 +1,7 @@
 
 const express = require('express');
+const { isServiceDuration } = require('../validators/serviceDuration.validator');
 const {
-  isPositiveDatabaseInteger,
   parseDatabaseId
 } = require('../validators/databaseInteger.validator');
 const {
@@ -57,9 +57,9 @@ router.post('/', requireAdmin, async (req, res, next) => {
       });
     }
 
-    if (!isPositiveDatabaseInteger(duration_minutes)) {
+    if (!isServiceDuration(duration_minutes)) {
       return res.status(400).json({
-        error: 'Duration must be a whole number from 1 to 2,147,483,647 minutes.'
+        error: 'Choose a duration of 15, 30, 45 or 60 minutes.'
       });
     }
 
@@ -145,9 +145,9 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
       });
     }
 
-    if (!isPositiveDatabaseInteger(duration_minutes)) {
+    if (!isServiceDuration(duration_minutes)) {
       return res.status(400).json({
-        error: 'Duration must be a whole number from 1 to 2,147,483,647 minutes.'
+        error: 'Choose a duration of 15, 30, 45 or 60 minutes.'
       });
     }
 

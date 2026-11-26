@@ -10,6 +10,7 @@ const {
   createDoctor,
   updateDoctor,
   deactivateDoctor,
+  deleteDoctor,
   getDoctorServices,
   assignDoctorToService
 } = require('../models/Doctor.model');
@@ -163,7 +164,23 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
 });
 
 
- // GET /api/admin/doctors/:id/services
+router.delete('/:id', requireAdmin, async (req, res, next) => {
+  const doctorId = parseDatabaseId(req.params.id);
+  if (doctorId === null) return res.status(400).json({ error: 'Invalid doctor ID.' });
+
+  try {
+    const doctor = await deleteDoctor(doctorId);
+    if (!doctor) return res.status(404).json({ error: 'Doctor not found.' });
+    return res.json({ message: 'Doctor deleted successfully.', doctorId });
+  } catch (error) {
+    if (error.status === 409 || error.status === 503) {
+      return res.status(error.status).json({ error: error.message });
+    }
+    next(error);
+  }
+});
+
+// GET /api/admin/doctors/:id/services
 // View the services assigned to a doctor.
 router.get('/:id/services', requireAdmin, async (req, res, next) => {
   try {

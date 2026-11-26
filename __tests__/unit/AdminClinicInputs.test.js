@@ -41,23 +41,20 @@ test.each([
     duration_minutes: outOfRange,
   });
   expect(response.status).toBe(400);
-  expect(response.body.error).toMatch(/Duration/);
+  expect(response.body.error).toContain('15, 30, 45 or 60');
   expect(pool.query).not.toHaveBeenCalled();
 });
 
-test.each([25, 90, 2_147_483_647])(
-  'retains support for a duration of %i minutes',
-  async (duration) => {
-    const service = { service_id: 1, duration_minutes: duration };
-    pool.query.mockResolvedValueOnce({ rows: [service] });
-    const response = await adminRequest('post', services).send({
-      name: 'Consultation',
-      duration_minutes: duration,
-    });
-    expect(response.status).toBe(201);
-    expect(response.body).toEqual(service);
-  },
-);
+test.each([15, 30, 45, 60])('accepts a duration of %i minutes', async (duration) => {
+  const service = { service_id: 1, duration_minutes: duration };
+  pool.query.mockResolvedValueOnce({ rows: [service] });
+  const response = await adminRequest('post', services).send({
+    name: 'Consultation',
+    duration_minutes: duration,
+  });
+  expect(response.status).toBe(201);
+  expect(response.body).toEqual(service);
+});
 
 test.each([
   ['patch', `${services}/${outOfRange}`, { is_active: false }],
@@ -110,3 +107,39 @@ test.each([
 ])('rejects the invalid working period %s %s–%s', (date, start, end, message) => {
   expect(validateWorkingPeriod(date, start, end)).toContain(message);
 });
+
+test.each([
+  [null, [], 503],
+  ['appointments', [{ appointment_id: 8 }], 409],
+  ['appointments', [], 200],
+])('doctor deletion checks booking history (%p, %p)', async (table, appointments, status) => {
+  const client = {
+    query: jest.fn().mockResolvedValue({ rows: [] }),
+    release: jest.fn(),
+  };
+  client.query
+    .mockResolvedValueOnce({ rows: [] })
+    .mockResolvedValueOnce({ rows: [{ doctor_id: 1 }] })
+    .mockResolvedValueOnce({ rows: [{ table_name: table }] })
+    .mockResolvedValueOnce({ rows: appointments });
+  pool.connect.mockResolvedValueOnce(client);
+
+  const response = await adminRequest('delete', `${doctors}/1`);
+  expect(response.status).toBe(status);
+  const writes = client.query.mock.calls
+    .map(([sql]) => sql)
+    .filter((sql) => sql.startsWith('DELETE'));
+  expect(writes).toHaveLength(status === 200 ? 3 : 0);
+  expect(client.query).toHaveBeenLastCalledWith(status === 200 ? 'COMMIT' : 'ROLLBACK');
+  expect(client.release).toHaveBeenCalledTimes(1);
+});
+
+test.each([25, 75, '30'])(
+  'rejects a non-preset duration %p on create and edit',
+  async (duration) => {
+    const body = { name: 'Consultation', duration_minutes: duration };
+    expect((await adminRequest('post', services).send(body)).status).toBe(400);
+    expect((await adminRequest('patch', `${services}/1`).send(body)).status).toBe(400);
+    expect(pool.query).not.toHaveBeenCalled();
+  },
+);
