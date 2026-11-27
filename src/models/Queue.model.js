@@ -63,13 +63,16 @@ module.exports.issueQueueTicket = async function issueQueueTicket(client, appoin
   ]);
   if (existing.rows[0]) return existing.rows[0];
 
-  const { rows: dateRows } = await client.query(
-    "SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date AS queue_date",
-  );
+  const appointmentDate = appointment.appointment_date ?? appointment.appointmentDate;
+  const { rows: dateRows } = appointmentDate
+    ? await client.query('SELECT $1::date AS queue_date', [appointmentDate])
+    : await client.query(
+        "SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date AS queue_date",
+      );
   const queueDate = dateRows[0].queue_date;
-  const doctorScoped = Boolean(doctorId);
+  const doctorScoped = serviceId === undefined || serviceId === null;
   if (doctorScoped && !doctorId) {
-    throw new TypeError('A doctor id is required for the shared doctor-scoped queue');
+    throw new TypeError('A service id or doctor id is required to issue a queue ticket');
   }
   if (!doctorScoped && !serviceId) {
     throw new TypeError('A service id is required for the shared service-scoped queue');
@@ -87,8 +90,8 @@ module.exports.issueQueueTicket = async function issueQueueTicket(client, appoin
        ON CONFLICT (appointment_id) DO NOTHING
        RETURNING *`
     : `INSERT INTO queue_tickets
-        (appointment_id, service_id, queue_date, queue_number, status, checked_in_at)
-       VALUES ($1, $2, $3, $4, 'WAITING', CURRENT_TIMESTAMP)
+        (appointment_id, service_id, queue_date, queue_number, status)
+       VALUES ($1, $2, $3, $4, 'WAITING')
        ON CONFLICT (appointment_id) DO NOTHING
        RETURNING *`;
   const { rows: insertedRows } = await client.query(insertSql, [
@@ -131,10 +134,13 @@ module.exports.getMyQueue = async function getMyQueue(patientId) {
        (
          SELECT COUNT(*)::integer
          FROM queue_tickets AS ahead
+           JOIN appointments AS ahead_appointment
+             ON ahead_appointment.appointment_id = ahead.appointment_id
          WHERE ahead.service_id = ticket.service_id
            AND ahead.queue_date = ticket.queue_date
            AND ahead.queue_number < ticket.queue_number
            AND ahead.status IN ('WAITING', 'CALLED')
+           AND ahead_appointment.status IN ('CHECKED_IN', 'COMPLETED')
        ) AS tickets_ahead,
        service.duration_minutes AS service_duration_minutes
      FROM queue_tickets AS ticket
@@ -144,6 +150,7 @@ module.exports.getMyQueue = async function getMyQueue(patientId) {
        ON service.service_id = ticket.service_id
      WHERE appointment.user_id = $1
        AND ticket.queue_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date
+       AND appointment.status IN ('CHECKED_IN', 'COMPLETED')
      ORDER BY ticket.queue_number DESC
      LIMIT 1`,
       [patientIdValue],
@@ -169,10 +176,13 @@ module.exports.getMyQueue = async function getMyQueue(patientId) {
        (
          SELECT COUNT(*)::integer
          FROM queue_tickets AS ahead
+         JOIN appointments AS ahead_appointment
+           ON ahead_appointment.appointment_id = ahead.appointment_id
          WHERE ahead.doctor_id = ticket.doctor_id
            AND ahead.queue_date = ticket.queue_date
            AND ahead.queue_number < ticket.queue_number
            AND ahead.status IN ('WAITING', 'CALLED', 'IN_CONSULTATION')
+           AND ahead_appointment.status IN ('CHECKED_IN', 'COMPLETED')
        ) AS tickets_ahead,
        NULL::INTEGER AS service_duration_minutes
      FROM queue_tickets AS ticket
@@ -180,6 +190,7 @@ module.exports.getMyQueue = async function getMyQueue(patientId) {
        ON appointment.appointment_id = ticket.appointment_id
      WHERE appointment.user_id = $1
        AND ticket.queue_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date
+       AND appointment.status IN ('CHECKED_IN', 'COMPLETED')
      ORDER BY ticket.queue_number DESC
      LIMIT 1`,
     [patientIdValue],

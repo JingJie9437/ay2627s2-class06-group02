@@ -190,12 +190,14 @@ The app runs at `http://localhost:3000` by default.
 | `GET`  | `/api/queue/me` | Get the signed-in patient's queue ticket and status | 200, 401, 403 |
 
 The route accepts authentication middleware populating `req.user` with `id`, `user_id`, or `sub`,
-and `role`. Member 5's shared JWT contract provides `req.user.id`. Queue tickets are created only
-by the Admin check-in transaction through `issueQueueTicket(client, appointment)`; patients cannot
-create tickets directly. Member 4 supplies a PostgreSQL transaction client and the helper does not
-commit or close it. Estimated wait time uses the service duration multiplied by tickets ahead.
+and `role`. Member 5's shared JWT contract provides `req.user.id`. Authenticated appointment
+booking reserves a queue ticket by calling `issueQueueTicket(client, appointment)` in the same
+database transaction; patients cannot create tickets directly. Reception confirms the booked
+appointment, and the patient queue API exposes the ticket only after that confirmation. The
+allocator uses the appointment's scheduled date and leaves commit/rollback to its caller. Estimated
+wait time uses the service duration multiplied by confirmed tickets ahead.
 
-Member 4 may pass either the service-scoped or doctor-scoped appointment shape:
+The allocator accepts either the service-scoped or legacy doctor-scoped appointment shape:
 
 ```js
 // Service queue
@@ -204,7 +206,7 @@ await issueQueueTicket(client, {
   service_id: appointment.service_id,
 });
 
-// Doctor queue used by Member 4
+// Legacy doctor-scoped queue shape
 await issueQueueTicket(client, {
   appointmentId: appointment.appointment_id,
   doctorId: appointment.doctor_id,
@@ -266,11 +268,12 @@ ticket-allocation helper.
 - Ticket numbers restart per service and per local Singapore date.
 - The patient page shows the service, queue number, status, currently called number, tickets
   ahead and a wait estimate based on the service duration.
-- A patient with no ticket receives a no-ticket/check-in explanation.
-- Tickets are created only through the reusable `issueQueueTicket(client, appointment)` helper
-  inside Member 4's Admin check-in transaction. It does not commit or close the transaction.
-- Repeated check-in calls reuse the same appointment ticket; concurrent check-ins use an atomic
-  counter.
+- Booking reserves one ticket through the reusable `issueQueueTicket(client, appointment)` helper
+  inside the appointment transaction. The helper does not commit or close the transaction.
+- Reception confirms check-in before the ticket appears in the patient's My Queue page.
+- A patient without a confirmed ticket sees an explanation to check in with reception.
+- Repeated bookings/check-in retries do not duplicate an appointment ticket; concurrent allocations
+  use an atomic counter.
 
 ### Demo-only preview
 
@@ -283,10 +286,34 @@ The demo URLs do not call the queue API, use real login data or change PostgreSQ
 The demo only previews ticket status. It does not provide staff check-in or queue calling. The
 live page `/my-queue.html` uses the live queue API and does not include demo-page JavaScript.
 
+### Local authenticated queue demo
+
+The queue demo uses a separate PostgreSQL database and keeps authentication enabled. It is
+restricted to `localhost` and the database name `qnext_ticket_demo`; it does not reset the
+development database.
+
+1. Create an empty local PostgreSQL database named `qnext_ticket_demo` (for example with
+   `createdb qnext_ticket_demo`).
+2. Copy `.env.dev` to `.env.queue-demo`. Point `DATABASE_URL` to that local database and set a
+   private `JWT_SECRET`.
+3. Run `npm run reset:queue-demo` to create the schema, demo accounts, doctors and booking
+   services. No appointment or ticket is pre-created.
+4. Run `npm run start:queue-demo`, then sign in through the normal login page:
+   - Admin: `admin@qnext.sg` / `Admin12345` (or the value of `ADMIN_PASSWORD` in the env file)
+   - Patient: `patient@qnext.sg` / `Patient123`
+5. Sign in as the patient first and book an appointment from `/booking.html`. This reserves a
+   ticket in the same transaction. Sign in as Admin to approve check-in from the dashboard, then
+   return to the patient's `/my-queue.html` page to see the ticket. Use `/admin-queue.html` to call
+   and complete it.
+
+Run `npm run test:queue-demo` to exercise ticket allocation and the authenticated patient/admin
+workflow with temporary fake records. This test does not disable authentication or reset the
+database.
+
 ### Integration dependencies
 
 - Member 2 provides appointment IDs, patient IDs, service IDs and appointment state.
-- Member 4 owns the Admin check-in transaction and call/complete operations.
+- Member 4 confirms check-in and owns the call/complete operations.
 - Member 5 provides authentication and the `req.user.user_id` / `req.user.role` contract.
 - Member 1 provides active service records and service duration values used in the estimate.
 

@@ -87,6 +87,50 @@ describe('Queue.model - issueQueueTicket', () => {
     expect(client.query.mock.calls[2][0]).toContain('doctor_id');
     expect(client.query.mock.calls[3][1]).toEqual([5, 2, '2026-11-15', 1]);
   });
+
+  test('prefers the service-scoped schema when the appointment has both service and doctor ids', async () => {
+    const ticket = { ticket_id: 10, appointment_id: 6, service_id: 3, queue_number: 1 };
+    const client = {
+      query: jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ queue_date: '2026-11-15' }] })
+        .mockResolvedValueOnce({ rows: [{ queue_number: 1 }] })
+        .mockResolvedValueOnce({ rows: [ticket] }),
+    };
+
+    await expect(
+      issueQueueTicket(client, {
+        appointment_id: 6,
+        service_id: 3,
+        doctor_id: 2,
+      }),
+    ).resolves.toEqual(ticket);
+    expect(client.query.mock.calls[2][0]).toContain('ON CONFLICT (service_id, queue_date)');
+    expect(client.query.mock.calls[3][1]).toEqual([6, 3, '2026-11-15', 1]);
+  });
+
+  test('allocates a future appointment in its scheduled queue date', async () => {
+    const ticket = { ticket_id: 11, appointment_id: 7, service_id: 3, queue_number: 1 };
+    const client = {
+      query: jest
+        .fn()
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ queue_date: '2026-12-01' }] })
+        .mockResolvedValueOnce({ rows: [{ queue_number: 1 }] })
+        .mockResolvedValueOnce({ rows: [ticket] }),
+    };
+
+    await expect(
+      issueQueueTicket(client, {
+        appointment_id: 7,
+        service_id: 3,
+        appointment_date: '2026-12-01',
+      }),
+    ).resolves.toEqual(ticket);
+    expect(client.query.mock.calls[1]).toEqual(['SELECT $1::date AS queue_date', ['2026-12-01']]);
+    expect(client.query.mock.calls[3][1]).toEqual([7, 3, '2026-12-01', 1]);
+  });
 });
 
 describe('Queue.model - getMyQueue', () => {
@@ -123,6 +167,9 @@ describe('Queue.model - getMyQueue', () => {
       1,
       expect.stringContaining('appointment.user_id = $1'),
       [3],
+    );
+    expect(pool.query.mock.calls[0][0]).toContain(
+      "appointment.status IN ('CHECKED_IN', 'COMPLETED')",
     );
   });
 

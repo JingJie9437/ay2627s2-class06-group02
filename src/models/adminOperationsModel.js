@@ -108,7 +108,14 @@ async function checkInAppointment(appointmentId) {
     await client.query("UPDATE appointments SET status = 'CHECKED_IN' WHERE appointment_id = $1", [
       appointmentId,
     ]);
-    return ticket;
+    const {
+      rows: [checkedInTicket],
+    } = await client.query(
+      `UPDATE queue_tickets SET checked_in_at = CURRENT_TIMESTAMP
+       WHERE ticket_id = $1 RETURNING *`,
+      [ticket.ticket_id],
+    );
+    return checkedInTicket;
   });
 }
 

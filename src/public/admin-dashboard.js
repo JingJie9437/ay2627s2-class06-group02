@@ -78,8 +78,8 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.disabled = busy;
-        button.textContent = 'Approve ticket';
-        button.setAttribute('aria-label', `Approve ticket for ${appointment.full_name}`);
+        button.textContent = 'Check in patient';
+        button.setAttribute('aria-label', `Check in ${appointment.full_name}`);
         button.addEventListener('click', () => checkIn(appointment.appointment_id));
         actions.append(button);
       }

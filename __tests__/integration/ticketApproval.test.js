@@ -104,6 +104,35 @@ describe('Member 3 ticket to Member 4 reception approval', () => {
     }
   });
 
+  test('booking allocates a scheduled-day ticket that is hidden until reception confirms check-in', async () => {
+    const appointmentDate = (
+      await pool.query(
+        `SELECT ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date + 1)::text AS appointment_date`,
+      )
+    ).rows[0].appointment_date;
+    const response = await api
+      .post('/api/appointments')
+      .set('Cookie', patient.cookie)
+      .send({ serviceId, doctorId, date: appointmentDate, time: '10:00' })
+      .expect(201);
+    appointments.push(response.body.appointment_id);
+
+    expect(response.body.ticket).toBeUndefined();
+    const { rows } = await pool.query(
+      `SELECT queue_date::text, status, checked_in_at
+       FROM queue_tickets WHERE appointment_id = $1`,
+      [response.body.appointment_id],
+    );
+    expect(rows[0]).toEqual({
+      queue_date: appointmentDate,
+      status: 'WAITING',
+      checked_in_at: null,
+    });
+    await approve(response.body.appointment_id).expect(409);
+    const patientQueue = await api.get('/api/queue/me').set('Cookie', patient.cookie).expect(200);
+    expect(patientQueue.body.ticket).toBeNull();
+  });
+
   test('approval keeps the same ticket through concurrent retries, call and completion', async () => {
     const earlier = await issue(await booking('09:00'));
     const id = await booking('09:30');
@@ -113,10 +142,16 @@ describe('Member 3 ticket to Member 4 reception approval', () => {
         .rowCount,
     ).toBe(0);
     const ticket = await issue(id);
+    expect(ticket.checked_in_at).toBeNull();
     const expected = { ticket_id: ticket.ticket_id, queue_number: ticket.queue_number };
+    const hiddenQueue = await api.get('/api/queue/me').set('Cookie', patient.cookie).expect(200);
+    expect(hiddenQueue.body.ticket).toBeNull();
     await call(earlier.ticket_id).expect(409);
     const approvals = await Promise.all([approve(id).expect(200), approve(id).expect(200)]);
-    for (const response of approvals) expect(response.body.ticket).toMatchObject(expected);
+    for (const response of approvals) {
+      expect(response.body.ticket).toMatchObject(expected);
+      expect(response.body.ticket.checked_in_at).not.toBeNull();
+    }
     const queue = await api
       .get('/api/admin/queue')
       .query({ serviceId })
@@ -129,6 +164,7 @@ describe('Member 3 ticket to Member 4 reception approval', () => {
         ticketId: ticket.ticket_id,
         queueNumber: ticket.queue_number,
         status,
+        ...(status === 'WAITING' ? { ticketsAhead: 0 } : {}),
       });
     }
     await patientSees('WAITING');

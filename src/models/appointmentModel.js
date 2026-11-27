@@ -1,4 +1,5 @@
 const pool = require('./db');
+const { issueQueueTicket } = require('./Queue.model');
 
 async function createAppointment(userId, serviceId, doctorId, date, time) {
   // Validate IDs
@@ -57,8 +58,10 @@ async function createAppointment(userId, serviceId, doctorId, date, time) {
     throw new Error('Cannot book an appointment in the past');
   }
 
+  const client = await pool.connect();
   try {
-    const { rows } = await pool.query(
+    await client.query('BEGIN');
+    const { rows } = await client.query(
       `INSERT INTO appointments
                 (user_id, service_id, doctor_id, appointment_date, appointment_time)
              VALUES ($1, $2, $3, $4, $5)
@@ -66,8 +69,12 @@ async function createAppointment(userId, serviceId, doctorId, date, time) {
       [userId, serviceId, doctorId, date, time],
     );
 
+    await issueQueueTicket(client, rows[0]);
+    await client.query('COMMIT');
+
     return rows[0];
   } catch (error) {
+    await client.query('ROLLBACK');
     if (error.code === '23505' && error.constraint === 'appointments_doctor_slot_unique') {
       throw new Error('This appointment slot is already booked', {
         cause: error,
@@ -75,6 +82,8 @@ async function createAppointment(userId, serviceId, doctorId, date, time) {
     }
 
     throw error;
+  } finally {
+    client.release();
   }
 }
 
