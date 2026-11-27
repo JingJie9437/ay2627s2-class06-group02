@@ -1,10 +1,6 @@
-
 const express = require('express');
 
-const {
-  getActiveDoctors,
-  getDoctorsByService
-} = require('../models/Doctor.model');
+const { getActiveDoctors, getDoctorsByService } = require('../models/Doctor.model');
 
 const router = express.Router();
 
@@ -19,7 +15,7 @@ router.get('/', async (req, res, next) => {
 
       if (!Number.isSafeInteger(id) || id <= 0) {
         return res.status(400).json({
-          error: 'Invalid service ID.'
+          error: 'Invalid service ID.',
         });
       }
 
@@ -29,7 +25,6 @@ router.get('/', async (req, res, next) => {
 
     const doctors = await getActiveDoctors();
     return res.status(200).json(doctors);
-
   } catch (error) {
     next(error);
   }

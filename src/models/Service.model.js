@@ -1,19 +1,14 @@
-
 const pool = require('./db');
 
 // Get all services for the Admin Services page.
 async function getAllServices() {
-  const { rows } = await pool.query(
-    'SELECT * FROM services ORDER BY service_id'
-  );
+  const { rows } = await pool.query('SELECT * FROM services ORDER BY service_id');
   return rows;
 }
 
 // Get active services for the Patient Booking page.
 async function getActiveServices() {
-  const { rows } = await pool.query(
-    'SELECT * FROM services WHERE is_active = TRUE ORDER BY name'
-  );
+  const { rows } = await pool.query('SELECT * FROM services WHERE is_active = TRUE ORDER BY name');
   return rows;
 }
 
@@ -23,7 +18,7 @@ async function createService(name, description, durationMinutes) {
     `INSERT INTO services (name, description, duration_minutes)
      VALUES ($1, $2, $3)
      RETURNING *`,
-    [name, description, durationMinutes]
+    [name, description, durationMinutes],
   );
 
   return rows[0];
@@ -38,7 +33,7 @@ async function updateService(id, name, description, durationMinutes) {
          duration_minutes = $3
      WHERE service_id = $4
      RETURNING *`,
-    [name, description, durationMinutes, id]
+    [name, description, durationMinutes, id],
   );
 
   return rows[0];
@@ -54,7 +49,7 @@ async function deactivateService(id) {
     // Find and lock the service being changed.
     const serviceResult = await client.query(
       'SELECT * FROM services WHERE service_id = $1 FOR UPDATE',
-      [id]
+      [id],
     );
 
     if (serviceResult.rows.length === 0) {
@@ -64,13 +59,11 @@ async function deactivateService(id) {
 
     // Check that the appointments table exists.
     const tableResult = await client.query(
-      "SELECT to_regclass('public.appointments') AS table_name"
+      "SELECT to_regclass('public.appointments') AS table_name",
     );
 
     if (!tableResult.rows[0].table_name) {
-      const error = new Error(
-        'Cannot deactivate service until appointment data is available.'
-      );
+      const error = new Error('Cannot deactivate service until appointment data is available.');
       error.status = 503;
       throw error;
     }
@@ -84,13 +77,11 @@ async function deactivateService(id) {
             > (NOW() AT TIME ZONE 'Asia/Singapore')
         AND status = 'BOOKED'
       LIMIT 1`,
-      [id]
+      [id],
     );
 
     if (bookingResult.rows.length > 0) {
-      const error = new Error(
-        'Cannot deactivate a service with upcoming appointments.'
-      );
+      const error = new Error('Cannot deactivate a service with upcoming appointments.');
       error.status = 409;
       throw error;
     }
@@ -101,13 +92,12 @@ async function deactivateService(id) {
        SET is_active = FALSE
        WHERE service_id = $1
        RETURNING *`,
-      [id]
+      [id],
     );
 
     await client.query('COMMIT');
 
     return result.rows[0];
-
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -121,7 +111,7 @@ module.exports = {
   getActiveServices,
   createService,
   updateService,
-  deactivateService
+  deactivateService,
 };
 
 //$1 $2 $3 instead of true to prevent sql injection

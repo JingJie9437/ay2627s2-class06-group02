@@ -198,14 +198,18 @@ test.each([
     expect(lookupIndex).toBeGreaterThan(0);
     expect(queries[lookupIndex][1]).toEqual([1]);
     const queriesBeforeLookup = queries.slice(0, lookupIndex);
-    expect(queriesBeforeLookup.some(
-      ([sql]) => sql.includes('FROM doctors') && sql.includes('FOR UPDATE')
-    )).toBe(true);
+    expect(
+      queriesBeforeLookup.some(
+        ([sql]) => sql.includes('FROM doctors') && sql.includes('FOR UPDATE'),
+      ),
+    ).toBe(true);
   } else {
     expect(lookupIndex).toBe(-1);
   }
   if (status === 409) {
-    expect(response.body.error).toBe('Cannot change working hours that contain existing appointments.');
+    expect(response.body.error).toBe(
+      'Cannot change working hours that contain existing appointments.',
+    );
     expect(queries.some(([sql]) => sql.startsWith('UPDATE'))).toBe(false);
   } else {
     expect(response.body).toEqual(updated);

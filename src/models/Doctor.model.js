@@ -1,11 +1,8 @@
-
 const pool = require('./db');
 
 // Get all doctors for the Admin Doctor Management page.
 async function getAllDoctors() {
-  const { rows } = await pool.query(
-    'SELECT * FROM doctors ORDER BY doctor_id'
-  );
+  const { rows } = await pool.query('SELECT * FROM doctors ORDER BY doctor_id');
 
   return rows;
 }
@@ -15,7 +12,7 @@ async function getActiveDoctors() {
   const { rows } = await pool.query(
     `SELECT * FROM doctors
      WHERE is_active = TRUE
-     ORDER BY name`
+     ORDER BY name`,
   );
 
   return rows;
@@ -27,7 +24,7 @@ async function createDoctor(name, specialisation) {
     `INSERT INTO doctors (name, specialisation)
      VALUES ($1, $2)
      RETURNING *`,
-    [name, specialisation]
+    [name, specialisation],
   );
 
   return rows[0];
@@ -46,13 +43,13 @@ async function getDoctorsByService(serviceId) {
        AND d.is_active = TRUE
        AND s.is_active = TRUE
      ORDER BY d.name`,
-    [serviceId]
+    [serviceId],
   );
 
   return rows;
 }
 
- // Edit an existing doctor's profile.
+// Edit an existing doctor's profile.
 async function updateDoctor(id, name, specialisation) {
   const { rows } = await pool.query(
     `UPDATE doctors
@@ -60,12 +57,11 @@ async function updateDoctor(id, name, specialisation) {
          specialisation = $2
      WHERE doctor_id = $3
      RETURNING *`,
-    [name, specialisation, id]
+    [name, specialisation, id],
   );
 
   return rows[0];
 }
-
 
 async function deactivateDoctor(id) {
   const client = await pool.connect();
@@ -76,7 +72,7 @@ async function deactivateDoctor(id) {
     // Find and lock the doctor record.
     const doctorResult = await client.query(
       'SELECT * FROM doctors WHERE doctor_id = $1 FOR UPDATE',
-      [id]
+      [id],
     );
 
     if (doctorResult.rows.length === 0) {
@@ -94,13 +90,11 @@ async function deactivateDoctor(id) {
 
     // Do not deactivate unless appointment data is available.
     const tableResult = await client.query(
-      "SELECT to_regclass('public.appointments') AS table_name"
+      "SELECT to_regclass('public.appointments') AS table_name",
     );
 
     if (!tableResult.rows[0].table_name) {
-      const error = new Error(
-        'Cannot deactivate doctor until appointment data is available.'
-      );
+      const error = new Error('Cannot deactivate doctor until appointment data is available.');
       error.status = 503;
       throw error;
     }
@@ -114,13 +108,11 @@ async function deactivateDoctor(id) {
             > (NOW() AT TIME ZONE 'Asia/Singapore')
         AND status = 'BOOKED'
       LIMIT 1`,
-      [id]
+      [id],
     );
 
     if (bookingResult.rows.length > 0) {
-      const error = new Error(
-        'Cannot deactivate a doctor with upcoming appointments.'
-      );
+      const error = new Error('Cannot deactivate a doctor with upcoming appointments.');
       error.status = 409;
       throw error;
     }
@@ -131,12 +123,11 @@ async function deactivateDoctor(id) {
        SET is_active = FALSE
        WHERE doctor_id = $1
        RETURNING *`,
-      [id]
+      [id],
     );
 
     await client.query('COMMIT');
     return result.rows[0];
-
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -145,8 +136,7 @@ async function deactivateDoctor(id) {
   }
 }
 
-
- // Get the services assigned to a doctor.
+// Get the services assigned to a doctor.
 async function getDoctorServices(doctorId) {
   const { rows } = await pool.query(
     `SELECT s.service_id, s.name, s.description,
@@ -155,7 +145,7 @@ async function getDoctorServices(doctorId) {
      JOIN services s ON ds.service_id = s.service_id
      WHERE ds.doctor_id = $1
      ORDER BY s.name`,
-    [doctorId]
+    [doctorId],
   );
 
   return rows;
@@ -174,7 +164,7 @@ async function assignDoctorToService(doctorId, serviceId) {
        AND s.is_active = TRUE
      ON CONFLICT (doctor_id, service_id) DO NOTHING
      RETURNING *`,
-    [doctorId, serviceId]
+    [doctorId, serviceId],
   );
 
   return rows[0] || null;
@@ -230,7 +220,6 @@ async function deleteDoctor(id) {
   }
 }
 
-
 module.exports = {
   deleteDoctor,
   getAllDoctors,
@@ -240,5 +229,5 @@ module.exports = {
   updateDoctor,
   deactivateDoctor,
   getDoctorServices,
-  assignDoctorToService
+  assignDoctorToService,
 };

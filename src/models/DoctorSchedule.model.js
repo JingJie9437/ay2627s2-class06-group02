@@ -1,4 +1,3 @@
-
 const pool = require('./db');
 const { assertCurrentWorkingDate } = require('../validators/workingPeriod.validator');
 
@@ -14,7 +13,7 @@ async function getAllSchedules() {
        ds.end_time
      FROM doctor_schedules ds
      JOIN doctors d ON ds.doctor_id = d.doctor_id
-     ORDER BY ds.date, ds.start_time`
+     ORDER BY ds.date, ds.start_time`,
   );
 
   return rows;
@@ -34,7 +33,7 @@ async function getSchedulesByDoctor(doctorId) {
      JOIN doctors d ON ds.doctor_id = d.doctor_id
      WHERE ds.doctor_id = $1
      ORDER BY ds.date, ds.start_time`,
-    [doctorId]
+    [doctorId],
   );
 
   return rows;
@@ -54,7 +53,7 @@ async function createSchedule(doctorId, date, startTime, endTime) {
        FROM doctors
        WHERE doctor_id = $1
        FOR UPDATE`,
-      [doctorId]
+      [doctorId],
     );
 
     if (doctorResult.rows.length === 0) {
@@ -81,13 +80,11 @@ async function createSchedule(doctorId, date, startTime, endTime) {
          AND start_time < $4
          AND end_time > $3
        LIMIT 1`,
-      [doctorId, date, startTime, endTime]
+      [doctorId, date, startTime, endTime],
     );
 
     if (conflictResult.rows.length > 0) {
-      const error = new Error(
-        'This doctor already has an overlapping schedule.'
-      );
+      const error = new Error('This doctor already has an overlapping schedule.');
       error.status = 409;
       throw error;
     }
@@ -98,17 +95,15 @@ async function createSchedule(doctorId, date, startTime, endTime) {
          (doctor_id, date, start_time, end_time)
        VALUES ($1, $2, $3, $4)
        RETURNING *`,
-      [doctorId, date, startTime, endTime]
+      [doctorId, date, startTime, endTime],
     );
 
     await client.query('COMMIT');
 
     return rows[0];
-
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
-
   } finally {
     client.release();
   }
@@ -125,7 +120,7 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
       `SELECT doctor_id
        FROM doctor_schedules
        WHERE schedule_id = $1`,
-      [scheduleId]
+      [scheduleId],
     );
 
     if (current.rows.length === 0) {
@@ -142,13 +137,10 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
        FROM doctors
        WHERE doctor_id = $1
        FOR UPDATE`,
-      [doctorId]
+      [doctorId],
     );
 
-    if (
-      doctorResult.rows.length === 0 ||
-      !doctorResult.rows[0].is_active
-    ) {
+    if (doctorResult.rows.length === 0 || !doctorResult.rows[0].is_active) {
       const error = new Error('Doctor is unavailable.');
       error.status = 409;
       throw error;
@@ -160,7 +152,7 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
        FROM doctor_schedules
        WHERE schedule_id = $1
        FOR UPDATE`,
-      [scheduleId]
+      [scheduleId],
     );
 
     if (lockedSchedule.rows.length === 0) {
@@ -173,9 +165,9 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
 
     // Clinic-only databases have no appointments table. Check the original
     // working period while holding the doctor lock when bookings are available.
-    const { rows: [schema] } = await client.query(
-      "SELECT to_regclass('public.appointments') AS appointments"
-    );
+    const {
+      rows: [schema],
+    } = await client.query("SELECT to_regclass('public.appointments') AS appointments");
     if (schema.appointments) {
       // Older tables may lack a booked-duration snapshot. Treat those bookings
       // as possible overlaps since the current service duration can change.
@@ -197,7 +189,7 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
                 + booked.duration_minutes * INTERVAL '1 minute' > ds.date + ds.start_time
            )
          LIMIT 1`,
-        [scheduleId]
+        [scheduleId],
       );
 
       if (bookings.length > 0) {
@@ -217,13 +209,11 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
          AND start_time < $5
          AND end_time > $4
        LIMIT 1`,
-      [doctorId, scheduleId, date, startTime, endTime]
+      [doctorId, scheduleId, date, startTime, endTime],
     );
 
     if (conflict.rows.length > 0) {
-      const error = new Error(
-        'Updated working hours overlap another schedule.'
-      );
+      const error = new Error('Updated working hours overlap another schedule.');
       error.status = 409;
       throw error;
     }
@@ -236,22 +226,19 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
            end_time = $3
        WHERE schedule_id = $4
        RETURNING *`,
-      [date, startTime, endTime, scheduleId]
+      [date, startTime, endTime, scheduleId],
     );
 
     await client.query('COMMIT');
 
     return rows[0];
-
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
-
   } finally {
     client.release();
   }
 }
-
 
 async function deleteSchedule(scheduleId) {
   const client = await pool.connect();
@@ -264,7 +251,7 @@ async function deleteSchedule(scheduleId) {
       `SELECT doctor_id
        FROM doctor_schedules
        WHERE schedule_id = $1`,
-      [scheduleId]
+      [scheduleId],
     );
 
     if (current.rows.length === 0) {
@@ -281,7 +268,7 @@ async function deleteSchedule(scheduleId) {
        FROM doctors
        WHERE doctor_id = $1
        FOR UPDATE`,
-      [doctorId]
+      [doctorId],
     );
 
     // Lock and recheck the schedule.
@@ -290,7 +277,7 @@ async function deleteSchedule(scheduleId) {
        FROM doctor_schedules
        WHERE schedule_id = $1
        FOR UPDATE`,
-      [scheduleId]
+      [scheduleId],
     );
 
     if (schedule.rows.length === 0) {
@@ -303,14 +290,14 @@ async function deleteSchedule(scheduleId) {
     const schemaCheck = await client.query(
       `SELECT
          to_regclass('appointments') AS appointments,
-         to_regclass('services') AS services`
+         to_regclass('services') AS services`,
     );
 
     const tables = schemaCheck.rows[0];
 
     if (!tables.appointments || !tables.services) {
       const error = new Error(
-        'Cannot verify existing bookings. Appointment integration is required.'
+        'Cannot verify existing bookings. Appointment integration is required.',
       );
       error.status = 409;
       throw error;
@@ -338,13 +325,11 @@ async function deleteSchedule(scheduleId) {
            )
          )
        LIMIT 1`,
-      [scheduleId]
+      [scheduleId],
     );
 
     if (bookings.rows.length > 0) {
-      const error = new Error(
-        'Cannot delete a schedule with existing appointments.'
-      );
+      const error = new Error('Cannot delete a schedule with existing appointments.');
       error.status = 409;
       throw error;
     }
@@ -353,26 +338,23 @@ async function deleteSchedule(scheduleId) {
       `DELETE FROM doctor_schedules
        WHERE schedule_id = $1
        RETURNING *`,
-      [scheduleId]
+      [scheduleId],
     );
 
     await client.query('COMMIT');
     return rows[0];
-
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
-
   } finally {
     client.release();
   }
 }
-
 
 module.exports = {
   getAllSchedules,
   getSchedulesByDoctor,
   createSchedule,
   updateSchedule,
-  deleteSchedule
+  deleteSchedule,
 };

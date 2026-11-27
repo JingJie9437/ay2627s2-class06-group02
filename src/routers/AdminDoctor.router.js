@@ -1,8 +1,7 @@
-
 const express = require('express');
 const {
   isPositiveDatabaseInteger,
-  parseDatabaseId
+  parseDatabaseId,
 } = require('../validators/databaseInteger.validator');
 
 const {
@@ -12,7 +11,7 @@ const {
   deactivateDoctor,
   deleteDoctor,
   getDoctorServices,
-  assignDoctorToService
+  assignDoctorToService,
 } = require('../models/Doctor.model');
 const router = express.Router();
 
@@ -21,13 +20,13 @@ const router = express.Router();
 function requireAdmin(req, res, next) {
   if (!req.user) {
     return res.status(401).json({
-      error: 'Please log in first.'
+      error: 'Please log in first.',
     });
   }
 
   if (req.user.role !== 'ADMIN') {
     return res.status(403).json({
-      error: 'Admin access only.'
+      error: 'Admin access only.',
     });
   }
 
@@ -49,13 +48,9 @@ router.post('/', requireAdmin, async (req, res, next) => {
   try {
     const { name, specialisation } = req.body || {};
 
-    if (
-      typeof name !== 'string' ||
-      !name.trim() ||
-      name.trim().length > 100
-    ) {
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
       return res.status(400).json({
-        error: 'Enter a valid doctor name (1-100 characters).'
+        error: 'Enter a valid doctor name (1-100 characters).',
       });
     }
 
@@ -65,14 +60,11 @@ router.post('/', requireAdmin, async (req, res, next) => {
       specialisation.trim().length > 100
     ) {
       return res.status(400).json({
-        error: 'Enter a valid specialisation (1-100 characters).'
+        error: 'Enter a valid specialisation (1-100 characters).',
       });
     }
 
-    const doctor = await createDoctor(
-      name.trim(),
-      specialisation.trim()
-    );
+    const doctor = await createDoctor(name.trim(), specialisation.trim());
 
     return res.status(201).json(doctor);
   } catch (error) {
@@ -80,15 +72,14 @@ router.post('/', requireAdmin, async (req, res, next) => {
   }
 });
 
-
- // PATCH /api/admin/doctors/:id
+// PATCH /api/admin/doctors/:id
 router.patch('/:id', requireAdmin, async (req, res, next) => {
   try {
     const doctorId = parseDatabaseId(req.params.id);
 
     if (doctorId === null) {
       return res.status(400).json({
-        error: 'Invalid doctor ID.'
+        error: 'Invalid doctor ID.',
       });
     }
 
@@ -96,35 +87,28 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
 
     // DEACTIVATE DOCTOR
     if (Object.prototype.hasOwnProperty.call(body, 'is_active')) {
-    if (
-        body.is_active !== false ||
-        Object.keys(body).length !== 1
-    ) {
+      if (body.is_active !== false || Object.keys(body).length !== 1) {
         return res.status(400).json({
-        error: 'Invalid deactivation request.'
+          error: 'Invalid deactivation request.',
         });
-    }
+      }
 
-    const doctor = await deactivateDoctor(doctorId);
+      const doctor = await deactivateDoctor(doctorId);
 
-    if (!doctor) {
+      if (!doctor) {
         return res.status(404).json({
-        error: 'Doctor not found.'
+          error: 'Doctor not found.',
         });
-    }
+      }
 
-    return res.status(200).json(doctor);
+      return res.status(200).json(doctor);
     }
 
     const { name, specialisation } = req.body || {};
 
-    if (
-      typeof name !== 'string' ||
-      !name.trim() ||
-      name.trim().length > 100
-    ) {
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
       return res.status(400).json({
-        error: 'Enter a valid doctor name (1-100 characters).'
+        error: 'Enter a valid doctor name (1-100 characters).',
       });
     }
 
@@ -134,35 +118,29 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
       specialisation.trim().length > 100
     ) {
       return res.status(400).json({
-        error: 'Enter a valid specialisation (1-100 characters).'
+        error: 'Enter a valid specialisation (1-100 characters).',
       });
     }
 
-    const doctor = await updateDoctor(
-      doctorId,
-      name.trim(),
-      specialisation.trim()
-    );
+    const doctor = await updateDoctor(doctorId, name.trim(), specialisation.trim());
 
     if (!doctor) {
       return res.status(404).json({
-        error: 'Doctor not found.'
+        error: 'Doctor not found.',
       });
     }
 
     return res.status(200).json(doctor);
-
-    } catch (error) {
+  } catch (error) {
     if (error.status === 409 || error.status === 503) {
-        return res.status(error.status).json({
-        error: error.message
-        });
+      return res.status(error.status).json({
+        error: error.message,
+      });
     }
 
     next(error);
-    }
+  }
 });
-
 
 router.delete('/:id', requireAdmin, async (req, res, next) => {
   const doctorId = parseDatabaseId(req.params.id);
@@ -188,7 +166,7 @@ router.get('/:id/services', requireAdmin, async (req, res, next) => {
 
     if (doctorId === null) {
       return res.status(400).json({
-        error: 'Invalid doctor ID.'
+        error: 'Invalid doctor ID.',
       });
     }
 
@@ -209,24 +187,21 @@ router.post('/:id/services', requireAdmin, async (req, res, next) => {
 
     if (doctorId === null) {
       return res.status(400).json({
-        error: 'Invalid doctor ID.'
+        error: 'Invalid doctor ID.',
       });
     }
 
     if (!isPositiveDatabaseInteger(serviceId)) {
       return res.status(400).json({
-        error: 'Invalid service ID.'
+        error: 'Invalid service ID.',
       });
     }
 
-    const assignment = await assignDoctorToService(
-      doctorId,
-      serviceId
-    );
+    const assignment = await assignDoctorToService(doctorId, serviceId);
 
     if (!assignment) {
       return res.status(409).json({
-        error: 'Assignment already exists, or doctor/service is unavailable.'
+        error: 'Assignment already exists, or doctor/service is unavailable.',
       });
     }
 
@@ -235,6 +210,5 @@ router.post('/:id/services', requireAdmin, async (req, res, next) => {
     next(error);
   }
 });
-
 
 module.exports = router;

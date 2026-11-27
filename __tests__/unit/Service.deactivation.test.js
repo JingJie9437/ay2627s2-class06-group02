@@ -1,14 +1,11 @@
-
 jest.mock('../../src/models/db', () => ({
   query: jest.fn(),
-  connect: jest.fn()
+  connect: jest.fn(),
 }));
 
 const pool = require('../../src/models/db');
 
-const {
-  deactivateService
-} = require('../../src/models/Service.model');
+const { deactivateService } = require('../../src/models/Service.model');
 
 let client;
 
@@ -17,7 +14,7 @@ beforeEach(() => {
 
   client = {
     query: jest.fn(),
-    release: jest.fn()
+    release: jest.fn(),
   };
 
   pool.connect.mockResolvedValue(client);
@@ -28,15 +25,15 @@ describe('F03 Service Deactivation Protection', () => {
     client.query
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({
-        rows: [{ service_id: 1, is_active: true }]
+        rows: [{ service_id: 1, is_active: true }],
       })
       .mockResolvedValueOnce({
-        rows: [{ table_name: null }]
+        rows: [{ table_name: null }],
       })
       .mockResolvedValueOnce({});
 
     await expect(deactivateService(1)).rejects.toMatchObject({
-      status: 503
+      status: 503,
     });
 
     expect(client.query).toHaveBeenCalledWith('ROLLBACK');
@@ -47,18 +44,18 @@ describe('F03 Service Deactivation Protection', () => {
     client.query
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({
-        rows: [{ service_id: 1, is_active: true }]
+        rows: [{ service_id: 1, is_active: true }],
       })
       .mockResolvedValueOnce({
-        rows: [{ table_name: 'appointments' }]
+        rows: [{ table_name: 'appointments' }],
       })
       .mockResolvedValueOnce({
-        rows: [{ appointment_id: 10 }]
+        rows: [{ appointment_id: 10 }],
       })
       .mockResolvedValueOnce({});
 
     await expect(deactivateService(1)).rejects.toMatchObject({
-      status: 409
+      status: 409,
     });
 
     expect(client.query).toHaveBeenCalledWith('ROLLBACK');
@@ -69,22 +66,22 @@ describe('F03 Service Deactivation Protection', () => {
     const inactiveService = {
       service_id: 1,
       name: 'General Consultation',
-      is_active: false
+      is_active: false,
     };
 
     client.query
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({
-        rows: [{ service_id: 1, is_active: true }]
+        rows: [{ service_id: 1, is_active: true }],
       })
       .mockResolvedValueOnce({
-        rows: [{ table_name: 'appointments' }]
+        rows: [{ table_name: 'appointments' }],
       })
       .mockResolvedValueOnce({
-        rows: []
+        rows: [],
       })
       .mockResolvedValueOnce({
-        rows: [inactiveService]
+        rows: [inactiveService],
       })
       .mockResolvedValueOnce({});
 
@@ -99,7 +96,7 @@ describe('F03 Service Deactivation Protection', () => {
     client.query
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({
-        rows: []
+        rows: [],
       })
       .mockResolvedValueOnce({});
 

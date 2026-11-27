@@ -1,7 +1,6 @@
-
 jest.mock('../../src/models/db', () => ({
   query: jest.fn(),
-  connect: jest.fn()
+  connect: jest.fn(),
 }));
 
 const pool = require('../../src/models/db');
@@ -14,7 +13,7 @@ beforeEach(() => {
 
   client = {
     query: jest.fn(),
-    release: jest.fn()
+    release: jest.fn(),
   };
 
   pool.connect.mockResolvedValue(client);
@@ -38,7 +37,7 @@ describe('F04 Doctor Deactivation Protection', () => {
     const doctor = {
       doctor_id: 1,
       name: 'Dr Tan',
-      is_active: false
+      is_active: false,
     };
 
     client.query
@@ -57,15 +56,15 @@ describe('F04 Doctor Deactivation Protection', () => {
     client.query
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({
-        rows: [{ doctor_id: 1, is_active: true }]
+        rows: [{ doctor_id: 1, is_active: true }],
       })
       .mockResolvedValueOnce({
-        rows: [{ table_name: null }]
+        rows: [{ table_name: null }],
       })
       .mockResolvedValueOnce({});
 
     await expect(deactivateDoctor(1)).rejects.toMatchObject({
-      status: 503
+      status: 503,
     });
 
     expect(client.query).toHaveBeenCalledWith('ROLLBACK');
@@ -76,28 +75,25 @@ describe('F04 Doctor Deactivation Protection', () => {
     client.query
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({
-        rows: [{ doctor_id: 1, is_active: true }]
+        rows: [{ doctor_id: 1, is_active: true }],
       })
       .mockResolvedValueOnce({
-        rows: [{ table_name: 'appointments' }]
+        rows: [{ table_name: 'appointments' }],
       })
       .mockResolvedValueOnce({
-        rows: [{ appointment_id: 10 }]
+        rows: [{ appointment_id: 10 }],
       })
       .mockResolvedValueOnce({});
 
     await expect(deactivateDoctor(1)).rejects.toMatchObject({
-      status: 409
+      status: 409,
     });
 
     const bookingQuery = client.query.mock.calls.find(
-      ([sql]) => typeof sql === 'string' &&
-        sql.includes('FROM appointments')
+      ([sql]) => typeof sql === 'string' && sql.includes('FROM appointments'),
     );
 
-    expect(bookingQuery[0]).toContain(
-      'appointment_date + appointment_time'
-    );
+    expect(bookingQuery[0]).toContain('appointment_date + appointment_time');
     expect(bookingQuery[0]).toContain("status = 'BOOKED'");
 
     expect(client.query).toHaveBeenCalledWith('ROLLBACK');
@@ -108,20 +104,20 @@ describe('F04 Doctor Deactivation Protection', () => {
     const inactiveDoctor = {
       doctor_id: 1,
       name: 'Dr Tan',
-      is_active: false
+      is_active: false,
     };
 
     client.query
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({
-        rows: [{ doctor_id: 1, is_active: true }]
+        rows: [{ doctor_id: 1, is_active: true }],
       })
       .mockResolvedValueOnce({
-        rows: [{ table_name: 'appointments' }]
+        rows: [{ table_name: 'appointments' }],
       })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({
-        rows: [inactiveDoctor]
+        rows: [inactiveDoctor],
       })
       .mockResolvedValueOnce({});
 

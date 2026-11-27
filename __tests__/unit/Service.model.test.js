@@ -1,7 +1,6 @@
-
 jest.mock('../../src/models/db', () => ({
   query: jest.fn(),
-  connect: jest.fn()
+  connect: jest.fn(),
 }));
 
 const pool = require('../../src/models/db');
@@ -10,7 +9,7 @@ const {
   getAllServices,
   getActiveServices,
   createService,
-  updateService
+  updateService,
 } = require('../../src/models/Service.model');
 
 beforeEach(() => {
@@ -21,7 +20,7 @@ describe('F03 Clinic Services Model', () => {
   test('returns all services for Admin', async () => {
     const services = [
       { service_id: 1, name: 'General Consultation', is_active: true },
-      { service_id: 2, name: 'Health Screening', is_active: false }
+      { service_id: 2, name: 'Health Screening', is_active: false },
     ];
 
     pool.query.mockResolvedValue({ rows: services });
@@ -29,15 +28,11 @@ describe('F03 Clinic Services Model', () => {
     const result = await getAllServices();
 
     expect(result).toEqual(services);
-    expect(pool.query).toHaveBeenCalledWith(
-      'SELECT * FROM services ORDER BY service_id'
-    );
+    expect(pool.query).toHaveBeenCalledWith('SELECT * FROM services ORDER BY service_id');
   });
 
   test('retrieves only active services for patients', async () => {
-    const services = [
-      { service_id: 1, name: 'General Consultation', is_active: true }
-    ];
+    const services = [{ service_id: 1, name: 'General Consultation', is_active: true }];
 
     pool.query.mockResolvedValue({ rows: services });
 
@@ -45,7 +40,7 @@ describe('F03 Clinic Services Model', () => {
 
     expect(result).toEqual(services);
     expect(pool.query).toHaveBeenCalledWith(
-      'SELECT * FROM services WHERE is_active = TRUE ORDER BY name'
+      'SELECT * FROM services WHERE is_active = TRUE ORDER BY name',
     );
   });
 
@@ -54,22 +49,19 @@ describe('F03 Clinic Services Model', () => {
       service_id: 3,
       name: 'Health Screening',
       description: 'Basic health screening',
-      duration_minutes: 30
+      duration_minutes: 30,
     };
 
     pool.query.mockResolvedValue({ rows: [service] });
 
-    const result = await createService(
-      'Health Screening',
-      'Basic health screening',
-      30
-    );
+    const result = await createService('Health Screening', 'Basic health screening', 30);
 
     expect(result).toEqual(service);
-    expect(pool.query).toHaveBeenCalledWith(
-      expect.stringContaining('INSERT INTO services'),
-      ['Health Screening', 'Basic health screening', 30]
-    );
+    expect(pool.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO services'), [
+      'Health Screening',
+      'Basic health screening',
+      30,
+    ]);
   });
 
   test('updates an existing service duration', async () => {
@@ -77,30 +69,25 @@ describe('F03 Clinic Services Model', () => {
       service_id: 3,
       name: 'Health Screening',
       description: 'Basic health screening',
-      duration_minutes: 45
+      duration_minutes: 45,
     };
 
     pool.query.mockResolvedValue({ rows: [updatedService] });
 
-    const result = await updateService(
-      3,
-      'Health Screening',
-      'Basic health screening',
-      45
-    );
+    const result = await updateService(3, 'Health Screening', 'Basic health screening', 45);
 
     expect(result.duration_minutes).toBe(45);
-    expect(pool.query).toHaveBeenCalledWith(
-      expect.stringContaining('UPDATE services'),
-      ['Health Screening', 'Basic health screening', 45, 3]
-    );
+    expect(pool.query).toHaveBeenCalledWith(expect.stringContaining('UPDATE services'), [
+      'Health Screening',
+      'Basic health screening',
+      45,
+      3,
+    ]);
   });
 
   test('propagates database errors', async () => {
     pool.query.mockRejectedValue(new Error('Database unavailable'));
 
-    await expect(getAllServices()).rejects.toThrow(
-      'Database unavailable'
-    );
+    await expect(getAllServices()).rejects.toThrow('Database unavailable');
   });
 });

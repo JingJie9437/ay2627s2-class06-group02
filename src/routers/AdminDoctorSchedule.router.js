@@ -1,9 +1,8 @@
-
 const express = require('express');
 const { validateWorkingPeriod } = require('../validators/workingPeriod.validator');
 const {
   isPositiveDatabaseInteger,
-  parseDatabaseId
+  parseDatabaseId,
 } = require('../validators/databaseInteger.validator');
 
 const {
@@ -11,7 +10,7 @@ const {
   getSchedulesByDoctor,
   createSchedule,
   updateSchedule,
-  deleteSchedule
+  deleteSchedule,
 } = require('../models/DoctorSchedule.model');
 
 const router = express.Router();
@@ -21,13 +20,13 @@ const router = express.Router();
 function requireAdmin(req, res, next) {
   if (!req.user) {
     return res.status(401).json({
-      error: 'Please log in first.'
+      error: 'Please log in first.',
     });
   }
 
   if (req.user.role !== 'ADMIN') {
     return res.status(403).json({
-      error: 'Admin access only.'
+      error: 'Admin access only.',
     });
   }
 
@@ -45,7 +44,7 @@ router.get('/', requireAdmin, async (req, res, next) => {
 
       if (id === null) {
         return res.status(400).json({
-          error: 'Invalid doctor ID.'
+          error: 'Invalid doctor ID.',
         });
       }
 
@@ -55,7 +54,6 @@ router.get('/', requireAdmin, async (req, res, next) => {
 
     const schedules = await getAllSchedules();
     return res.status(200).json(schedules);
-
   } catch (error) {
     next(error);
   }
@@ -65,17 +63,12 @@ router.get('/', requireAdmin, async (req, res, next) => {
 // Create a new doctor working schedule
 router.post('/', requireAdmin, async (req, res, next) => {
   try {
-    const {
-      doctor_id,
-      date,
-      start_time,
-      end_time
-    } = req.body || {};
+    const { doctor_id, date, start_time, end_time } = req.body || {};
 
     // Validate doctor ID
     if (!isPositiveDatabaseInteger(doctor_id)) {
       return res.status(400).json({
-        error: 'Invalid doctor ID.'
+        error: 'Invalid doctor ID.',
       });
     }
 
@@ -85,15 +78,9 @@ router.post('/', requireAdmin, async (req, res, next) => {
     }
 
     // Create the schedule in PostgreSQL
-    const schedule = await createSchedule(
-      doctor_id,
-      date,
-      start_time,
-      end_time
-    );
+    const schedule = await createSchedule(doctor_id, date, start_time, end_time);
 
     return res.status(201).json(schedule);
-
   } catch (error) {
     next(error);
   }
@@ -108,15 +95,11 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
     // Validate schedule ID
     if (scheduleId === null) {
       return res.status(400).json({
-        error: 'Invalid schedule ID.'
+        error: 'Invalid schedule ID.',
       });
     }
 
-    const {
-      date,
-      start_time,
-      end_time
-    } = req.body || {};
+    const { date, start_time, end_time } = req.body || {};
 
     const validationError = validateWorkingPeriod(date, start_time, end_time);
     if (validationError) {
@@ -124,22 +107,15 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
     }
 
     // Update the schedule in PostgreSQL
-    const updatedSchedule = await updateSchedule(
-      scheduleId,
-      date,
-      start_time,
-      end_time
-    );
+    const updatedSchedule = await updateSchedule(scheduleId, date, start_time, end_time);
 
     return res.status(200).json(updatedSchedule);
-
   } catch (error) {
     next(error);
   }
 });
 
-
- // DELETE /api/admin/doctor-schedules/:id
+// DELETE /api/admin/doctor-schedules/:id
 // Remove a doctor's working schedule.
 router.delete('/:id', requireAdmin, async (req, res, next) => {
   try {
@@ -148,7 +124,7 @@ router.delete('/:id', requireAdmin, async (req, res, next) => {
     // Validate the schedule ID.
     if (scheduleId === null) {
       return res.status(400).json({
-        error: 'Invalid schedule ID.'
+        error: 'Invalid schedule ID.',
       });
     }
 
@@ -158,9 +134,8 @@ router.delete('/:id', requireAdmin, async (req, res, next) => {
 
     return res.status(200).json({
       message: 'Doctor schedule deleted successfully.',
-      schedule: deletedSchedule
+      schedule: deletedSchedule,
     });
-
   } catch (error) {
     next(error);
   }

@@ -4,10 +4,7 @@ const path = require('path');
 const authRouter = require('./routers/Auth.router');
 
 // Import route handlers
-const {
-  requireAuth,
-  requireRole
-} = require('./middlewares/auth.middleware');
+const { requireAuth, requireRole } = require('./middlewares/auth.middleware');
 const adminDoctorScheduleRouter = require('./routers/AdminDoctorSchedule.router');
 const adminServiceRouter = require('./routers/AdminService.router');
 const adminDoctorRouter = require('./routers/AdminDoctor.router');
@@ -15,7 +12,6 @@ const somethingRouter = require('./routers/Something.router');
 const serviceRouter = require('./routers/Service.router');
 const personRouter = require('./routers/Person.router');
 const doctorRouter = require('./routers/Doctor.router');
-
 
 const app = express();
 
@@ -35,27 +31,16 @@ app.use(
   '/api/admin/doctor-schedules',
   requireAuth,
   requireRole('ADMIN'),
-  adminDoctorScheduleRouter
+  adminDoctorScheduleRouter,
 );
 
-app.use(
-  '/api/admin/services',
-  requireAuth,
-  requireRole('ADMIN'),
-  adminServiceRouter
-);
+app.use('/api/admin/services', requireAuth, requireRole('ADMIN'), adminServiceRouter);
 
-app.use(
-  '/api/admin/doctors',
-  requireAuth,
-  requireRole('ADMIN'),
-  adminDoctorRouter
-);
+app.use('/api/admin/doctors', requireAuth, requireRole('ADMIN'), adminDoctorRouter);
 app.use('/somethings', somethingRouter);
 app.use('/api/services', serviceRouter);
 app.use('/persons', personRouter);
 app.use('/api/doctors', doctorRouter);
-
 
 // 404 handler — if no route above matched the request,
 // create a 404 error and pass it to the error handler below.
