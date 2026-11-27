@@ -1,4 +1,5 @@
 const pool = require('./db');
+const { activeAppointmentCondition } = require('./AppointmentProtection');
 
 // Get all doctors for the Admin Doctor Management page.
 async function getAllDoctors() {
@@ -99,20 +100,20 @@ async function deactivateDoctor(id) {
       throw error;
     }
 
-    // Check whether the doctor has upcoming appointments.
+    // Protect upcoming and in-progress appointments.
     const bookingResult = await client.query(
       `SELECT 1
       FROM appointments
       WHERE doctor_id = $1
-        AND (appointment_date + appointment_time)
-            > (NOW() AT TIME ZONE 'Asia/Singapore')
-        AND status = 'BOOKED'
+        AND ${activeAppointmentCondition}
       LIMIT 1`,
       [id],
     );
 
     if (bookingResult.rows.length > 0) {
-      const error = new Error('Cannot deactivate a doctor with upcoming appointments.');
+      const error = new Error(
+        'Cannot deactivate a doctor with upcoming or in-progress appointments.',
+      );
       error.status = 409;
       throw error;
     }

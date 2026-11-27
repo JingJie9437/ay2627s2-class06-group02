@@ -108,6 +108,61 @@ async function createSchedule(doctorId, date, startTime, endTime) {
     client.release();
   }
 }
+// Call while holding the doctor and schedule locks.
+async function hasAffectedBookings(client, scheduleId, replacement = {}) {
+  const {
+    rows: [schema],
+  } = await client.query("SELECT to_regclass('appointments') AS appointments");
+
+  // A clinic-only database has no local bookings to protect.
+  if (!schema.appointments) return false;
+
+  // When the booked duration is missing, protect any possible overlap.
+  // The current service duration may differ from the booked duration.
+  const { rows } = await client.query(
+    `SELECT 1
+     FROM doctor_schedules ds
+     JOIN appointments a
+       ON a.doctor_id = ds.doctor_id
+      AND a.appointment_date = ds.date
+     CROSS JOIN LATERAL (
+       SELECT (to_jsonb(a)->>'duration_minutes')::integer AS duration_minutes
+     ) booked
+     WHERE ds.schedule_id = $1
+       AND a.status IS DISTINCT FROM 'CANCELLED'
+       AND a.appointment_time < ds.end_time
+       AND (
+         booked.duration_minutes IS NULL
+         OR a.appointment_date + a.appointment_time
+            + booked.duration_minutes * INTERVAL '1 minute' > ds.date + ds.start_time
+       )
+       AND (
+         $2::date IS NULL
+         OR $2::date <> ds.date
+         OR (
+           booked.duration_minutes IS NULL
+           AND ($3::time > ds.start_time OR $4::time < ds.end_time)
+         )
+         OR (
+           booked.duration_minutes IS NOT NULL
+           AND (
+             a.appointment_time < $3::time
+             OR a.appointment_date + a.appointment_time
+                + booked.duration_minutes * INTERVAL '1 minute' > ds.date + $4::time
+           )
+         )
+       )
+     LIMIT 1`,
+    [
+      scheduleId,
+      replacement.date ?? null,
+      replacement.startTime ?? null,
+      replacement.endTime ?? null,
+    ],
+  );
+  return rows.length > 0;
+}
+
 // Update an existing doctor working schedule
 async function updateSchedule(scheduleId, date, startTime, endTime) {
   const client = await pool.connect();
@@ -163,40 +218,10 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
 
     assertCurrentWorkingDate(date);
 
-    // Clinic-only databases have no appointments table. Check the original
-    // working period while holding the doctor lock when bookings are available.
-    const {
-      rows: [schema],
-    } = await client.query("SELECT to_regclass('public.appointments') AS appointments");
-    if (schema.appointments) {
-      // Older tables may lack a booked-duration snapshot. Treat those bookings
-      // as possible overlaps since the current service duration can change.
-      const { rows: bookings } = await client.query(
-        `SELECT 1
-         FROM doctor_schedules ds
-         JOIN public.appointments a
-           ON a.doctor_id = ds.doctor_id
-          AND a.appointment_date = ds.date
-         CROSS JOIN LATERAL (
-           SELECT (to_jsonb(a)->>'duration_minutes')::integer AS duration_minutes
-         ) booked
-         WHERE ds.schedule_id = $1
-           AND a.status IS DISTINCT FROM 'CANCELLED'
-           AND a.appointment_time < ds.end_time
-           AND (
-             booked.duration_minutes IS NULL
-             OR a.appointment_date + a.appointment_time
-                + booked.duration_minutes * INTERVAL '1 minute' > ds.date + ds.start_time
-           )
-         LIMIT 1`,
-        [scheduleId],
-      );
-
-      if (bookings.length > 0) {
-        const error = new Error('Cannot change working hours that contain existing appointments.');
-        error.status = 409;
-        throw error;
-      }
+    if (await hasAffectedBookings(client, scheduleId, { date, startTime, endTime })) {
+      const error = new Error('Cannot change working hours that contain existing appointments.');
+      error.status = 409;
+      throw error;
     }
 
     // Check for overlaps with OTHER schedules
@@ -286,49 +311,7 @@ async function deleteSchedule(scheduleId) {
       throw error;
     }
 
-    // Refuse deletion if the appointment schema is unavailable.
-    const schemaCheck = await client.query(
-      `SELECT
-         to_regclass('appointments') AS appointments,
-         to_regclass('services') AS services`,
-    );
-
-    const tables = schemaCheck.rows[0];
-
-    if (!tables.appointments || !tables.services) {
-      const error = new Error(
-        'Cannot verify existing bookings. Appointment integration is required.',
-      );
-      error.status = 409;
-      throw error;
-    }
-
-    // Check bookings that overlap this working period.
-    const bookings = await client.query(
-      `SELECT a.appointment_id
-       FROM doctor_schedules ds
-       JOIN appointments a
-         ON a.doctor_id = ds.doctor_id
-        AND a.appointment_date = ds.date
-       LEFT JOIN services s
-         ON s.service_id = a.service_id
-       WHERE ds.schedule_id = $1
-         AND a.status <> 'CANCELLED'
-         AND (
-           s.service_id IS NULL
-           OR (
-             a.appointment_time < ds.end_time
-             AND (
-               a.appointment_time
-               + s.duration_minutes * INTERVAL '1 minute'
-             ) > ds.start_time
-           )
-         )
-       LIMIT 1`,
-      [scheduleId],
-    );
-
-    if (bookings.rows.length > 0) {
+    if (await hasAffectedBookings(client, scheduleId)) {
       const error = new Error('Cannot delete a schedule with existing appointments.');
       error.status = 409;
       throw error;

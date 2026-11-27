@@ -33,6 +33,14 @@ function adminRequest(method, path) {
   return request(app)[method](path).set('Authorization', `Bearer ${adminToken}`);
 }
 
+test.each([services, doctors, schedules])('protects %s with the admin role', async (path) => {
+  const patientToken = jwt.sign({ sub: '2', role: 'PATIENT' }, testSecret);
+  await request(app).get(path).expect(401);
+  await request(app).get(path).set('Authorization', `Bearer ${patientToken}`).expect(403);
+  expect(pool.query).not.toHaveBeenCalled();
+  expect(pool.connect).not.toHaveBeenCalled();
+});
+
 test.each([
   ['post', services],
   ['patch', `${services}/1`],
@@ -56,6 +64,41 @@ test.each([15, 30, 45, 60])('accepts a duration of %i minutes', async (duration)
   expect(response.status).toBe(201);
   expect(response.body).toEqual(service);
 });
+
+test.each([
+  ['post', services],
+  ['patch', `${services}/1`],
+])('%s %s reports a duplicate service name as a conflict', async (method, path) => {
+  pool.query.mockRejectedValueOnce(Object.assign(new Error('duplicate key'), { code: '23505' }));
+
+  const response = await adminRequest(method, path).send({
+    name: 'Existing consultation',
+    duration_minutes: 30,
+  });
+
+  expect(response.status).toBe(409);
+  expect(response.body.error).toBe('Service name already exists.');
+});
+
+test('reports a duplicate or unavailable doctor-service assignment as a conflict', async () => {
+  pool.query.mockResolvedValueOnce({ rows: [] });
+
+  const response = await adminRequest('post', `${doctors}/1/services`).send({ service_id: 2 });
+
+  expect(response.status).toBe(409);
+  expect(response.body.error).toMatch(
+    /Assignment already exists, or doctor\/service is unavailable/,
+  );
+  expect(pool.query).toHaveBeenCalledTimes(1);
+});
+
+test.each(['2147483648', '1e2', '1&serviceId=2'])(
+  'rejects invalid public doctor-filter service ID %s before querying PostgreSQL',
+  async (parameter) => {
+    await request(app).get(`/api/doctors?serviceId=${parameter}`).expect(400);
+    expect(pool.query).not.toHaveBeenCalled();
+  },
+);
 
 test.each([
   ['patch', `${services}/${outOfRange}`, { is_active: false }],
@@ -171,16 +214,39 @@ test.each([25, 75, '30'])(
   },
 );
 
+test.each(['put', 'delete'])(
+  '%s rolls back without changing a schedule if the booking query fails',
+  async (method) => {
+    const client = {
+      query: jest.fn(async (sql) => {
+        if (sql.includes('to_regclass')) return { rows: [{ appointments: 'appointments' }] };
+        if (sql.includes('JOIN appointments')) throw new Error('Booking lookup failed');
+        return { rows: [{ doctor_id: 1, schedule_id: 1, is_active: true }] };
+      }),
+      release: jest.fn(),
+    };
+    pool.connect.mockResolvedValueOnce(client);
+    const operation = adminRequest(method, `${schedules}/1`);
+
+    const response = await (method === 'put' ? operation.send(workingPeriod) : operation);
+
+    expect(response.status).toBe(500);
+    expect(client.query.mock.calls.some(([sql]) => /^(UPDATE|DELETE)/.test(sql))).toBe(false);
+    expect(client.query).toHaveBeenLastCalledWith('ROLLBACK');
+    expect(client.release).toHaveBeenCalledTimes(1);
+  },
+);
+
 test.each([
   ['clinic-only database', null, [], 200],
   ['schedule without overlapping bookings', 'appointments', [], 200],
-  ['schedule with an overlapping booking', 'appointments', [{}], 409],
+  ['schedule with a booking excluded by the edit', 'appointments', [{}], 409],
 ])('editing a %s checks the original working period', async (_label, table, bookings, status) => {
   const updated = { schedule_id: 1, ...workingPeriod };
   const client = {
     query: jest.fn(async (sql) => {
       if (sql.includes('to_regclass')) return { rows: [{ appointments: table }] };
-      if (sql.includes('JOIN public.appointments')) return { rows: bookings };
+      if (sql.includes('JOIN appointments')) return { rows: bookings };
       if (sql.includes('schedule_id <>')) return { rows: [] };
       if (sql.startsWith('UPDATE')) return { rows: [updated] };
       return { rows: [{ doctor_id: 1, schedule_id: 1, is_active: true }] };
@@ -193,10 +259,15 @@ test.each([
 
   expect(response.status).toBe(status);
   const queries = client.query.mock.calls;
-  const lookupIndex = queries.findIndex(([sql]) => sql.includes('JOIN public.appointments'));
+  const lookupIndex = queries.findIndex(([sql]) => sql.includes('JOIN appointments'));
   if (table) {
     expect(lookupIndex).toBeGreaterThan(0);
-    expect(queries[lookupIndex][1]).toEqual([1]);
+    expect(queries[lookupIndex][1]).toEqual([
+      1,
+      workingPeriod.date,
+      workingPeriod.start_time,
+      workingPeriod.end_time,
+    ]);
     const queriesBeforeLookup = queries.slice(0, lookupIndex);
     expect(
       queriesBeforeLookup.some(
@@ -218,3 +289,39 @@ test.each([
   expect(client.query).toHaveBeenLastCalledWith(status === 200 ? 'COMMIT' : 'ROLLBACK');
   expect(client.release).toHaveBeenCalledTimes(1);
 });
+
+test.each([
+  ['clinic-only database', null, [], 200],
+  ['no overlapping bookings', 'appointments', [], 200],
+  ['overlapping booking', 'appointments', [{}], 409],
+])(
+  'deleting a past schedule with %s protects existing bookings',
+  async (_label, table, bookings, status) => {
+    const schedule = { schedule_id: 1, doctor_id: 1, date: '1111-01-01' };
+    const client = {
+      query: jest.fn(async (sql) => {
+        if (sql.includes('to_regclass')) return { rows: [{ appointments: table }] };
+        if (sql.includes('JOIN appointments')) return { rows: bookings };
+        return { rows: [schedule] };
+      }),
+      release: jest.fn(),
+    };
+    pool.connect.mockResolvedValueOnce(client);
+
+    const response = await adminRequest('delete', `${schedules}/1`);
+
+    expect(response.status).toBe(status);
+    const queries = client.query.mock.calls;
+    const lookup = queries.find(([sql]) => sql.includes('JOIN appointments'));
+    expect(Boolean(lookup)).toBe(Boolean(table));
+    if (lookup) expect(lookup[1]).toEqual([1, null, null, null]);
+    expect(queries.some(([sql]) => sql.startsWith('DELETE'))).toBe(status === 200);
+    if (status === 200) {
+      expect(response.body.schedule).toEqual(schedule);
+    } else {
+      expect(response.body.error).toBe('Cannot delete a schedule with existing appointments.');
+    }
+    expect(client.query).toHaveBeenLastCalledWith(status === 200 ? 'COMMIT' : 'ROLLBACK');
+    expect(client.release).toHaveBeenCalledTimes(1);
+  },
+);

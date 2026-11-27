@@ -1,4 +1,5 @@
 const pool = require('./db');
+const { activeAppointmentCondition } = require('./AppointmentProtection');
 
 // Get all services for the Admin Services page.
 async function getAllServices() {
@@ -68,20 +69,20 @@ async function deactivateService(id) {
       throw error;
     }
 
-    // Check for future bookings that would be affected.
+    // Protect upcoming and in-progress appointments.
     const bookingResult = await client.query(
       `SELECT 1
       FROM appointments
       WHERE service_id = $1
-        AND (appointment_date + appointment_time)
-            > (NOW() AT TIME ZONE 'Asia/Singapore')
-        AND status = 'BOOKED'
+        AND ${activeAppointmentCondition}
       LIMIT 1`,
       [id],
     );
 
     if (bookingResult.rows.length > 0) {
-      const error = new Error('Cannot deactivate a service with upcoming appointments.');
+      const error = new Error(
+        'Cannot deactivate a service with upcoming or in-progress appointments.',
+      );
       error.status = 409;
       throw error;
     }

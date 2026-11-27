@@ -121,10 +121,13 @@ function renderCalendar() {
   const month = calendarMonth.getUTCMonth();
   const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const monthKey = calendarMonth.toISOString().slice(0, 7);
-  const matchesByDate = Map.groupBy(
-    visibleSchedules.filter((schedule) => schedule.date.startsWith(monthKey)),
-    (schedule) => schedule.date,
-  );
+  const matchesByDate = new Map();
+  for (const schedule of visibleSchedules) {
+    if (!schedule.date.startsWith(monthKey)) continue;
+    const entries = matchesByDate.get(schedule.date) ?? [];
+    entries.push(schedule);
+    matchesByDate.set(schedule.date, entries);
+  }
 
   for (let index = 0; index < Math.ceil((offset + days) / 7) * 7; index++) {
     const cell = document.createElement('div');

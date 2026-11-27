@@ -80,8 +80,9 @@
     if (response.status === 401 || response.status === 403) {
       throw new Error('Please log in as Admin to manage clinic records.');
     }
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Unable to complete this request.');
+    const result = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(result?.error || 'Unable to complete this request.');
+    if (result === null) throw new Error('The server returned an unexpected response.');
     return result;
   }
 
