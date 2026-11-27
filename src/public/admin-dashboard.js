@@ -1,6 +1,6 @@
 /* global AdminUI */
 (() => {
-  const { byId, message, request, authorize, cell, option, ticketLabel, today } = AdminUI;
+  const { view, byId, message, request, authorize, cell, option, ticketLabel, today } = AdminUI;
   const summaryCounts = {
     totalCount: 'appointments',
     checkedInCount: 'checked_in',
@@ -13,6 +13,15 @@
   let rows = [];
   let optionDate;
   byId('date').value = today();
+  const checkInView = view === 'check-in';
+  if (view !== 'dashboard') {
+    const title = checkInView ? 'Patient Check-In' : 'Appointments';
+    document.querySelector('h1').textContent = title;
+    document.title = title + ' | QNext';
+    document.querySelector('.kpis').hidden = true;
+    byId('roster-title').textContent = checkInView ? "Today's arrivals" : 'Appointment search';
+    byId('date').readOnly = checkInView;
+  }
   function setBusy(value) {
     busy = value;
     byId('refresh').disabled = value;
@@ -65,12 +74,14 @@
       view.addEventListener('click', () => details(appointment));
       actions.append(view);
       if (
+        checkInView &&
         appointment.status === 'BOOKED' &&
         appointment.appointment_date === today() &&
         !appointment.ticket_id
       ) {
         actions.append('Awaiting ticket');
       } else if (
+        checkInView &&
         appointment.status === 'BOOKED' &&
         appointment.appointment_date === today() &&
         appointment.queue_status === 'WAITING'
@@ -174,7 +185,7 @@
       render();
       await load();
       message(
-        `Ticket ${ticketLabel(ticket.queue_number)} approved. Open the queue console to call the patient.`,
+        `Ticket ${ticketLabel(ticket.queue_number)} approved. Open Queue Management to call the patient.`,
       );
     } catch (error) {
       message(saved ? `Check-in was saved; refresh failed: ${error.message}` : error.message, true);

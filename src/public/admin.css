@@ -14,8 +14,8 @@ body {
 aside {
   width: 235px;
   flex-shrink: 0;
-  padding: 32px 24px;
-  background: #142b49;
+  padding: 28px 16px;
+  background: #192d43;
   color: #cbd5e1;
 }
 .brand {
@@ -24,16 +24,57 @@ aside {
   font-weight: 700;
   text-decoration: none;
 }
+.portal-label {
+  color: #a7e3de;
+  font-size: 12px;
+  font-weight: 700;
+}
 nav {
-  margin-top: 36px;
+  margin-top: 24px;
+}
+.nav-group + .nav-group {
+  border-top: 1px solid #405369;
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.nav-group p {
+  margin: 0 10px 6px;
+  color: #b6c9dc;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
 }
 nav a {
-  display: block;
-  background: #0d9488;
-  color: white;
-  border-radius: 8px;
-  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #f0f5fb;
+  border-radius: 7px;
+  padding: 10px;
+  font-size: 15px;
   text-decoration: none;
+}
+nav a svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+nav a:hover {
+  background: #2b455f;
+}
+nav a[aria-current='page'] {
+  background: #365f9e;
+  color: white;
+  font-weight: 700;
+}
+nav a:focus-visible {
+  outline-color: #9cdedc;
 }
 main {
   padding: 40px;
@@ -131,8 +172,7 @@ th {
     width: 100%;
     padding: 16px 24px;
   }
-  aside p,
-  nav {
+  .portal-label {
     display: none;
   }
   main {
@@ -150,13 +190,6 @@ th {
   }
 }
 
-nav a {
-  background: transparent;
-  margin-bottom: 8px;
-}
-nav a[aria-current='page'] {
-  background: #0d9488;
-}
 aside > button {
   margin-top: 32px;
   width: 100%;
@@ -250,9 +283,18 @@ select:focus-visible {
 }
 @media (max-width: 800px) {
   nav {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
     gap: 8px;
     margin-top: 12px;
+  }
+  .nav-group + .nav-group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .nav-group p {
+    margin: 5px 8px;
   }
   nav a {
     padding: 8px;

@@ -12,13 +12,8 @@
   <body>
     <aside>
       <a class="brand" href="admin-dashboard.html">QNext</a>
-      <p>Clinic administration</p>
-      <nav aria-label="Admin">
-        <a href="admin-dashboard.html" aria-current="page">Dashboard &amp; search</a
-        ><a href="admin-queue.html">Queue console</a>
-        <a href="admin-services.html">Clinic services</a>
-        <a href="admin-doctors.html">Doctors</a>
-      </nav>
+      <p class="portal-label">Admin portal</p>
+      <nav aria-label="Admin navigation" id="admin-nav"></nav>
       <button id="logout" type="button">Log out</button>
     </aside>
     <main>
@@ -55,7 +50,7 @@
           </section>
         </div>
         <section>
-          <h2>Appointments</h2>
+          <h2 id="roster-title">Appointments</h2>
           <form id="filters" class="filters">
             <label>Date<input id="date" type="date" required /></label
             ><label

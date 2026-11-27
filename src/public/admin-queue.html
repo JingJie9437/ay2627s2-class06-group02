@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Queue console | QNext</title>
+    <title>Queue Management | QNext</title>
     <link rel="stylesheet" href="admin.css" />
     <script src="js/auth-session.js" defer></script>
     <script src="admin-common.js" defer></script>
@@ -12,20 +12,15 @@
   <body>
     <aside>
       <a class="brand" href="admin-dashboard.html">QNext</a>
-      <p>Clinic administration</p>
-      <nav aria-label="Admin">
-        <a href="admin-dashboard.html">Dashboard &amp; search</a
-        ><a href="admin-queue.html" aria-current="page">Queue console</a>
-        <a href="admin-services.html">Clinic services</a>
-        <a href="admin-doctors.html">Doctors</a>
-      </nav>
+      <p class="portal-label">Admin portal</p>
+      <nav aria-label="Admin navigation" id="admin-nav"></nav>
       <button id="logout" type="button">Log out</button>
     </aside>
     <main>
       <header>
         <div>
           <p class="eyebrow">CLINIC OPERATIONS</p>
-          <h1>Queue console</h1>
+          <h1>Queue Management</h1>
           <p id="welcome">Verifying your account…</p>
         </div>
         <button id="refresh" type="button">Refresh</button>
