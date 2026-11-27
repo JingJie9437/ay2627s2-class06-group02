@@ -49,6 +49,7 @@ function refreshMinimumDate() {
 }
 refreshMinimumDate();
 scheduleDate.addEventListener('focus', refreshMinimumDate);
+window.addEventListener('focus', refreshMinimumDate);
 
 function clinicScheduleStatus(schedule, now) {
   return new Date(schedule.date + 'T' + schedule.end_time + '+08:00') > now ? 'Scheduled' : 'Past';

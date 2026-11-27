@@ -6,7 +6,12 @@ jest.mock('../../src/models/db', () => ({
   connect: jest.fn(),
 }));
 
+jest.mock('../../src/models/User.model', () => ({
+  findUserById: jest.fn(),
+}));
+
 const pool = require('../../src/models/db');
+const { findUserById } = require('../../src/models/User.model');
 const app = require('../../src/app');
 const { createSchedule, updateSchedule } = require('../../src/models/DoctorSchedule.model');
 const { validateWorkingPeriod } = require('../../src/validators/workingPeriod.validator');
@@ -21,6 +26,11 @@ const workingPeriod = { date: '2099-06-01', start_time: '09:00', end_time: '10:0
 
 beforeEach(() => {
   jest.replaceProperty(process, 'env', { ...process.env, JWT_SECRET: testSecret });
+  findUserById.mockImplementation(async (id) => ({
+    id,
+    role: id === 1 ? 'ADMIN' : 'PATIENT',
+    status: 'ACTIVE',
+  }));
 });
 
 afterEach(() => {

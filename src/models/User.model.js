@@ -37,6 +37,27 @@ module.exports.findUserById = async function findUserById(id) {
   return rows[0];
 };
 
+module.exports.findUserForPasswordChange = async function findUserForPasswordChange(id) {
+  const { rows } = await pool.query(
+    `SELECT user_id AS id, password_hash AS "passwordHash", locked_until AS "lockedUntil", status
+     FROM users WHERE user_id = $1`,
+    [id],
+  );
+  return rows[0];
+};
+
+module.exports.updatePasswordHash = async function updatePasswordHash(id, previousHash, newHash) {
+  // Compare the existing hash in the UPDATE so concurrent requests cannot both
+  // replace a password after validating the same old password.
+  const { rowCount } = await pool.query(
+    `UPDATE users SET password_hash = $3, failed_login_count = 0, locked_until = NULL
+     WHERE user_id = $1 AND password_hash = $2 AND status = 'ACTIVE'
+       AND (locked_until IS NULL OR locked_until <= clock_timestamp())`,
+    [id, previousHash, newHash],
+  );
+  return rowCount === 1;
+};
+
 module.exports.recordFailedLogin = async function recordFailedLogin(id, maxAttempts, lockMinutes) {
   const { rows } = await pool.query(
     `UPDATE users SET

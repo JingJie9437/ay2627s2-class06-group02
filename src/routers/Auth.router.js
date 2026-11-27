@@ -1,6 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { validatePasswordChange } = require('../validators/changePassword.validator');
 const {
   validateSignup,
   parseIdentifier,
@@ -11,6 +12,8 @@ const {
   createUser,
   findUserForLogin,
   findUserById,
+  findUserForPasswordChange,
+  updatePasswordHash,
   recordFailedLogin,
   resetFailedLogins,
   listUsers,
@@ -116,6 +119,44 @@ router.post('/login', async (req, res, next) => {
 router.post('/logout', (req, res) => {
   clearSessionCookie(res);
   return res.status(200).json({ message: 'Logged out.' });
+});
+
+router.post('/change-password', requireAuth, async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  const validation = validatePasswordChange(req.body);
+  if (!validation.valid) return res.status(400).json({ errors: validation.errors });
+  try {
+    const user = await findUserForPasswordChange(req.user.id);
+    if (!user || user.status !== 'ACTIVE') {
+      return res.status(401).json({ error: 'Please log in to continue.' });
+    }
+    if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
+      return lockedResponse(res, user.lockedUntil);
+    }
+    if (!(await bcrypt.compare(req.body.currentPassword, user.passwordHash))) {
+      const attempt = await recordFailedLogin(user.id, MAX_FAILED_LOGINS, LOCK_MINUTES);
+      if (attempt.lockedUntil) return lockedResponse(res, attempt.lockedUntil);
+      return res
+        .status(400)
+        .json({ errors: { currentPassword: 'Your current password is incorrect.' } });
+    }
+    if (await bcrypt.compare(req.body.newPassword, user.passwordHash)) {
+      return res.status(400).json({
+        errors: {
+          newPassword: 'Your new password must be different from your current password.',
+        },
+      });
+    }
+    const hash = await bcrypt.hash(req.body.newPassword, SALT_ROUNDS);
+    if (!(await updatePasswordHash(user.id, user.passwordHash, hash))) {
+      return res
+        .status(409)
+        .json({ error: 'Your account changed during this request. Please try again.' });
+    }
+    return res.status(200).json({ message: 'Password changed successfully.' });
+  } catch (error) {
+    return next(error);
+  }
 });
 
 router.get('/me', requireAuth, async (req, res, next) => {

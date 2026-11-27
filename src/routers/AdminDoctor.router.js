@@ -46,7 +46,10 @@ router.get('/', requireAdmin, async (req, res, next) => {
 // POST /api/admin/doctors
 router.post('/', requireAdmin, async (req, res, next) => {
   try {
-    const { name, specialisation } = req.body || {};
+    const { name, specialisation, gender } = req.body || {};
+    if (!['Male', 'Female'].includes(gender)) {
+      return res.status(400).json({ error: 'Select Male or Female before adding a doctor.' });
+    }
 
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
       return res.status(400).json({
@@ -64,7 +67,7 @@ router.post('/', requireAdmin, async (req, res, next) => {
       });
     }
 
-    const doctor = await createDoctor(name.trim(), specialisation.trim());
+    const doctor = await createDoctor(name.trim(), specialisation.trim(), gender);
 
     return res.status(201).json(doctor);
   } catch (error) {
@@ -104,7 +107,12 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
       return res.status(200).json(doctor);
     }
 
-    const { name, specialisation } = req.body || {};
+    const { name, specialisation, gender } = req.body || {};
+    if (gender !== undefined && !['Male', 'Female'].includes(gender)) {
+      return res
+        .status(400)
+        .json({ error: 'Gender must be Male or Female and cannot be cleared.' });
+    }
 
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
       return res.status(400).json({
@@ -122,7 +130,7 @@ router.patch('/:id', requireAdmin, async (req, res, next) => {
       });
     }
 
-    const doctor = await updateDoctor(doctorId, name.trim(), specialisation.trim());
+    const doctor = await updateDoctor(doctorId, name.trim(), specialisation.trim(), gender);
 
     if (!doctor) {
       return res.status(404).json({

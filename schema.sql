@@ -49,6 +49,10 @@ CREATE TABLE IF NOT EXISTS doctors (
     is_active BOOLEAN NOT NULL DEFAULT TRUE
 );
 -- QNext F04: Doctor-Service Assignments
+-- QNext booking wizard: optional doctor gender.
+ALTER TABLE doctors ADD COLUMN IF NOT EXISTS gender VARCHAR(6) CHECK (gender IN ('Male', 'Female'));
+-- End QNext booking wizard doctor upgrade.
+
 -- Records which services each doctor provides
 CREATE TABLE IF NOT EXISTS doctor_services (
     doctor_id INTEGER NOT NULL,
@@ -103,8 +107,105 @@ CREATE TABLE IF NOT EXISTS users (
         CHECK (phone ~ '^[89][0-9]{7}$'),
 
     CONSTRAINT users_role_check
-        CHECK (role IN ('PATIENT', 'ADMIN')),
+        CHECK (role IN ('PATIENT', 'ADMIN', 'STAFF')),
 
     CONSTRAINT users_status_check
         CHECK (status IN ('ACTIVE', 'SUSPENDED'))
 );
+
+-- QNext F12: Upgrade legacy authentication columns without changing account values.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS date_of_birth DATE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(5) NOT NULL DEFAULT 'en';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ;
+-- Earlier local databases allowed PATIENT/STAFF but omitted ADMIN.
+-- Retain the legacy role without granting it administrator access.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('PATIENT', 'ADMIN', 'STAFF'));
+-- End QNext F12 authentication upgrade.
+
+-- QNext patient profile photo upgrade.
+CREATE TABLE IF NOT EXISTS patient_profile_photos (
+    user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    image_data BYTEA NOT NULL CHECK (octet_length(image_data) BETWEEN 1 AND 524288),
+    content_type VARCHAR(10) NOT NULL CHECK (content_type IN ('image/jpeg', 'image/png')),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- End QNext patient profile photo upgrade.
+
+-- QNext F02: Appointment Booking and Management (Member 2).
+-- Keep clinic/authentication tables and any existing appointment history.
+CREATE TABLE IF NOT EXISTS appointments (
+    appointment_id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(user_id),
+    service_id INTEGER NOT NULL REFERENCES services(service_id),
+    doctor_id INTEGER NOT NULL REFERENCES doctors(doctor_id),
+    appointment_date DATE NOT NULL,
+    appointment_time TIME NOT NULL,
+    duration_minutes INTEGER NOT NULL CHECK (duration_minutes > 0),
+    legacy_catalog_unverified BOOLEAN NOT NULL DEFAULT FALSE,
+    status VARCHAR(20) NOT NULL DEFAULT 'BOOKED'
+        CHECK (status IN ('BOOKED', 'CHECKED_IN', 'COMPLETED', 'CANCELLED')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Upgrade earlier appointment tables without recreating their records.
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS duration_minutes INTEGER;
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS legacy_catalog_unverified BOOLEAN NOT NULL DEFAULT FALSE;
+-- Shared appointment timestamps match Member 1's starts_at contract.
+-- Date/time inputs remain compatible; PostgreSQL keeps the timestamps in sync.
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS starts_at TIMESTAMPTZ
+GENERATED ALWAYS AS ((appointment_date + appointment_time) AT TIME ZONE 'Asia/Singapore') STORED;
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS ends_at TIMESTAMPTZ
+GENERATED ALWAYS AS (((appointment_date + appointment_time) + duration_minutes * INTERVAL '1 minute')
+                    AT TIME ZONE 'Asia/Singapore') STORED;
+UPDATE appointments a SET legacy_catalog_unverified = TRUE
+WHERE NOT a.legacy_catalog_unverified AND (
+    NOT EXISTS (SELECT 1 FROM services s WHERE s.service_id = a.service_id)
+    OR NOT EXISTS (SELECT 1 FROM doctors d WHERE d.doctor_id = a.doctor_id)
+);
+UPDATE appointments a
+SET duration_minutes = s.duration_minutes
+FROM services s
+WHERE a.service_id = s.service_id AND a.duration_minutes IS NULL
+  AND NOT a.legacy_catalog_unverified;
+
+-- Earlier local schemas did not allow Member 4's CHECKED_IN state.
+ALTER TABLE appointments DROP CONSTRAINT IF EXISTS appointments_status_check;
+ALTER TABLE appointments ADD CONSTRAINT appointments_status_check
+CHECK (status IN ('BOOKED', 'CHECKED_IN', 'COMPLETED', 'CANCELLED'));
+
+-- Restore the same catalogue integrity on older appointment tables.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'appointments'::regclass
+                   AND conname = 'appointments_service_id_fkey') THEN
+        ALTER TABLE appointments ADD CONSTRAINT appointments_service_id_fkey
+        FOREIGN KEY (service_id) REFERENCES services(service_id) NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'appointments'::regclass
+                   AND conname = 'appointments_doctor_id_fkey') THEN
+        ALTER TABLE appointments ADD CONSTRAINT appointments_doctor_id_fkey
+        FOREIGN KEY (doctor_id) REFERENCES doctors(doctor_id) NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'appointments'::regclass
+                   AND conname = 'appointments_active_duration_check') THEN
+        -- Preserve unknown legacy history while enforcing all new active writes.
+        ALTER TABLE appointments ADD CONSTRAINT appointments_active_duration_check
+        CHECK ((duration_minutes IS NOT NULL AND duration_minutes > 0)
+               OR status IN ('CANCELLED', 'COMPLETED')) NOT VALID;
+    END IF;
+END $$;
+
+-- Cancelled bookings release the slot; checked-in bookings still occupy it.
+CREATE UNIQUE INDEX IF NOT EXISTS appointments_active_doctor_slot_unique
+ON appointments (doctor_id, appointment_date, appointment_time)
+WHERE status IN ('BOOKED', 'CHECKED_IN');
+
+CREATE INDEX IF NOT EXISTS appointments_patient_history
+ON appointments (user_id, appointment_date, appointment_time);
+CREATE INDEX IF NOT EXISTS appointments_doctor_interval
+ON appointments (doctor_id, starts_at) WHERE status IN ('BOOKED', 'CHECKED_IN');
+CREATE INDEX IF NOT EXISTS appointments_patient_start
+ON appointments (user_id, starts_at DESC, appointment_id DESC);
+-- End QNext F02 appointment migration.

@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Profile | QNext</title>
+    <style>
+      :root {
+        font-family: Arial, sans-serif;
+        color: #18314d;
+        background: #f3f7fb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      .layout {
+        display: flex;
+        min-height: 100vh;
+      }
+      .sidebar {
+        width: 235px;
+        padding: 28px 18px;
+        background: #092e50;
+        color: white;
+      }
+      .brand {
+        font-size: 26px;
+        font-weight: 700;
+        margin-bottom: 42px;
+      }
+      .brand span {
+        color: #37c9bd;
+      }
+      .nav-link {
+        display: block;
+        color: #dceaf6;
+        padding: 13px 14px;
+        margin-bottom: 7px;
+        text-decoration: none;
+        border-radius: 8px;
+      }
+      .nav-link:hover,
+      .nav-link.active {
+        background: #15527b;
+        color: white;
+      }
+      main {
+        flex: 1;
+        padding: 35px;
+        min-width: 0;
+      }
+      .subtitle {
+        color: #60748a;
+      }
+      .card {
+        max-width: 680px;
+        margin-top: 28px;
+        padding: 30px;
+        background: white;
+        border-radius: 14px;
+        box-shadow: 0 4px 18px #102d4810;
+      }
+      .field {
+        margin-top: 22px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 9px;
+      }
+      input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #cbd8e4;
+        border-radius: 8px;
+        font: inherit;
+      }
+      input:disabled {
+        background: #f1f5f9;
+        color: #52657a;
+      }
+      input[aria-invalid='true'] {
+        border-color: #c62828;
+      }
+      .error {
+        color: #b42318;
+        font-size: 13px;
+        min-height: 18px;
+        margin-top: 5px;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 26px;
+      }
+      button {
+        border: 0;
+        border-radius: 8px;
+        padding: 12px 22px;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 600;
+      }
+      .primary {
+        background: #087eac;
+        color: white;
+      }
+      .secondary {
+        background: #e6eef5;
+        color: #18314d;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      #status {
+        margin-top: 18px;
+        min-height: 20px;
+      }
+      #status[data-type='error'] {
+        color: #b42318;
+      }
+      #status[data-type='success'] {
+        color: #167347;
+      }
+      @media (max-width: 700px) {
+        .layout {
+          flex-direction: column;
+        }
+        .sidebar {
+          width: 100%;
+          padding: 18px;
+        }
+        .brand {
+          margin-bottom: 15px;
+        }
+        main {
+          padding: 20px;
+        }
+        .card {
+          padding: 20px;
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="./css/patient-polish.css" />
+    <link rel="stylesheet" href="./css/profile-layout.css" />
+  </head>
+  <body class="patient-page profile-page">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">Q<span>Next</span></div>
+        <nav aria-label="Patient navigation">
+          <a class="nav-link" href="patient-dashboard.html">Dashboard</a>
+          <a class="nav-link" href="booking.html">Book Appointment</a>
+          <a class="nav-link" href="my-appointments.html">My Appointments</a>
+          <a class="nav-link" href="my-queue.html">My Queue</a>
+          <a class="nav-link" href="notifications.html">Notifications</a>
+          <a class="nav-link active" href="profile.html" aria-current="page">My Profile</a>
+        </nav>
+      </aside>
+
+      <main>
+        <h1>My Profile</h1>
+        <p class="subtitle">Manage your personal information.</p>
+
+        <section class="card" aria-labelledby="details-heading">
+          <div class="card-heading">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+              </svg>
+            </span>
+            <h2 id="details-heading">Personal Details</h2>
+          </div>
+          <p class="subtitle">Update your photo, name and phone number.</p>
+
+          <div class="profile-photo-section" aria-label="Profile photo">
+            <div class="profile-photo-circle">
+              <span id="photoInitials" aria-label="Profile photo placeholder">QN</span>
+              <img id="profilePhoto" alt="Your profile photo" hidden />
+            </div>
+            <div class="profile-photo-content">
+              <h3>Profile photo</h3>
+              <p class="photo-hint">
+                JPG, PNG or WebP, up to 5 MB. Preview your photo before saving.
+              </p>
+              <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+              <div class="photo-actions">
+                <button id="choosePhoto" class="secondary" type="button" disabled>
+                  Upload Photo
+                </button>
+                <button id="savePhoto" class="primary" type="button" hidden>Save Photo</button>
+                <button id="cancelPhoto" class="secondary" type="button" hidden>
+                  Cancel Photo
+                </button>
+                <button id="removePhoto" class="secondary" type="button" hidden>
+                  Remove Photo
+                </button>
+              </div>
+              <p id="photoStatus" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <form id="profileForm" novalidate>
+            <div class="field">
+              <label for="fullName">Full Name</label>
+              <input
+                id="fullName"
+                name="fullName"
+                autocomplete="name"
+                maxlength="100"
+                disabled
+                required
+              />
+              <div id="nameError" class="error" aria-live="polite"></div>
+            </div>
+
+            <div class="field">
+              <label for="email">Email Address</label>
+              <input id="email" type="email" disabled />
+            </div>
+
+            <div class="field">
+              <label for="phone">Phone Number</label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                autocomplete="tel"
+                inputmode="numeric"
+                maxlength="8"
+                disabled
+                required
+              />
+              <div id="phoneError" class="error" aria-live="polite"></div>
+            </div>
+
+            <div class="actions">
+              <button id="editButton" class="primary" type="button" disabled>Edit Profile</button>
+              <button
+                id="changePasswordButton"
+                class="secondary"
+                type="button"
+                aria-haspopup="dialog"
+                aria-controls="changePasswordDialog"
+                disabled
+              >
+                Change Password
+              </button>
+              <button id="saveButton" class="primary" type="submit" hidden>Save Changes</button>
+              <button id="cancelButton" class="secondary" type="button" hidden>Cancel</button>
+            </div>
+          </form>
+
+          <p id="status" role="status" aria-live="polite">Loading profile...</p>
+          <p id="passwordChangeNotice" role="status" aria-live="polite"></p>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="changePasswordDialog" aria-labelledby="changePasswordHeading">
+      <form id="changePasswordForm" novalidate>
+        <h2 id="changePasswordHeading">Change Password</h2>
+        <p id="passwordRequirements" class="dialog-description">
+          Use at least 8 characters with letters and numbers, and at most 72 bytes. Your new
+          password must be different from your current password.
+        </p>
+        <div class="field">
+          <label for="currentPassword">Current Password</label>
+          <input
+            id="currentPassword"
+            name="currentPassword"
+            type="password"
+            autocomplete="current-password"
+            maxlength="72"
+            aria-describedby="currentPasswordError"
+            required
+          />
+          <p id="currentPasswordError" class="error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="newPassword">New Password</label>
+          <input
+            id="newPassword"
+            name="newPassword"
+            type="password"
+            autocomplete="new-password"
+            maxlength="72"
+            aria-describedby="passwordRequirements newPasswordError"
+            required
+          />
+          <p id="newPasswordError" class="error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="confirmPassword">Confirm New Password</label>
+          <input
+            id="confirmPassword"
+            name="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            maxlength="72"
+            aria-describedby="confirmPasswordError"
+            required
+          />
+          <p id="confirmPasswordError" class="error" aria-live="polite"></p>
+        </div>
+        <p id="changePasswordStatus" class="error" role="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="cancelPasswordChange" type="button">Cancel</button>
+          <button id="savePasswordChange" type="submit">Save Password</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="./js/auth-session.js"></script>
+    <script src="./js/profile-photo.js"></script>
+    <script>
+      'use strict';
+
+      const form = document.getElementById('profileForm');
+      const nameInput = document.getElementById('fullName');
+      const phoneInput = document.getElementById('phone');
+      const emailInput = document.getElementById('email');
+      const editButton = document.getElementById('editButton');
+      const saveButton = document.getElementById('saveButton');
+      const cancelButton = document.getElementById('cancelButton');
+      const status = document.getElementById('status');
+
+      let originalProfile = null;
+      let editing = false;
+
+      function setStatus(message, type = '') {
+        status.textContent = message;
+        status.dataset.type = type;
+      }
+
+      function setEditing(value) {
+        editing = value;
+        nameInput.disabled = !value;
+        phoneInput.disabled = !value;
+        editButton.hidden = value;
+        saveButton.hidden = !value;
+        cancelButton.hidden = !value;
+      }
+
+      function clearErrors() {
+        document.getElementById('nameError').textContent = '';
+        document.getElementById('phoneError').textContent = '';
+        nameInput.removeAttribute('aria-invalid');
+        phoneInput.removeAttribute('aria-invalid');
+      }
+
+      function validate() {
+        clearErrors();
+
+        let valid = true;
+        const name = nameInput.value.trim();
+        const phone = phoneInput.value.trim();
+
+        if (name.length < 2 || name.length > 100) {
+          document.getElementById('nameError').textContent =
+            'Name must contain between 2 and 100 characters.';
+          nameInput.setAttribute('aria-invalid', 'true');
+          valid = false;
+        }
+
+        if (!/^[89]\d{7}$/.test(phone)) {
+          document.getElementById('phoneError').textContent =
+            'Enter an 8-digit Singapore mobile number starting with 8 or 9.';
+          phoneInput.setAttribute('aria-invalid', 'true');
+          valid = false;
+        }
+
+        return valid;
+      }
+
+      function showProfile(profile) {
+        originalProfile = { ...profile };
+
+        nameInput.value = profile.fullName || '';
+        emailInput.value = profile.email || '';
+        phoneInput.value = profile.phone || '';
+
+        clearErrors();
+        setEditing(false);
+        editButton.disabled = false;
+        document.getElementById('changePasswordButton').disabled = false;
+        window.QNextProfilePhoto.render(profile);
+      }
+
+      async function loadProfile() {
+        try {
+          const response = await QNextAuth.authFetch('/api/patients/me');
+
+          if (response.status === 403) {
+            setStatus('You do not have permission to view this profile.', 'error');
+            return;
+          }
+
+          if (!response.ok) {
+            throw new Error('Profile request failed.');
+          }
+
+          const profile = await response.json();
+
+          showProfile(profile);
+          setStatus('');
+        } catch (error) {
+          if (error.message === 'Session expired' || error.message === 'Not logged in') {
+            return;
+          }
+
+          setStatus('Unable to load profile. Please try again later.', 'error');
+        }
+      }
+
+      editButton.addEventListener('click', () => {
+        if (!originalProfile) return;
+
+        setEditing(true);
+        setStatus('');
+        nameInput.focus();
+      });
+
+      cancelButton.addEventListener('click', () => {
+        if (!originalProfile) return;
+
+        showProfile(originalProfile);
+        setStatus('Changes discarded.');
+      });
+
+      window.addEventListener('qnext:photo-updated', (event) => {
+        if (originalProfile) originalProfile.photoUrl = event.detail.photoUrl;
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        if (!editing || !validate()) return;
+
+        saveButton.disabled = true;
+        cancelButton.disabled = true;
+        setStatus('Saving changes...');
+
+        try {
+          const response = await QNextAuth.authFetch('/api/patients/me', {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              fullName: nameInput.value.trim(),
+              phone: phoneInput.value.trim(),
+            }),
+          });
+
+          if (!response.ok) {
+            if (response.status === 403) {
+              throw new Error('You do not have permission to update this profile.');
+            }
+
+            if (response.status === 409) {
+              throw new Error('This phone number is already registered.');
+            }
+
+            if (response.status === 400) {
+              throw new Error('Please check your name and phone number.');
+            }
+
+            throw new Error('Unable to save profile.');
+          }
+
+          const updated = await response.json();
+
+          showProfile(updated);
+          setStatus('Profile updated successfully.', 'success');
+        } catch (error) {
+          if (error.message === 'Session expired' || error.message === 'Not logged in') {
+            return;
+          }
+
+          setStatus(error.message, 'error');
+        } finally {
+          saveButton.disabled = false;
+          cancelButton.disabled = false;
+        }
+      });
+
+      const currentUser = QNextAuth.guardPage(['PATIENT']);
+
+      if (currentUser) {
+        loadProfile();
+      }
+    </script>
+    <script src="./js/change-password.js"></script>
+  </body>
+</html>

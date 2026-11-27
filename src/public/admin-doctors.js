@@ -20,6 +20,7 @@ const doctorDialog = document.getElementById('recordDialog');
 const doctorTitle = document.getElementById('recordDialogTitle');
 const doctorName = document.getElementById('doctorName');
 const specialisation = document.getElementById('specialisation');
+const doctorGender = document.getElementById('doctorGender');
 const saveDoctor = doctorForm.querySelector('button[type="submit"]');
 const assignmentForm = document.getElementById('assignmentForm');
 const assignmentDialog = document.getElementById('assignmentDialog');
@@ -30,6 +31,8 @@ function editDoctor(doctor) {
   doctorForm.dataset.editingId = doctor.doctor_id;
   doctorName.value = doctor.name;
   specialisation.value = doctor.specialisation;
+  doctorGender.value = doctor.gender || '';
+  doctorGender.required = Boolean(doctor.gender);
   doctorTitle.textContent = 'Edit Doctor';
   saveDoctor.textContent = 'Save Changes';
   doctorDialog.showModal();
@@ -38,12 +41,13 @@ function editDoctor(doctor) {
 function renderDoctors(records) {
   doctorsTable.replaceChildren();
   if (records.length === 0)
-    clinicRowMessage(doctorsTable, 5, doctorsError || 'No matching doctors found.');
+    clinicRowMessage(doctorsTable, 6, doctorsError || 'No matching doctors found.');
 
   records.forEach((doctor) => {
     const row = doctorsTable.insertRow();
     recordIdentity(row.insertCell(), doctor.name, doctorInitials(doctor.name));
     row.insertCell().textContent = doctor.specialisation;
+    row.insertCell().textContent = doctor.gender || '—';
     const assigned = row.insertCell();
     if (doctor.services?.length) {
       const chips = document.createElement('div');
@@ -152,6 +156,7 @@ doctorStatus.addEventListener('change', () => filterDoctors(true));
 
 doctorDialog.addEventListener('close', () => {
   doctorForm.reset();
+  doctorGender.required = true;
   delete doctorForm.dataset.editingId;
   doctorTitle.textContent = 'Add Doctor';
   saveDoctor.textContent = 'Add Doctor';
@@ -173,6 +178,7 @@ doctorForm.addEventListener('submit', async (event) => {
       clinicJson(id ? 'PATCH' : 'POST', {
         name,
         specialisation: specialty,
+        gender: doctorGender.value || undefined,
       }),
     );
     doctorDialog.close();

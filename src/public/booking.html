@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Book Appointment | QNext</title>
+    <style>
+      :root {
+        font-family: Arial, sans-serif;
+        color: #172b4d;
+        background: #f4f7fb;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+      }
+
+      .layout {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      aside {
+        width: 245px;
+        padding: 28px 20px;
+        background: #102a43;
+        color: white;
+      }
+
+      aside h1 {
+        margin: 0 0 35px;
+        color: #5eead4;
+      }
+
+      nav a {
+        display: block;
+        padding: 13px;
+        margin-bottom: 8px;
+        color: #e2e8f0;
+        text-decoration: none;
+        border-radius: 8px;
+      }
+
+      nav a:hover,
+      nav a.active {
+        background: #1d4966;
+      }
+
+      main {
+        flex: 1;
+        padding: 45px;
+      }
+
+      .card {
+        max-width: 720px;
+        padding: 32px;
+        background: white;
+        border-radius: 14px;
+        box-shadow: 0 4px 20px #102a4312;
+      }
+
+      h2 {
+        margin-top: 0;
+      }
+
+      .subtitle {
+        color: #64748b;
+        margin-bottom: 30px;
+      }
+
+      label {
+        display: block;
+        margin: 20px 0 8px;
+        font-weight: 600;
+      }
+
+      select,
+      input {
+        width: 100%;
+        padding: 13px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 15px;
+        background: white;
+      }
+
+      button {
+        padding: 13px 22px;
+        border: 0;
+        border-radius: 8px;
+        background: #0d9488;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        background: #94a3b8;
+        cursor: not-allowed;
+      }
+
+      .actions {
+        margin-top: 28px;
+      }
+
+      .message {
+        margin-top: 20px;
+        padding: 14px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        white-space: pre-wrap;
+      }
+
+      .message:empty {
+        display: none;
+      }
+
+      .note {
+        margin-top: 20px;
+        color: #64748b;
+        font-size: 13px;
+      }
+
+      @media (max-width: 700px) {
+        .layout {
+          flex-direction: column;
+        }
+
+        aside {
+          width: 100%;
+        }
+
+        main {
+          padding: 20px;
+        }
+
+        .card {
+          padding: 22px;
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="./css/patient-polish.css" />
+    <link rel="stylesheet" href="./css/booking-wizard.css" />
+  </head>
+  <body class="patient-page booking-page">
+    <div class="layout">
+      <aside>
+        <h1>QNext</h1>
+        <nav aria-label="Patient navigation">
+          <a href="./patient-dashboard.html">Dashboard</a>
+          <a class="active" href="./booking.html" aria-current="page">Book Appointment</a>
+          <a href="./my-appointments.html">My Appointments</a
+          ><a href="./profile.html">My Profile</a>
+        </nav>
+      </aside>
+      <main>
+        <div class="card booking-wizard">
+          <header class="booking-heading">
+            <p class="eyebrow">Rivermede Medical Clinic</p>
+            <h1>Book an Appointment</h1>
+            <p class="subtitle">A few simple steps to your next visit.</p>
+            <ol class="booking-progress" aria-label="Booking progress">
+              <li data-progress="1" aria-current="step"><span>1</span>Service</li>
+              <li data-progress="2"><span>2</span>Doctor</li>
+              <li data-progress="3"><span>3</span>Date &amp; time</li>
+            </ol>
+          </header>
+          <div id="message" class="message" role="status" aria-live="polite"></div>
+          <section id="serviceStep" class="wizard-step" aria-labelledby="serviceHeading">
+            <div class="step-heading">
+              <div>
+                <p class="eyebrow">Step 1 of 3</p>
+                <h2 id="serviceHeading" tabindex="-1">Select a service</h2>
+              </div>
+            </div>
+            <p class="step-intro">
+              Choose the care you need. Your appointment duration is shown below.
+            </p>
+            <div id="serviceCards" class="choice-list" aria-label="Services" aria-busy="true">
+              <p class="empty-state">Loading services…</p>
+            </div>
+          </section>
+          <section id="doctorStep" class="wizard-step" aria-labelledby="doctorHeading" hidden>
+            <button id="backToServices" class="back-link" type="button">← Back to services</button>
+            <div class="step-heading">
+              <div>
+                <p class="eyebrow">Step 2 of 3</p>
+                <h2 id="doctorHeading" tabindex="-1">Select a doctor</h2>
+              </div>
+            </div>
+            <p id="selectedService" class="selection-summary"></p>
+            <div id="doctorCards" class="choice-list" aria-label="Doctors"></div>
+          </section>
+          <section id="dateStep" class="wizard-step" aria-labelledby="dateHeading" hidden>
+            <button id="backToDoctors" class="back-link" type="button">← Back to doctors</button>
+            <div class="step-heading">
+              <div>
+                <p class="eyebrow">Step 3 of 3</p>
+                <h2 id="dateHeading" tabindex="-1">Select a date &amp; time</h2>
+              </div>
+            </div>
+            <p id="selectedVisit" class="selection-summary"></p>
+            <p class="step-intro">Book for today or tomorrow. All times are in Singapore time.</p>
+            <div id="availabilityPanel" class="date-time-layout" aria-busy="false">
+              <section class="calendar-panel" aria-label="Available dates">
+                <div class="calendar-toolbar">
+                  <h3 id="calendarMonth"></h3>
+                  <div class="month-actions">
+                    <button id="previousMonth" type="button" aria-label="Previous month">‹</button
+                    ><button id="nextMonth" type="button" aria-label="Next month">›</button>
+                  </div>
+                </div>
+                <div class="calendar-weekdays" aria-hidden="true">
+                  <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span
+                  ><span>F</span><span>S</span>
+                </div>
+                <div
+                  id="calendarDays"
+                  class="calendar-days"
+                  aria-label="Choose an available date"
+                ></div>
+                <p class="calendar-note">Only dates with available appointments can be selected.</p>
+              </section>
+              <section class="slots-panel" aria-labelledby="slotsHeading">
+                <h3 id="slotsHeading">Available times</h3>
+                <div id="timeSlots" class="time-slots" aria-label="Available times"></div>
+              </section>
+            </div>
+            <div class="actions">
+              <span id="bookingSummary" class="booking-footer-note"
+                >Choose an available time to continue.</span
+              ><button id="submitButton" type="button" disabled>Review Appointment</button>
+            </div>
+            <p class="note">
+              Each appointment reserves its full service duration in consecutive 15-minute blocks.
+              Another appointment can start when yours ends. Availability is checked again when you
+              confirm.
+            </p>
+          </section>
+        </div>
+      </main>
+    </div>
+    <dialog id="bookingReview" aria-labelledby="reviewHeading">
+      <h2 id="reviewHeading">Review Appointment</h2>
+      <p class="dialog-description">Check your visit details before confirming.</p>
+      <p id="reviewDetails"></p>
+      <div class="dialog-actions">
+        <button id="backToBooking" type="button">Back</button
+        ><button id="confirmBooking" type="button">Confirm Booking</button>
+      </div>
+    </dialog>
+    <script src="./js/auth-session.js"></script>
+    <script src="./js/booking-wizard.js"></script>
+  </body>
+</html>
