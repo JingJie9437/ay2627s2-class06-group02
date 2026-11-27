@@ -292,7 +292,7 @@ live page `/my-queue.html` uses the live queue API and does not include demo-pag
 
 ---
 
-## Testing
+## Testing.
 
 ### Test Case Design Techniques
 
