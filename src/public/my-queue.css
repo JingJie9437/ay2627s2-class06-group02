@@ -127,6 +127,18 @@ a {
   box-shadow: inset 3px 0 #48dec9;
 }
 
+.logout-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background: #224d73;
+}
+
 .sidebar-wave {
   position: absolute;
   right: -58px;

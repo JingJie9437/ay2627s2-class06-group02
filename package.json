@@ -22,9 +22,7 @@
   },
   "scripts": {
     "start": "dotenv -e .env.dev -- node ./src/server.js",
-    "start:queue-demo": "dotenv -e .env.queue-demo -- node ./src/server.js",
     "seed": "dotenv -e .env.dev -- node scripts/seed.js",
-    "reset:queue-demo": "dotenv -e .env.queue-demo -- node scripts/resetQueueDemo.js",
     "migration:reset": "dotenv -e .env.dev -- node scripts/reset.js",
     "test:queue-demo": "dotenv -e .env.queue-demo -- jest --testPathPatterns=__tests__/integration/ticketApproval.test.js --runInBand",
     "test:unit": "jest --testPathPatterns=__tests__/unit --silent",

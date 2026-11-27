@@ -2,8 +2,6 @@
 
 QNextAuth.guardPage(['PATIENT']);
 
-document.getElementById('logoutButton').addEventListener('click', QNextAuth.logout);
-
 async function loadCurrentUser() {
   try {
     const response = await QNextAuth.authFetch('/api/auth/me');

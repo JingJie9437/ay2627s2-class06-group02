@@ -43,6 +43,23 @@
         margin-bottom: 8px;
       }
 
+      .sidebar .logout-button {
+        display: block;
+        width: 100%;
+        margin-top: 24px;
+        padding: 14px;
+        border: 0;
+        border-radius: 8px;
+        background: #0d9488;
+        color: white;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .sidebar .logout-button:hover {
+        background: #0f766e;
+      }
+
       .sidebar a.active {
         background: #0d9488;
         color: white;
@@ -136,6 +153,7 @@
         <a href="booking.html" class="active">Book Appointment</a>
         <a href="#">My Appointments</a>
         <a href="profile.html">My Profile</a>
+        <button class="logout-button" id="logoutButton" type="button">Log out</button>
       </aside>
 
       <main>
@@ -224,6 +242,7 @@
     </div>
 
     <script src="./js/auth-session.js"></script>
+    <script src="./js/patient-logout.js"></script>
 
     <script>
       QNextAuth.guardPage(['PATIENT']);
