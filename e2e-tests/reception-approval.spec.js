@@ -49,7 +49,9 @@ test('reception approves the patient’s existing ticket and sees it in Queue Ma
     await expect(page.getByRole('heading', { name: 'Patient Check-In' })).toBeVisible();
     const appointment = page.getByRole('row').filter({ hasText: service });
     await expect(appointment.getByRole('cell', { name: label, exact: true })).toBeVisible();
-    await appointment.getByRole('button', { name: /Approve ticket/ }).click();
+    await appointment
+      .getByRole('button', { name: /^(Approve ticket for|Check in) Demo Patient$/ })
+      .click();
     await expect(page.getByRole('status')).toContainText(label + ' approved');
     await nav.getByRole('link', { name: 'Queue Management' }).click();
     await page.getByRole('combobox', { name: 'Service' }).selectOption({ label: service });
