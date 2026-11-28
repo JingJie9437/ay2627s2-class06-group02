@@ -1,13 +1,8 @@
 const { test, expect } = require('@playwright/test');
-const {
-  pool,
-  DATE,
-  PASSWORD,
-  createFixture,
-  resetFixture,
-  removeFixture,
-  bookingFor,
-} = require('../__tests__/helpers/qnext.fixtures');
+const { DATE, PASSWORD, bookingFor } = require('../__tests__/helpers/qnext.fixtures');
+const { createBrowserDbFixtures } = require('./helpers/browser-db.fixtures');
+
+const { pool, createFixture, resetFixture, closeFixture } = createBrowserDbFixtures();
 
 let fixture;
 let extra = [];
@@ -24,10 +19,7 @@ test.afterEach(async () => {
   await pool.query('DELETE FROM doctors WHERE doctor_id=ANY($1::int[])', [extra]);
   extra = [];
 });
-test.afterAll(async () => {
-  await removeFixture(fixture);
-  await pool.end();
-});
+test.afterAll(() => closeFixture(fixture));
 async function adminLogin(page) {
   await page.goto('/login.html');
   await page.getByLabel('Email or Phone Number').fill(fixture.users[2].email);
@@ -62,6 +54,7 @@ test('delete requires confirmation, removes an unused doctor, and clears the edi
     ).status(),
   ).toBe(201);
   await page.goto('/admin-doctors.html');
+  await page.getByRole('searchbox', { name: 'Search doctors' }).fill(name);
   const row = page.locator('#doctorsTable tr').filter({ hasText: name });
   await expect(row).toBeVisible();
   page.once('dialog', (dialog) => dialog.dismiss());
@@ -110,6 +103,7 @@ test('doctors with bookings or cancelled history remain protected', async ({
       (d) => d.doctor_id === fixture.doctors[0],
     );
     await page.goto('/admin-doctors.html');
+    await page.getByRole('searchbox', { name: 'Search doctors' }).fill(doctor.name);
     const row = page.locator('#doctorsTable tr').filter({ hasText: doctor.name });
     const messages = [];
     page.on('dialog', async (dialog) => {

@@ -1,25 +1,16 @@
 const { test, expect } = require('@playwright/test');
 const jwt = require('jsonwebtoken');
-const {
-  pool,
-  DATE,
-  NEXT_DATE,
-  PASSWORD,
-  createFixture,
-  resetFixture,
-  removeFixture,
-  bookingFor,
-} = require('../__tests__/helpers/qnext.fixtures');
+const { DATE, NEXT_DATE, PASSWORD, bookingFor } = require('../__tests__/helpers/qnext.fixtures');
+const { createBrowserDbFixtures } = require('./helpers/browser-db.fixtures');
+
+const { pool, createFixture, resetFixture, closeFixture } = createBrowserDbFixtures();
 
 let fixture;
 test.beforeAll(async () => {
   fixture = await createFixture();
 });
 test.beforeEach(async () => resetFixture(fixture));
-test.afterAll(async () => {
-  await removeFixture(fixture);
-  await pool.end();
-});
+test.afterAll(() => closeFixture(fixture));
 
 async function login(page, index = 0) {
   await page.goto('/login.html');
@@ -166,7 +157,8 @@ test('admin login opens the admin dashboard and all Member 1 pages', async ({ pa
   for (const path of ['/admin-services.html', '/admin-doctors.html', '/admin-schedules.html']) {
     await page.goto(path);
     await expect(page).toHaveURL(new RegExp(`${path.replace('.', '\\.')}$`));
-    await expect(page.locator('.nav-title')).toHaveText('ADMIN PORTAL');
+    await expect(page.getByRole('navigation', { name: 'Admin navigation' })).toBeVisible();
+    await expect(page.locator('.portal-label')).toHaveText('Admin Portal');
   }
 });
 

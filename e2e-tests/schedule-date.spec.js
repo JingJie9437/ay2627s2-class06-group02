@@ -1,21 +1,16 @@
 const { test, expect } = require('@playwright/test');
-const {
-  pool,
-  PASSWORD,
-  createFixture,
-  removeFixture,
-} = require('../__tests__/helpers/qnext.fixtures');
+const { PASSWORD } = require('../__tests__/helpers/qnext.fixtures');
+const { createBrowserDbFixtures } = require('./helpers/browser-db.fixtures');
 const { getBookingWindow } = require('../src/validators/appointmentWindow');
 
 test.use({ timezoneId: 'America/Los_Angeles' });
+const { pool, createFixture, closeFixture } = createBrowserDbFixtures();
+
 let fixture;
 test.beforeAll(async () => {
   fixture = await createFixture();
 });
-test.afterAll(async () => {
-  await removeFixture(fixture);
-  await pool.end();
-});
+test.afterAll(() => closeFixture(fixture));
 
 test('schedule form blocks past dates on add and edit, and refreshes after Singapore midnight', async ({
   page,
@@ -58,6 +53,7 @@ test('schedule form blocks past dates on add and edit, and refreshes after Singa
   const doctorName = (
     await pool.query('SELECT name FROM doctors WHERE doctor_id=$1', [fixture.doctors[0]])
   ).rows[0].name;
+  await page.locator('#scheduleDoctorFilter').selectOption(String(fixture.doctors[0]));
   const row = page
     .locator('#schedulesTable tr')
     .filter({ hasText: doctorName })

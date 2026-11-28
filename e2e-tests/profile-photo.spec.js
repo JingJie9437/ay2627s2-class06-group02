@@ -1,11 +1,9 @@
 const { test, expect } = require('@playwright/test');
-const {
-  pool,
-  PASSWORD,
-  createFixture,
-  removeFixture,
-} = require('../__tests__/helpers/qnext.fixtures');
+const { PASSWORD } = require('../__tests__/helpers/qnext.fixtures');
+const { createBrowserDbFixtures } = require('./helpers/browser-db.fixtures');
 const { createPhotoPng } = require('../__tests__/helpers/profilePhoto.fixture');
+
+const { pool, createFixture, closeFixture } = createBrowserDbFixtures();
 
 let fixture;
 test.beforeAll(async () => {
@@ -14,10 +12,7 @@ test.beforeAll(async () => {
 test.beforeEach(async () => {
   await pool.query('DELETE FROM patient_profile_photos WHERE user_id=$1', [fixture.users[0].id]);
 });
-test.afterAll(async () => {
-  await removeFixture(fixture);
-  await pool.end();
-});
+test.afterAll(() => closeFixture(fixture));
 async function openProfile(page) {
   await page.goto('/login.html');
   await page.getByLabel('Email or Phone Number').fill(fixture.users[0].email);

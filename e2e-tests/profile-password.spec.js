@@ -1,11 +1,9 @@
 const { test, expect } = require('@playwright/test');
 const bcrypt = require('bcryptjs');
-const {
-  pool,
-  PASSWORD,
-  createFixture,
-  removeFixture,
-} = require('../__tests__/helpers/qnext.fixtures');
+const { PASSWORD } = require('../__tests__/helpers/qnext.fixtures');
+const { createBrowserDbFixtures } = require('./helpers/browser-db.fixtures');
+
+const { pool, createFixture, closeFixture } = createBrowserDbFixtures();
 
 let fixture;
 let originalHash;
@@ -20,10 +18,7 @@ test.beforeEach(async () => {
     [originalHash, fixture.users[0].id],
   );
 });
-test.afterAll(async () => {
-  await removeFixture(fixture);
-  await pool.end();
-});
+test.afterAll(() => closeFixture(fixture));
 
 async function login(page, password = PASSWORD) {
   await page.goto('/login.html');

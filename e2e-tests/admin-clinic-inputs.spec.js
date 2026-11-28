@@ -1,10 +1,8 @@
 const { test, expect } = require('@playwright/test');
-const {
-  pool,
-  PASSWORD,
-  createFixture,
-  removeFixture,
-} = require('../__tests__/helpers/qnext.fixtures');
+const { PASSWORD } = require('../__tests__/helpers/qnext.fixtures');
+const { createBrowserDbFixtures } = require('./helpers/browser-db.fixtures');
+
+const { pool, createFixture, closeFixture } = createBrowserDbFixtures();
 
 let fixture;
 let doctorIds = [];
@@ -22,10 +20,7 @@ test.afterEach(async () => {
   doctorIds = [];
   serviceIds = [];
 });
-test.afterAll(async () => {
-  await removeFixture(fixture);
-  await pool.end();
-});
+test.afterAll(() => closeFixture(fixture));
 async function login(page, index = 2) {
   await page.goto('/login.html');
   await page.getByLabel('Email or Phone Number').fill(fixture.users[index].email);
@@ -72,6 +67,7 @@ for (const gender of ['Male', 'Female']) {
     expect(created.status()).toBe(201);
     const doctor = await created.json();
     doctorIds.push(doctor.doctor_id);
+    await page.getByRole('searchbox', { name: 'Search doctors' }).fill(name);
     const row = page.locator('#doctorsTable tr').filter({ hasText: name });
     await expect(row).toContainText(gender);
     await row.getByRole('button', { name: 'Edit', exact: true }).click();
@@ -138,6 +134,7 @@ test('admin selects only 15-minute service blocks and the choice is retained on 
   const created = await createResponse;
   expect(created.status()).toBe(201);
   serviceIds.push((await created.json()).service_id);
+  await page.getByRole('searchbox', { name: 'Search services' }).fill(name);
   const row = page.locator('#servicesTable tr').filter({ hasText: name });
   await expect(row).toContainText('30 min');
   await row.getByRole('button', { name: 'Edit', exact: true }).click();
