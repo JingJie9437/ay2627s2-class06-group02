@@ -24,6 +24,7 @@
     "start": "dotenv -e .env.dev -- node ./src/server.js",
     "seed": "dotenv -e .env.dev -- node scripts/seed.js",
     "migration:reset": "dotenv -e .env.dev -- node scripts/reset.js",
+    "test:queue-demo": "dotenv -e .env.queue-demo -- jest --testPathPatterns=__tests__/integration/ticketApproval.test.js --runInBand",
     "test:unit": "jest --testPathPatterns=__tests__/unit --silent",
     "test:integration": "dotenv -e .env.test -- jest --testPathPatterns=__tests__/integration --globalSetup=./configs/jest-integration-setup.js --silent",
     "test:e2e": "node scripts/clean-test-results.js && dotenv -e .env.test -- playwright test --config=configs/playwright.config.js",

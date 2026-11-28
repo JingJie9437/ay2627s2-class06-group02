@@ -43,6 +43,23 @@
         margin-bottom: 8px;
       }
 
+      .sidebar .logout-button {
+        display: block;
+        width: 100%;
+        margin-top: 24px;
+        padding: 14px;
+        border: 0;
+        border-radius: 8px;
+        background: #0d9488;
+        color: white;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .sidebar .logout-button:hover {
+        background: #0f766e;
+      }
+
       .sidebar a.active {
         background: #0d9488;
         color: white;
@@ -136,6 +153,7 @@
         <a href="booking.html" class="active">Book Appointment</a>
         <a href="#">My Appointments</a>
         <a href="profile.html">My Profile</a>
+        <button class="logout-button" id="logoutButton" type="button">Log out</button>
       </aside>
 
       <main>
@@ -153,31 +171,15 @@
           <div id="serviceSection">
             <h2>Select a Service</h2>
             <p>Choose the medical service you need.</p>
-
-            <button class="service" type="button" data-service-id="1" onclick="selectService(this)">
-              General Consultation
-            </button>
-
-            <button class="service" type="button" data-service-id="2" onclick="selectService(this)">
-              Health Screening
-            </button>
-
-            <button class="service" type="button" data-service-id="3" onclick="selectService(this)">
-              Vaccination
-            </button>
+            <p id="serviceMessage" role="status">Loading services…</p>
+            <div id="serviceOptions"></div>
           </div>
 
           <div id="doctorSection" hidden>
             <h2>Select a Doctor</h2>
             <p>Choose your preferred doctor.</p>
-
-            <button class="service" type="button" data-doctor-id="1" onclick="selectDoctor(this)">
-              Dr. Sarah Lim
-            </button>
-
-            <button class="service" type="button" data-doctor-id="2" onclick="selectDoctor(this)">
-              Dr. Daniel Tan
-            </button>
+            <p id="doctorMessage" role="status"></p>
+            <div id="doctorOptions"></div>
           </div>
 
           <div id="dateTimeSection" hidden>
@@ -240,8 +242,11 @@
     </div>
 
     <script src="./js/auth-session.js"></script>
+    <script src="./js/patient-logout.js"></script>
 
     <script>
+      QNextAuth.guardPage(['PATIENT']);
+
       let bookingStep = 1;
       let selectedServiceId = null;
       let selectedDoctorId = null;
@@ -278,9 +283,68 @@
         button.classList.add('selected');
 
         selectedServiceId = Number(button.dataset.serviceId);
-        selectedServiceName = button.textContent.trim();
+        selectedServiceName = button.dataset.serviceName;
+        selectedDoctorId = null;
+        selectedDoctorName = '';
 
         nextBtn.disabled = false;
+      }
+
+      async function loadServices() {
+        const message = document.getElementById('serviceMessage');
+        const options = document.getElementById('serviceOptions');
+        try {
+          const response = await fetch('/api/services', {
+            headers: { Accept: 'application/json' },
+            credentials: 'same-origin',
+          });
+          if (!response.ok) throw new Error('Unable to load clinic services.');
+          const services = await response.json();
+          if (!Array.isArray(services)) throw new Error('The service list is unavailable.');
+
+          options.replaceChildren();
+          for (const service of services) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'service';
+            button.dataset.serviceId = service.service_id;
+            button.dataset.serviceName = service.name;
+            button.textContent = service.name;
+            button.addEventListener('click', () => selectService(button));
+            options.append(button);
+          }
+          message.textContent = services.length ? '' : 'No services are available right now.';
+        } catch (error) {
+          message.textContent = error.message || 'Unable to load clinic services.';
+          nextBtn.disabled = true;
+        }
+      }
+
+      async function loadDoctors(serviceId) {
+        const message = document.getElementById('doctorMessage');
+        const options = document.getElementById('doctorOptions');
+        message.textContent = 'Loading doctors…';
+        options.replaceChildren();
+
+        const response = await fetch(`/api/doctors?serviceId=${encodeURIComponent(serviceId)}`, {
+          headers: { Accept: 'application/json' },
+          credentials: 'same-origin',
+        });
+        if (!response.ok) throw new Error('Unable to load doctors for this service.');
+        const doctors = await response.json();
+        if (!Array.isArray(doctors)) throw new Error('The doctor list is unavailable.');
+
+        for (const doctor of doctors) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'service';
+          button.dataset.doctorId = doctor.doctor_id;
+          button.dataset.doctorName = doctor.name;
+          button.textContent = `${doctor.name} — ${doctor.specialisation}`;
+          button.addEventListener('click', () => selectDoctor(button));
+          options.append(button);
+        }
+        message.textContent = doctors.length ? '' : 'No doctors are available for this service.';
       }
 
       function selectDoctor(button) {
@@ -291,7 +355,7 @@
         button.classList.add('selected');
 
         selectedDoctorId = Number(button.dataset.doctorId);
-        selectedDoctorName = button.textContent.trim();
+        selectedDoctorName = button.dataset.doctorName;
 
         nextBtn.disabled = false;
       }
@@ -402,7 +466,7 @@
             throw new Error(result.error || 'Failed to create appointment');
           }
 
-          bookingMessage.textContent = `Appointment booked successfully. Reference: ${result.appointment_id}`;
+          bookingMessage.textContent = `Appointment booked and queue number reserved. Your ticket will appear in My Queue after reception confirms check-in. Reference: ${result.appointment_id}`;
 
           bookingMessage.style.color = '#087d74';
           nextBtn.textContent = 'Booking Confirmed';
@@ -421,7 +485,15 @@
         }
 
         if (bookingStep === 1 && selectedServiceId) {
-          showStep(2);
+          nextBtn.disabled = true;
+          try {
+            await loadDoctors(selectedServiceId);
+            showStep(2);
+          } catch (error) {
+            document.getElementById('serviceMessage').textContent =
+              error.message || 'Unable to load doctors for this service.';
+            nextBtn.disabled = false;
+          }
         } else if (bookingStep === 2 && selectedDoctorId) {
           goToDateTime();
         } else if (bookingStep === 3 && !nextBtn.disabled) {
@@ -430,6 +502,8 @@
           await confirmBooking();
         }
       }
+
+      loadServices();
     </script>
   </body>
 </html>

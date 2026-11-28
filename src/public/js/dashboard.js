@@ -1,8 +1,6 @@
 /* global QNextAuth */
 
-QNextAuth.guardPage(['PATIENT', 'ADMIN']);
-
-document.getElementById('logoutButton').addEventListener('click', QNextAuth.logout);
+QNextAuth.guardPage(['PATIENT']);
 
 async function loadCurrentUser() {
   try {

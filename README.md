@@ -190,12 +190,14 @@ The app runs at `http://localhost:3000` by default.
 | `GET`  | `/api/queue/me` | Get the signed-in patient's queue ticket and status | 200, 401, 403 |
 
 The route accepts authentication middleware populating `req.user` with `id`, `user_id`, or `sub`,
-and `role`. Member 5's shared JWT contract provides `req.user.id`. Queue tickets are created only
-by the Admin check-in transaction through `issueQueueTicket(client, appointment)`; patients cannot
-create tickets directly. Member 4 supplies a PostgreSQL transaction client and the helper does not
-commit or close it. Estimated wait time uses the service duration multiplied by tickets ahead.
+and `role`. Member 5's shared JWT contract provides `req.user.id`. Authenticated appointment
+booking reserves a queue ticket by calling `issueQueueTicket(client, appointment)` in the same
+database transaction; patients cannot create tickets directly. Reception confirms the booked
+appointment, and the patient queue API exposes the ticket only after that confirmation. The
+allocator uses the appointment's scheduled date and leaves commit/rollback to its caller. Estimated
+wait time uses the service duration multiplied by confirmed tickets ahead.
 
-Member 4 may pass either the service-scoped or doctor-scoped appointment shape:
+The allocator accepts either the service-scoped or legacy doctor-scoped appointment shape:
 
 ```js
 // Service queue
@@ -204,7 +206,7 @@ await issueQueueTicket(client, {
   service_id: appointment.service_id,
 });
 
-// Doctor queue used by Member 4
+// Legacy doctor-scoped queue shape
 await issueQueueTicket(client, {
   appointmentId: appointment.appointment_id,
   doctorId: appointment.doctor_id,
@@ -220,12 +222,6 @@ WAITING -> CALLED -> COMPLETED
 
 Call Next and Complete remain Member 4 operations. Member 3 does not expose patient POST endpoints
 for ticket creation, calling or completion.
-
-For a separate UI-only patient ticket preview, open `/my-queue-demo.html`. Use
-`?status=CALLED` or `?status=COMPLETED` to preview those states. The demo uses separate demo HTML
-and JavaScript files and never calls `/api/queue/me` or changes the database. Staff check-in and
-queue calling remain outside Member 3 and belong to Member 4. The live page is
-`/my-queue.html`.
 
 ### Somethings (CRUD)
 
@@ -266,33 +262,23 @@ ticket-allocation helper.
 - Ticket numbers restart per service and per local Singapore date.
 - The patient page shows the service, queue number, status, currently called number, tickets
   ahead and a wait estimate based on the service duration.
-- A patient with no ticket receives a no-ticket/check-in explanation.
-- Tickets are created only through the reusable `issueQueueTicket(client, appointment)` helper
-  inside Member 4's Admin check-in transaction. It does not commit or close the transaction.
-- Repeated check-in calls reuse the same appointment ticket; concurrent check-ins use an atomic
-  counter.
-
-### Demo-only preview
-
-The demo URLs do not call the queue API, use real login data or change PostgreSQL records:
-
-- Ticket preview: `http://localhost:3000/my-queue-demo.html`
-- Currently Called preview: `http://localhost:3000/my-queue-demo.html?status=CALLED`
-- Complete preview: `http://localhost:3000/my-queue-demo.html?status=COMPLETED`
-
-The demo only previews ticket status. It does not provide staff check-in or queue calling. The
-live page `/my-queue.html` uses the live queue API and does not include demo-page JavaScript.
+- Booking reserves one ticket through the reusable `issueQueueTicket(client, appointment)` helper
+  inside the appointment transaction. The helper does not commit or close the transaction.
+- Reception confirms check-in before the ticket appears in the patient's My Queue page.
+- A patient without a confirmed ticket sees an explanation to check in with reception.
+- Repeated bookings/check-in retries do not duplicate an appointment ticket; concurrent allocations
+  use an atomic counter.
 
 ### Integration dependencies
 
 - Member 2 provides appointment IDs, patient IDs, service IDs and appointment state.
-- Member 4 owns the Admin check-in transaction and call/complete operations.
+- Member 4 confirms check-in and owns the call/complete operations.
 - Member 5 provides authentication and the `req.user.user_id` / `req.user.role` contract.
 - Member 1 provides active service records and service duration values used in the estimate.
 
 ---
 
-## Testing
+## Testing.
 
 ### Test Case Design Techniques
 
@@ -430,21 +416,26 @@ On push to `main`, these reports are automatically published to GitHub Pages.
 ## Authentication (F12)
 
 ### Environment variables
+
 Add to both `.env.dev` and `.env.test` (use a different secret in each):
+
 ```
 JWT_SECRET=<long random string>
 JWT_EXPIRES_IN=1h
 ```
+
 Generate a secret: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`
 
 ### Endpoints
-| Method | Path | Auth | Description |
-|---|---|---|---|
-| POST | `/auth/signup` | – | Create a patient account. 201 created, 400 validation errors, 409 email/phone taken |
-| POST | `/auth/login` | – | Body: `{ identifier, password }` (email or SG phone). Returns `{ token, user }` |
-| GET | `/auth/me` | Bearer | Returns the logged-in user |
+
+| Method | Path           | Auth   | Description                                                                         |
+| ------ | -------------- | ------ | ----------------------------------------------------------------------------------- |
+| POST   | `/auth/signup` | –      | Create a patient account. 201 created, 400 validation errors, 409 email/phone taken |
+| POST   | `/auth/login`  | –      | Body: `{ identifier, password }` (email or SG phone). Returns `{ token, user }`     |
+| GET    | `/auth/me`     | Bearer | Returns the logged-in user                                                          |
 
 ### Protecting a backend route
+
 ```js
 const { requireAuth } = require('../middlewares/auth.middleware');
 
@@ -452,84 +443,103 @@ router.get('/my-appointments', requireAuth, async (req, res) => {
   // req.user = { id, role }
 });
 ```
+
 Missing, invalid or expired token → `401`. Do not build separate logins.
 
 ### Calling a protected route from a page
+
 Load the helper before your page script:
+
 ```html
 <script src="./js/auth-session.js"></script>
 <script src="./js/your-page.js"></script>
 ```
+
 In your script:
+
 ```js
 /* global QNextAuth */
 const response = await QNextAuth.authFetch('/appointments');
 ```
+
 `authFetch` adds the token and redirects to login if the session has expired.
 
-| Helper | Use |
-|---|---|
-| `QNextAuth.authFetch(url, options)` | `fetch` with the token attached |
-| `QNextAuth.getStoredUser()` | `{ id, fullName, email, phone, role }` of the logged-in user |
-| `QNextAuth.logout()` | Clears the session and returns to login |
+| Helper                              | Use                                                          |
+| ----------------------------------- | ------------------------------------------------------------ |
+| `QNextAuth.authFetch(url, options)` | `fetch` with the token attached                              |
+| `QNextAuth.getStoredUser()`         | `{ id, fullName, email, phone, role }` of the logged-in user |
+| `QNextAuth.logout()`                | Clears the session and returns to login                      |
 
 ### Roles
+
 `PATIENT` (public sign-up), `DOCTOR`, `STAFF`, `ADMIN`. After login, users go to the page set in `ROLE_HOME` in `src/public/js/auth-session.js`. Update it when your dashboard is ready.
 
 ### Pages
+
 `/signup.html`, `/login.html`, `/dashboard.html` (temporary landing page after login)
 
 ## Authentication (F12)
 
 ### Environment variables
+
 Add to both `.env.dev` and `.env.test` (use a different secret in each):
+
 ```
 JWT_SECRET=<long random string>
 JWT_EXPIRES_IN=1h
 ```
+
 Generate a secret: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`
 
 ### Seeded admin account
+
 `npm run migration:reset` creates `admin@qnext.sg` / `Admin12345` (override with `ADMIN_PASSWORD` in `.env`).
 
 ### Endpoints
-| Method | Path | Auth | Description |
-|---|---|---|---|
-| POST | `/api/auth/register` | – | Create a patient account and log in. 201, 400 validation errors, 409 email/phone taken |
-| POST | `/api/auth/login` | – | Body: `{ identifier, password }` (email or SG phone). 401 invalid, 423 locked after 5 failures |
-| POST | `/api/auth/logout` | – | Clears the session cookie |
-| GET | `/api/auth/me` | Session | Returns the logged-in user |
-| GET | `/api/auth/users` | ADMIN | Lists all users |
+
+| Method | Path                 | Auth    | Description                                                                                    |
+| ------ | -------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| POST   | `/api/auth/register` | –       | Create a patient account and log in. 201, 400 validation errors, 409 email/phone taken         |
+| POST   | `/api/auth/login`    | –       | Body: `{ identifier, password }` (email or SG phone). 401 invalid, 423 locked after 5 failures |
+| POST   | `/api/auth/logout`   | –       | Clears the session cookie                                                                      |
+| GET    | `/api/auth/me`       | Session | Returns the logged-in user                                                                     |
+| GET    | `/api/auth/users`    | ADMIN   | Lists all users                                                                                |
 
 ### Session
+
 Login and register set an httpOnly, SameSite=Strict cookie named `qnext_session` (Secure when `NODE_ENV=production`). `Authorization: Bearer <token>` is also accepted for Postman and tests.
 
 ### Protecting a backend route
+
 ```js
 const { requireAuth, requireRole } = require('../middlewares/auth.middleware');
 
 router.get('/api/patients/me', requireAuth, handler);
 router.get('/api/admin/...', requireAuth, requireRole('ADMIN'), handler);
 ```
+
 `req.user = { id, role }`. Missing, invalid or expired session → 401. Wrong role → 403.
 
 ### Protecting a page
+
 ```html
 <script src="./js/auth-session.js"></script>
 <script src="./js/your-page.js"></script>
 ```
+
 ```js
 /* global QNextAuth */
 QNextAuth.guardPage(['PATIENT']);
 const response = await QNextAuth.authFetch('/api/patients/me');
 ```
 
-| Helper | Use |
-|---|---|
-| `QNextAuth.guardPage(roles)` | Redirects to login if not logged in, or to the user's home page if the role is not allowed |
-| `QNextAuth.authFetch(url, options)` | `fetch` that redirects to login on 401 |
-| `QNextAuth.getStoredUser()` | `{ id, fullName, email, phone, role, ... }` of the logged-in user |
-| `QNextAuth.logout()` | Ends the session and returns to login |
+| Helper                              | Use                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| `QNextAuth.guardPage(roles)`        | Redirects to login if not logged in, or to the user's home page if the role is not allowed |
+| `QNextAuth.authFetch(url, options)` | `fetch` that redirects to login on 401                                                     |
+| `QNextAuth.getStoredUser()`         | `{ id, fullName, email, phone, role, ... }` of the logged-in user                          |
+| `QNextAuth.logout()`                | Ends the session and returns to login                                                      |
 
 ### Roles
+
 `PATIENT` (public sign-up) and `ADMIN` (seed only). After login, users go to the page set in `ROLE_HOME` in `src/public/js/auth-session.js`.

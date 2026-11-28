@@ -26,16 +26,16 @@ function setMessage(message, type) {
 }
 
 function renderNoTicket() {
-  document.getElementById('serviceName').textContent = 'No queue ticket yet';
+  document.getElementById('serviceName').textContent = 'Queue number reserved';
   document.getElementById('ticketNumber').textContent = '—';
-  document.getElementById('ticketStatus').textContent = 'No ticket';
+  document.getElementById('ticketStatus').textContent = 'Awaiting check-in';
   document.getElementById('ticketStatus').className = 'ticket-status';
-  document.getElementById('queueDate').textContent = 'Ticket available after check-in';
+  document.getElementById('queueDate').textContent = 'Number appears after check-in';
   document.getElementById('nowCalling').textContent = '—';
-  document.getElementById('statusSummary').textContent = 'Not checked in';
+  document.getElementById('statusSummary').textContent = 'Awaiting check-in';
   document.getElementById('estimatedWait').textContent = '—';
   setMessage(
-    'A queue ticket is issued by clinic staff when you check in for your appointment. Please speak with reception if you have already checked in.',
+    'Your queue number is reserved when you book. Its number and live status will appear here after reception confirms your check-in on the appointment date. Please speak with reception if you have already checked in.',
     'empty',
   );
 }
@@ -86,16 +86,8 @@ async function loadQueue() {
   refreshButton.disabled = true;
   queueContent.setAttribute('aria-busy', 'true');
   try {
-    const authToken =
-      window.QNextAuth?.getToken?.() ||
-      window.localStorage?.getItem('qnextToken') ||
-      window.localStorage?.getItem('token');
-
     const response = await fetch('/api/queue/me', {
-      headers: {
-        Accept: 'application/json',
-        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-      },
+      headers: { Accept: 'application/json' },
       credentials: 'same-origin',
     });
     if (response.status === 401) throw new Error('Please sign in to view your queue ticket.');

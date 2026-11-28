@@ -39,6 +39,7 @@
             ><span aria-hidden="true">♧</span> Notifications</a
           >
           <a class="nav-link" href="./profile.html"><span aria-hidden="true">♙</span> My Profile</a>
+          <button class="nav-link logout-button" id="logoutButton" type="button">Log out</button>
         </nav>
         <div class="sidebar-wave" aria-hidden="true"></div>
       </aside>
@@ -79,10 +80,10 @@
           <section class="checkin-notice" aria-labelledby="notice-title">
             <span class="notice-icon" aria-hidden="true">i</span>
             <div>
-              <h2 id="notice-title">Your ticket is issued at the clinic</h2>
+              <h2 id="notice-title">Reception confirms your queue ticket</h2>
               <p id="noticeText">
-                Queue tickets are created by clinic staff when they check you in. Patients cannot
-                generate a queue ticket before check-in.
+                Your queue number is reserved when you book your appointment. Clinic staff confirm
+                your check-in before it appears in My Queue.
               </p>
             </div>
           </section>
@@ -104,7 +105,7 @@
                 <span class="step-number">2</span>
                 <div>
                   <h3>Check in with clinic staff</h3>
-                  <p>Staff will find your appointment and check you in at the clinic.</p>
+                  <p>Staff will find your appointment and confirm your reserved queue ticket.</p>
                 </div>
               </li>
               <li class="step-card">
@@ -129,5 +130,7 @@
         </section>
       </main>
     </div>
+    <script src="./js/auth-session.js"></script>
+    <script src="./js/patient-logout.js"></script>
   </body>
 </html>

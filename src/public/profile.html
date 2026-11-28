@@ -44,6 +44,12 @@
         background: #2369a3;
       }
 
+      .sidebar .logout-button {
+        width: 100%;
+        margin-top: 24px;
+        text-align: left;
+      }
+
       .main {
         margin-left: 220px;
         padding: 40px;
@@ -110,6 +116,7 @@
       <a href="#">My Queue</a>
       <a href="#">Notifications</a>
       <a href="profile.html" class="active">My Profile</a>
+      <button class="logout-button" id="logoutButton" type="button">Log out</button>
     </div>
 
     <main class="main">
@@ -139,6 +146,7 @@
     </main>
 
     <script src="./js/auth-session.js"></script>
+    <script src="./js/patient-logout.js"></script>
 
     <script>
       const editBtn = document.getElementById('editBtn');

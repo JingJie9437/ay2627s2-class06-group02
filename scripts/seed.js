@@ -64,21 +64,78 @@ async function seed() {
   console.log('Inserted 1 admin account.');
 
   const patientPasswordHash = await bcrypt.hash('Patient123', 10);
-  const {
-    rows: [demoPatient],
-  } = await pool.query(
+  await pool.query(
     `INSERT INTO users (full_name, email, phone, password_hash)
-     VALUES ($1, $2, $3, $4) RETURNING user_id`,
+     VALUES ($1, $2, $3, $4)`,
     ['Demo Patient', 'patient@qnext.sg', '80000002', patientPasswordHash],
   );
-  await pool.query(
-    `INSERT INTO notifications (user_id, type, message, event_key, is_read) VALUES
-     ($1, 'appointment.booked', 'Your General Consultation with Dr. Lim Wei Han is booked for Mon, 23 Nov 2026, 10:00 AM.', 'seed-booked-1', TRUE),
-     ($1, 'appointment.rescheduled', 'Your Vaccination appointment has moved to Tue, 24 Nov 2026, 11:00 AM.', 'seed-rescheduled-1', FALSE),
-     ($1, 'queue.called', 'Queue number GP-005 is now being called. Please proceed to Room 2.', 'seed-called-1', FALSE)`,
-    [demoPatient.user_id],
+
+  const demoServices = [
+    { name: 'General Consultation', duration: 15 },
+    { name: 'Health Screening', duration: 30 },
+    { name: 'Vaccination', duration: 15 },
+  ];
+  const demoServiceIds = [];
+  for (const service of demoServices) {
+    const {
+      rows: [insertedService],
+    } = await pool.query(
+      `INSERT INTO services (name, description, duration_minutes)
+       VALUES ($1, 'Queue demo service', $2)
+       ON CONFLICT (name) DO UPDATE
+         SET description = EXCLUDED.description,
+             duration_minutes = EXCLUDED.duration_minutes,
+             is_active = TRUE
+       RETURNING service_id`,
+      [service.name, service.duration],
+    );
+    demoServiceIds.push(insertedService.service_id);
+  }
+
+  const demoDoctors = [
+    { name: 'Dr. Sarah Lim', specialisation: 'General Practice' },
+    { name: 'Dr. Daniel Tan', specialisation: 'Family Medicine' },
+  ];
+  const demoDoctorIds = [];
+  for (const doctor of demoDoctors) {
+    const existingDoctor = await pool.query(
+      `SELECT doctor_id FROM doctors
+       WHERE name = $1 AND specialisation = $2
+       ORDER BY doctor_id LIMIT 1`,
+      [doctor.name, doctor.specialisation],
+    );
+    if (existingDoctor.rows[0]) {
+      const doctorId = existingDoctor.rows[0].doctor_id;
+      await pool.query('UPDATE doctors SET is_active = TRUE WHERE doctor_id = $1', [doctorId]);
+      demoDoctorIds.push(doctorId);
+      continue;
+    }
+
+    const {
+      rows: [insertedDoctor],
+    } = await pool.query(
+      `INSERT INTO doctors (name, specialisation)
+       VALUES ($1, $2)
+       RETURNING doctor_id`,
+      [doctor.name, doctor.specialisation],
+    );
+    demoDoctorIds.push(insertedDoctor.doctor_id);
+  }
+  for (const doctorId of demoDoctorIds) {
+    for (const serviceId of demoServiceIds) {
+      await pool.query(
+        `INSERT INTO doctor_services (doctor_id, service_id)
+         VALUES ($1, $2)
+         ON CONFLICT (doctor_id, service_id) DO NOTHING`,
+        [doctorId, serviceId],
+      );
+    }
+  }
+
+  console.log(
+    'Demo patient/admin accounts and booking services are ready; no appointment is pre-created.',
   );
-  console.log('Inserted 1 demo patient with 3 notifications.');
+  console.log('Demo logins: admin@qnext.sg / Admin12345; patient@qnext.sg / Patient123.');
 
   console.log('Seed data inserted successfully.');
 }
