@@ -64,18 +64,15 @@ button:disabled {
   font-size: 34px;
   letter-spacing: -2px;
 }
+.brand strong {
+  color: #f5fbff;
+}
 .brand strong span {
-  color: #79eee0;
+  color: #99e9db;
 }
 .brand-mark {
-  display: grid;
-  place-items: center;
   width: 46px;
   height: 46px;
-  border: 2px solid #64ecdb;
-  border-radius: 13px;
-  color: #83f6e5;
-  font-size: 28px;
 }
 .portal-label {
   margin: 11px auto 20px;
@@ -692,7 +689,6 @@ dialog .feedback-message {
   .brand-mark {
     width: 32px;
     height: 32px;
-    font-size: 20px;
   }
   .portal-label,
   .nav-title {
