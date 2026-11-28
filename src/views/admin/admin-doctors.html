@@ -20,14 +20,48 @@
         <div class="portal-label">Admin Portal</div>
         <nav aria-label="Admin navigation">
           <div class="nav-title">Overview</div>
-          <a href="/dashboard.html"><span aria-hidden="true">⌂</span>Dashboard</a>
-          <div class="nav-title">Clinic Management</div>
-          <a href="/admin-services.html"><span aria-hidden="true">▱</span>Clinic Services</a>
-          <a href="/admin-doctors.html" aria-current="page"
-            ><span aria-hidden="true">♙</span>Doctors</a
+          <a href="/dashboard.html"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#dashboard"></use></svg
+            >Dashboard</a
           >
-          <a href="/admin-schedules.html"><span aria-hidden="true">▦</span>Doctor Schedules</a>
-          <button type="button" id="clinicLogout"><span aria-hidden="true">↪</span>Logout</button>
+          <div class="nav-title">Reception</div>
+          <a role="link" aria-disabled="true" title="Available after reception integration"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#appointments"></use></svg
+            >Appointments</a
+          >
+          <a role="link" aria-disabled="true" title="Available after reception integration"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#check-in"></use></svg
+            >Patient Check-In</a
+          >
+          <a role="link" aria-disabled="true" title="Available after reception integration"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#queue"></use></svg
+            >Queue Management</a
+          >
+          <div class="nav-title">Clinic Management</div>
+          <a href="/admin-services.html"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#services"></use></svg
+            >Clinic Services</a
+          >
+          <a href="/admin-doctors.html" aria-current="page"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#doctors"></use></svg
+            >Doctors</a
+          >
+          <a href="/admin-schedules.html"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#schedules"></use></svg
+            >Doctor Schedules</a
+          >
+          <button type="button" id="clinicLogout">
+            <svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#logout"></use></svg
+            >Logout
+          </button>
         </nav>
       </aside>
 

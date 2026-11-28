@@ -112,16 +112,23 @@ button:disabled {
   font-size: 14px;
   font-weight: 600;
 }
-.sidebar nav a span,
-.sidebar nav button span {
-  width: 20px;
-  font-size: 21px;
-  line-height: 1;
-  text-align: center;
+.sidebar nav .nav-icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.sidebar nav a:hover,
+.sidebar nav a[href]:hover,
 .sidebar nav button:hover {
   background: #ffffff15;
+}
+.sidebar nav a[aria-disabled='true'] {
+  color: #b3c9d9;
+  cursor: default;
 }
 .sidebar nav a[aria-current='page'] {
   background: linear-gradient(100deg, #3277cb, #245ba9);
@@ -707,8 +714,7 @@ dialog .feedback-message {
     border: 0;
     font-size: 12px;
   }
-  .sidebar nav a span,
-  .sidebar nav button span {
+  .sidebar nav .nav-icon {
     display: none;
   }
   .topbar,
