@@ -4,7 +4,9 @@ const path = require('path');
 const authRouter = require('./routers/Auth.router');
 
 // Import route handlers
-const { requireAuth, requireRole } = require('./middlewares/auth.middleware');
+const { requireAuth, requireRole, requirePageRole } = require('./middlewares/auth.middleware');
+const patientProfileRouter = require('./routers/PatientProfile.router');
+const appointmentBookingRouter = require('./routers/AppointmentBooking.router');
 const adminDoctorScheduleRouter = require('./routers/AdminDoctorSchedule.router');
 const adminServiceRouter = require('./routers/AdminService.router');
 const adminDoctorRouter = require('./routers/AdminDoctor.router');
@@ -20,6 +22,13 @@ app.use(express.json());
 
 // Serve static files (HTML, CSS, JS, images) from the 'public' folder.
 // e.g. src/public/index.html is accessible at http://localhost:<port>/
+app.get(
+  ['/admin-services.html', '/admin-doctors.html', '/admin-schedules.html'],
+  ...requirePageRole('ADMIN'),
+  (req, res) => {
+    res.sendFile(path.join(__dirname, 'views', 'admin', path.basename(req.path).toLowerCase()));
+  },
+);
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Browsers automatically request /favicon.ico — return 204 (no content) to avoid 404 noise.
@@ -41,6 +50,8 @@ app.use('/somethings', somethingRouter);
 app.use('/api/services', serviceRouter);
 app.use('/persons', personRouter);
 app.use('/api/doctors', doctorRouter);
+app.use('/api/patients', patientProfileRouter);
+app.use('/api/appointments', appointmentBookingRouter);
 
 // 404 handler — if no route above matched the request,
 // create a 404 error and pass it to the error handler below.

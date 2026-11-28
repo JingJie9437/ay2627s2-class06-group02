@@ -1,5 +1,7 @@
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
+jest.mock('../../src/models/User.model', () => ({ findUserById: jest.fn() }));
+const { findUserById } = require('../../src/models/User.model');
 
 jest.mock('../../src/models/db', () => ({
   query: jest.fn(),
@@ -20,6 +22,11 @@ const outOfRange = 2_147_483_648;
 const workingPeriod = { date: '2099-06-01', start_time: '09:00', end_time: '10:00' };
 
 beforeEach(() => {
+  findUserById.mockImplementation(async (id) => ({
+    id,
+    role: id === 1 ? 'ADMIN' : 'PATIENT',
+    status: 'ACTIVE',
+  }));
   jest.replaceProperty(process, 'env', { ...process.env, JWT_SECRET: testSecret });
 });
 

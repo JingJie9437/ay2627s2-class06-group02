@@ -77,4 +77,10 @@ function parseIdentifier(identifier) {
   return { field: 'phone', value: normalisePhone(value) };
 }
 
-module.exports = { validateSignup, normalisePhone, parseIdentifier, MAX_PASSWORD_BYTES };
+module.exports = {
+  validateSignup,
+  normalisePhone,
+  parseIdentifier,
+  isValidPassword,
+  MAX_PASSWORD_BYTES,
+};

@@ -1,7 +1,7 @@
 const USER_KEY = 'qnextUser';
 
 const ROLE_HOME = {
-  PATIENT: './dashboard.html',
+  PATIENT: './patient-dashboard.html',
   ADMIN: './dashboard.html',
 };
 

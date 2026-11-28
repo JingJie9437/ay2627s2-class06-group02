@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Appointments | QNext</title>
+    <style>
+      :root {
+        font-family: Arial, sans-serif;
+        color: #18314d;
+        background: #f3f7fb;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+      }
+
+      .layout {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        width: 235px;
+        flex-shrink: 0;
+        padding: 28px 18px;
+        background: #092e50;
+        color: white;
+      }
+
+      .brand {
+        font-size: 26px;
+        font-weight: 700;
+        margin-bottom: 42px;
+      }
+
+      .brand span {
+        color: #37c9bd;
+      }
+
+      .nav-link {
+        display: block;
+        color: #dceaf6;
+        padding: 13px 14px;
+        margin-bottom: 7px;
+        text-decoration: none;
+        border-radius: 8px;
+      }
+
+      .nav-link:hover,
+      .nav-link.active {
+        background: #15527b;
+        color: white;
+      }
+
+      .logout {
+        margin-top: 25px;
+        padding: 12px 14px;
+        width: 100%;
+        border: 1px solid #aac4d8;
+        border-radius: 8px;
+        background: transparent;
+        color: white;
+        cursor: pointer;
+        font: inherit;
+        text-align: left;
+      }
+
+      .logout:hover {
+        background: #15527b;
+      }
+
+      main {
+        flex: 1;
+        min-width: 0;
+        padding: 35px;
+      }
+
+      .subtitle {
+        color: #60748a;
+        line-height: 1.5;
+      }
+
+      .card {
+        background: white;
+        padding: 28px;
+        border-radius: 14px;
+        box-shadow: 0 4px 18px #102d4810;
+        margin-top: 28px;
+      }
+
+      .card h2 {
+        margin-top: 0;
+        font-size: 20px;
+      }
+
+      .status {
+        color: #60748a;
+        line-height: 1.6;
+      }
+
+      .error {
+        color: #b42318;
+      }
+
+      .success {
+        color: #116149;
+      }
+
+      .button {
+        display: inline-block;
+        padding: 12px 18px;
+        border: 0;
+        border-radius: 8px;
+        background: #15527b;
+        color: white;
+        text-decoration: none;
+        font: inherit;
+        font-weight: 600;
+        margin-top: 12px;
+        cursor: pointer;
+      }
+
+      .button:hover {
+        background: #092e50;
+      }
+
+      .table-container {
+        width: 100%;
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+        text-align: left;
+      }
+
+      th,
+      td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #e4ebf2;
+      }
+
+      th {
+        background: #f3f7fb;
+        font-size: 14px;
+      }
+
+      td {
+        font-size: 14px;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .booked {
+        background: #dff5ed;
+        color: #116149;
+      }
+
+      .cancelled {
+        background: #fde8e7;
+        color: #a42620;
+      }
+
+      .completed {
+        background: #e5edf8;
+        color: #244c7b;
+      }
+
+      .cancel-button {
+        padding: 8px 12px;
+        border: 1px solid #b42318;
+        border-radius: 6px;
+        background: white;
+        color: #b42318;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .cancel-button:hover {
+        background: #fde8e7;
+      }
+
+      .cancel-button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .reschedule-button {
+        padding: 8px 12px;
+        margin-right: 8px;
+        border: 1px solid #8b9caf;
+        border-radius: 6px;
+        background: #edf1f5;
+        color: #526579;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      @media (max-width: 800px) {
+        .layout {
+          flex-direction: column;
+        }
+
+        .sidebar {
+          width: 100%;
+          padding: 18px;
+        }
+
+        .brand {
+          margin-bottom: 20px;
+        }
+
+        main {
+          padding: 22px;
+        }
+
+        .card {
+          padding: 18px;
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="./css/patient-polish.css" />
+    <link rel="stylesheet" href="./css/patient-portal.css" />
+    <script src="./js/patient-shell.js" defer></script>
+  </head>
+
+  <body class="patient-page appointments-page">
+    <div class="layout">
+      <aside class="patient-sidebar" aria-label="Patient sidebar">
+        <a class="patient-brand" href="./patient-dashboard.html" aria-label="QNext home"
+          ><span class="patient-brand-mark" aria-hidden="true">✚</span
+          ><strong>Q<span>Next</span></strong></a
+        >
+        <nav aria-label="Patient navigation">
+          <div class="patient-nav-section">
+            <p class="patient-nav-heading">Overview</p>
+            <a class="patient-nav-link" href="./patient-dashboard.html"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" /></svg
+              ><span>Dashboard</span></a
+            >
+          </div>
+          <div class="patient-nav-section">
+            <p class="patient-nav-heading">Patient Services</p>
+            <a class="patient-nav-link" href="./profile.html"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="7" r="4" />
+                <path d="M4 21v-2a8 8 0 0 1 16 0v2" /></svg
+              ><span>My Profile</span></a
+            ><a class="patient-nav-link" href="./booking.html"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2" />
+                <path d="M7 3v4m10-4v4M3 11h18" /></svg
+              ><span>Book Appointment</span></a
+            ><a class="patient-nav-link active" href="./my-appointments.html" aria-current="page"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2" />
+                <path d="M7 3v4m10-4v4M3 11h18" /></svg
+              ><span>My Appointments</span></a
+            ><button
+              class="patient-nav-link"
+              type="button"
+              disabled
+              title="Coming soon"
+              aria-label="My Queue (coming soon)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="7" r="3" />
+                <path
+                  d="M6 21v-2a6 6 0 0 1 12 0v2M3 10a3 3 0 0 0 0 6m18-6a3 3 0 0 1 0 6M1 22v-1a5 5 0 0 1 3-4m19 5v-1a5 5 0 0 0-3-4"
+                /></svg
+              ><span>My Queue</span></button
+            ><button
+              class="patient-nav-link"
+              type="button"
+              disabled
+              title="Coming soon"
+              aria-label="Notifications (coming soon)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg
+              ><span>Notifications</span>
+            </button>
+          </div>
+          <div class="patient-nav-section patient-logout-section">
+            <button id="logoutButton" class="patient-nav-link" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 4H4v16h5m5-12 4 4-4 4m-7-4h11" /></svg
+              ><span>Logout</span>
+            </button>
+          </div>
+        </nav>
+      </aside>
+      <div class="patient-workspace">
+        <header class="patient-topbar">
+          <div class="patient-clinic">
+            <span class="patient-clinic-mark" aria-hidden="true">✚</span>
+            <div>
+              <strong>QNext Medical Clinic</strong><span>Appointments &amp; queue management</span>
+            </div>
+          </div>
+          <a class="patient-account" href="./profile.html" aria-label="View your profile"
+            ><span class="patient-account-avatar" id="patientHeaderInitials" aria-hidden="true"
+              >QN</span
+            ><span id="patientHeaderName">My Account</span></a
+          >
+        </header>
+
+        <main>
+          <h1>My Appointments</h1>
+
+          <p class="subtitle">View your appointment history and manage upcoming clinic visits.</p>
+
+          <section class="card" aria-labelledby="appointmentsHeading">
+            <div class="card-heading">
+              <span class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="4" y="5" width="16" height="16" rx="2" />
+                  <path d="M8 3v4m8-4v4M4 11h16m-11 4h2m-2 3h6" />
+                </svg>
+              </span>
+              <h2 id="appointmentsHeading">Appointment Records</h2>
+            </div>
+
+            <p id="appointmentStatus" class="status" role="status">Loading your appointments...</p>
+
+            <p class="table-scroll-hint">Scroll sideways to see all appointment details.</p>
+
+            <div class="table-container">
+              <table id="appointmentsTable" hidden>
+                <thead>
+                  <tr>
+                    <th scope="col">Appointment ID</th>
+                    <th scope="col">Service</th>
+                    <th scope="col">Doctor</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="appointmentsBody"></tbody>
+              </table>
+            </div>
+
+            <a class="button" href="booking.html">Book New Appointment</a>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script src="./js/auth-session.js"></script>
+
+    <dialog id="rescheduleDialog" aria-labelledby="rescheduleHeading">
+      <form id="rescheduleForm">
+        <h2 id="rescheduleHeading">Reschedule Appointment</h2>
+        <p id="rescheduleReference"></p>
+        <p class="dialog-description">
+          Choose today or tomorrow, with available times in 15-minute intervals. All times are in
+          Singapore time.
+        </p>
+        <div class="dialog-fields">
+          <div>
+            <label for="rescheduleDate">New Date</label>
+            <input id="rescheduleDate" type="date" required />
+          </div>
+          <div>
+            <label for="rescheduleTime">New Time</label>
+            <select id="rescheduleTime" required disabled>
+              <option value="">Loading available times...</option>
+            </select>
+          </div>
+        </div>
+        <p id="rescheduleStatus" role="status"></p>
+        <div class="dialog-actions">
+          <button id="closeReschedule" type="button">Back</button>
+          <button id="confirmReschedule" type="submit">Confirm Reschedule</button>
+        </div>
+      </form>
+    </dialog>
+    <script>
+      'use strict';
+
+      const currentUser = QNextAuth.guardPage(['PATIENT']);
+
+      if (currentUser) {
+        const appointmentStatus = document.getElementById('appointmentStatus');
+        const appointmentsTable = document.getElementById('appointmentsTable');
+        const appointmentsBody = document.getElementById('appointmentsBody');
+
+        let mutationInProgress = false;
+        let selectedAppointment;
+        let availabilityVersion = 0;
+        let availabilityLoading = false;
+        const rescheduleDialog = document.getElementById('rescheduleDialog');
+        const rescheduleDate = document.getElementById('rescheduleDate');
+        const rescheduleTime = document.getElementById('rescheduleTime');
+
+        function updateRescheduleConfirm() {
+          document.getElementById('confirmReschedule').disabled =
+            mutationInProgress ||
+            availabilityLoading ||
+            rescheduleTime.disabled ||
+            !rescheduleTime.value ||
+            !rescheduleDate.validity.valid;
+        }
+
+        async function loadRescheduleTimes(preferredTime = '') {
+          const version = ++availabilityVersion;
+          availabilityLoading = true;
+          rescheduleTime.disabled = true;
+          rescheduleTime.replaceChildren(new Option('Loading available times...', ''));
+          updateRescheduleConfirm();
+          const status = document.getElementById('rescheduleStatus');
+          status.textContent = 'Checking available times...';
+          try {
+            const query = new URLSearchParams({
+              serviceId: selectedAppointment.serviceId,
+              doctorId: selectedAppointment.doctorId,
+              appointmentId: selectedAppointment.appointmentId,
+            });
+            const response = await QNextAuth.authFetch(`/api/appointments/availability?${query}`);
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Unable to load available times.');
+            if (version !== availabilityVersion || !rescheduleDialog.open) return;
+            rescheduleDate.min = result.minDate;
+            rescheduleDate.max = result.maxDate;
+            if (
+              !rescheduleDate.value ||
+              rescheduleDate.value < result.minDate ||
+              rescheduleDate.value > result.maxDate
+            ) {
+              rescheduleDate.value = result.dates[0]?.date || result.minDate;
+            }
+            const slots =
+              result.dates.find((day) => day.date === rescheduleDate.value)?.slots || [];
+            rescheduleTime.replaceChildren(
+              new Option(slots.length ? 'Choose an available time' : 'No available times', ''),
+            );
+            for (const time of slots) rescheduleTime.add(new Option(time, time));
+            if (slots.includes(preferredTime)) rescheduleTime.value = preferredTime;
+            rescheduleTime.disabled = slots.length === 0;
+            status.textContent = slots.length
+              ? ''
+              : 'No available times on this date. Choose another date.';
+          } catch (error) {
+            if (version === availabilityVersion && rescheduleDialog.open) {
+              rescheduleTime.replaceChildren(new Option('Available times could not be loaded', ''));
+              status.textContent = error.message;
+            }
+          } finally {
+            if (version === availabilityVersion) {
+              availabilityLoading = false;
+              rescheduleDate.disabled = false;
+              updateRescheduleConfirm();
+            }
+          }
+        }
+        rescheduleDate.addEventListener('change', () => loadRescheduleTimes());
+        rescheduleTime.addEventListener('change', updateRescheduleConfirm);
+
+        document.getElementById('closeReschedule').addEventListener('click', () => {
+          availabilityVersion++;
+          rescheduleDialog.close();
+        });
+        rescheduleDialog.addEventListener('cancel', (event) => {
+          if (mutationInProgress) event.preventDefault();
+          else availabilityVersion++;
+        });
+
+        document.getElementById('rescheduleForm').addEventListener('submit', async (event) => {
+          event.preventDefault();
+          if (mutationInProgress || availabilityLoading || !rescheduleTime.value) return;
+          mutationInProgress = true;
+          const confirm = document.getElementById('confirmReschedule');
+          const back = document.getElementById('closeReschedule');
+          const status = document.getElementById('rescheduleStatus');
+          confirm.disabled = true;
+          back.disabled = true;
+          status.textContent = 'Checking appointment availability...';
+          try {
+            const response = await QNextAuth.authFetch(
+              `/api/appointments/${selectedAppointment.appointmentId}`,
+              {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  appointmentDate: document.getElementById('rescheduleDate').value,
+                  appointmentTime: document.getElementById('rescheduleTime').value,
+                }),
+              },
+            );
+            const result = await response.json();
+            if (!response.ok)
+              throw new Error(
+                Object.values(result.details || {}).join(' ') ||
+                  result.error ||
+                  'Unable to reschedule appointment.',
+              );
+            rescheduleDialog.close();
+            await loadAppointments();
+            if (!appointmentStatus.classList.contains('error')) {
+              setStatus('Appointment rescheduled successfully.', 'success');
+            }
+          } catch (error) {
+            await loadRescheduleTimes();
+            status.textContent = error.message;
+          } finally {
+            mutationInProgress = false;
+            updateRescheduleConfirm();
+            back.disabled = false;
+          }
+        });
+
+        document.getElementById('logoutButton').addEventListener('click', () => {
+          QNextAuth.logout();
+        });
+
+        function setStatus(message, type = '') {
+          appointmentStatus.textContent = message;
+          appointmentStatus.className = 'status';
+
+          if (type) {
+            appointmentStatus.classList.add(type);
+          }
+        }
+
+        function addCell(row, value) {
+          const cell = document.createElement('td');
+          cell.textContent = String(value ?? 'N/A');
+          row.appendChild(cell);
+          return cell;
+        }
+
+        function isFutureAppointment(appointment) {
+          const date = appointment.appointmentDate;
+          const time = appointment.appointmentTime;
+
+          if (
+            typeof date !== 'string' ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+            typeof time !== 'string' ||
+            !/^\d{2}:\d{2}(:\d{2})?$/.test(time)
+          ) {
+            return false;
+          }
+
+          const appointmentTimestamp = Date.parse(`${date}T${time}+08:00`);
+
+          return Number.isFinite(appointmentTimestamp) && appointmentTimestamp > Date.now();
+        }
+
+        async function cancelAppointment(appointmentId, button) {
+          if (mutationInProgress) {
+            return;
+          }
+
+          const confirmed = window.confirm(
+            `Are you sure you want to cancel appointment #${appointmentId}?`,
+          );
+
+          if (!confirmed) {
+            return;
+          }
+
+          mutationInProgress = true;
+          button.disabled = true;
+          button.textContent = 'Cancelling...';
+
+          setStatus('Cancelling your appointment...');
+
+          try {
+            const response = await QNextAuth.authFetch(
+              `/api/appointments/${appointmentId}/cancel`,
+              {
+                method: 'POST',
+              },
+            );
+
+            if (!response.ok) {
+              const result = await response.json().catch(() => ({}));
+
+              throw new Error(result.error || 'Unable to cancel appointment.');
+            }
+
+            await loadAppointments();
+
+            if (!appointmentStatus.classList.contains('error')) {
+              setStatus('Appointment cancelled successfully.', 'success');
+            }
+          } catch (error) {
+            setStatus(error.message, 'error');
+          } finally {
+            mutationInProgress = false;
+            button.disabled = false;
+            button.textContent = 'Cancel Appointment';
+          }
+        }
+
+        function displayAppointments(appointments) {
+          appointmentsBody.replaceChildren();
+
+          if (appointments.length === 0) {
+            appointmentsTable.hidden = true;
+            setStatus('You have no appointments yet.');
+            return;
+          }
+
+          for (const appointment of appointments) {
+            const row = document.createElement('tr');
+
+            addCell(row, appointment.appointmentId);
+            addCell(row, appointment.serviceName || `Service #${appointment.serviceId}`);
+            addCell(row, appointment.doctorName || `Doctor #${appointment.doctorId}`);
+            addCell(row, appointment.appointmentDate);
+            addCell(row, appointment.appointmentTime);
+
+            const statusCell = document.createElement('td');
+            const badge = document.createElement('span');
+
+            const status = String(appointment.status ?? 'UNKNOWN');
+
+            badge.textContent = status;
+            badge.className = 'badge';
+
+            if (status === 'BOOKED') {
+              badge.classList.add('booked');
+            } else if (status === 'CANCELLED') {
+              badge.classList.add('cancelled');
+            } else if (status === 'COMPLETED') {
+              badge.classList.add('completed');
+            }
+
+            statusCell.appendChild(badge);
+            row.appendChild(statusCell);
+
+            const actionsCell = document.createElement('td');
+
+            if (status === 'BOOKED' && isFutureAppointment(appointment)) {
+              const rescheduleButton = document.createElement('button');
+              rescheduleButton.type = 'button';
+              rescheduleButton.className = 'reschedule-button';
+              rescheduleButton.textContent = 'Reschedule';
+              rescheduleButton.addEventListener('click', () => {
+                if (mutationInProgress) return;
+                selectedAppointment = appointment;
+                document.getElementById('rescheduleReference').textContent =
+                  `Appointment #${appointment.appointmentId}`;
+                rescheduleDate.value = appointment.appointmentDate;
+                rescheduleDate.disabled = true;
+                document.getElementById('rescheduleStatus').textContent = '';
+                rescheduleDialog.showModal();
+                loadRescheduleTimes(appointment.appointmentTime.slice(0, 5));
+              });
+              actionsCell.appendChild(rescheduleButton);
+
+              const cancelButton = document.createElement('button');
+
+              cancelButton.type = 'button';
+              cancelButton.className = 'cancel-button';
+              cancelButton.textContent = 'Cancel Appointment';
+
+              cancelButton.addEventListener('click', () => {
+                cancelAppointment(appointment.appointmentId, cancelButton);
+              });
+
+              actionsCell.appendChild(cancelButton);
+            } else {
+              actionsCell.textContent = '—';
+            }
+
+            row.appendChild(actionsCell);
+            appointmentsBody.appendChild(row);
+          }
+
+          appointmentsTable.hidden = false;
+          setStatus(`${appointments.length} appointment(s) found.`);
+        }
+
+        async function loadAppointments() {
+          try {
+            const response = await QNextAuth.authFetch('/api/appointments/me');
+
+            if (!response.ok) {
+              throw new Error('Unable to load your appointments.');
+            }
+
+            const appointments = await response.json();
+
+            if (!Array.isArray(appointments)) {
+              throw new Error('Invalid appointment data received.');
+            }
+
+            displayAppointments(appointments);
+          } catch (error) {
+            appointmentsTable.hidden = true;
+            setStatus(error.message, 'error');
+          }
+        }
+
+        loadAppointments();
+      }
+    </script>
+  </body>
+</html>
