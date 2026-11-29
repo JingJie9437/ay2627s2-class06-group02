@@ -32,8 +32,9 @@ afterAll(async () => {
 });
 
 describe('POST /api/auth/register', () => {
-  test('creates a patient, hides the hash and sets an httpOnly session cookie', async () => {
-    const res = await register();
+  test('creates a patient without signing them in', async () => {
+    const agent = request.agent(app);
+    const res = await agent.post('/api/auth/register').send(patient);
     expect(res.status).toBe(201);
     expect(res.body.user).toMatchObject({
       email: 'tan@example.com',
@@ -41,10 +42,8 @@ describe('POST /api/auth/register', () => {
       role: 'PATIENT',
     });
     expect(res.body.user.passwordHash).toBeUndefined();
-    const cookie = res.headers['set-cookie'][0];
-    expect(cookie).toMatch(/^qnext_session=/);
-    expect(cookie).toMatch(/HttpOnly/);
-    expect(cookie).toMatch(/SameSite=Strict/);
+    expect(res.body.token).toBeUndefined();
+    expect((await agent.get('/api/auth/me')).status).toBe(401);
   });
 
   test('stores the password as a bcrypt hash', async () => {
@@ -156,6 +155,11 @@ describe('session routes', () => {
   test('GET /me works with the session cookie and fails after logout', async () => {
     const agent = request.agent(app);
     await agent.post('/api/auth/register').send(patient);
+    expect((await agent.get('/api/auth/me')).status).toBe(401);
+    await agent.post('/api/auth/login').send({
+      identifier: patient.email,
+      password: patient.password,
+    });
     const me = await agent.get('/api/auth/me');
     expect(me.status).toBe(200);
     expect(me.body.email).toBe('tan@example.com');
@@ -170,7 +174,8 @@ describe('session routes', () => {
   });
 
   test('GET /users returns 403 for a patient and 200 for the seeded admin', async () => {
-    const patientToken = (await register()).body.token;
+    await register();
+    const patientToken = (await login(patient.email, patient.password)).body.token;
     const adminToken = (await login('admin@qnext.sg', 'Admin12345')).body.token;
 
     const asPatient = await request(app)

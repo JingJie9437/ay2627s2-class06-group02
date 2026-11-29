@@ -108,12 +108,8 @@ form.addEventListener('submit', async (event) => {
     const result = await response.json();
 
     if (response.status === 201) {
-      QNextAuth.saveSession(result.user);
-      showMessage('success', 'Account created! Taking you to your dashboard…');
-      form.reset();
-      setTimeout(() => {
-        window.location.href = QNextAuth.homeForRole(result.user.role);
-      }, 1500);
+      QNextAuth.clearSession();
+      window.location.href = './login.html?registered=1';
       return;
     }
 
