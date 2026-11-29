@@ -435,6 +435,60 @@
 
       let originalProfile = null;
       let editing = false;
+      let saving = false;
+      let leaveApproved = false;
+
+      function hasFormChanges() {
+        return (
+          editing &&
+          originalProfile &&
+          (nameInput.value.trim() !== originalProfile.fullName ||
+            phoneInput.value.trim() !== originalProfile.phone ||
+            languageInput.value !== (originalProfile.preferredLanguage || 'en') ||
+            birthInput.value !== (originalProfile.dateOfBirth || ''))
+        );
+      }
+      function hasUnsavedChanges() {
+        return saving || hasFormChanges() || window.QNextProfilePhoto?.hasPendingChanges();
+      }
+      window.addEventListener('beforeunload', (event) => {
+        if (!leaveApproved && hasUnsavedChanges()) {
+          event.preventDefault();
+          event.returnValue = '';
+        }
+      });
+      window.addEventListener('pageshow', () => {
+        leaveApproved = false;
+      });
+      document.addEventListener(
+        'click',
+        (event) => {
+          const target = event.target.closest('a[href], #logoutButton');
+          if (
+            !target ||
+            target.target === '_blank' ||
+            target.hasAttribute('download') ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
+          if (target.tagName === 'A' && target.getAttribute('href').startsWith('#')) return;
+          if (
+            saving ||
+            (hasUnsavedChanges() &&
+              !confirm('Discard unsaved profile changes and leave this page?'))
+          ) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (saving) setStatus('Please wait while your changes are saved.');
+            return;
+          }
+          leaveApproved = true;
+        },
+        true,
+      );
 
       function setStatus(message, type = '') {
         status.textContent = message;
@@ -556,6 +610,7 @@
 
       cancelButton.addEventListener('click', () => {
         if (!originalProfile) return;
+        if (hasFormChanges() && !confirm('Discard your unsaved profile changes?')) return;
 
         showProfile(originalProfile);
         setStatus('Changes discarded.');
@@ -572,6 +627,9 @@
 
         saveButton.disabled = true;
         cancelButton.disabled = true;
+        saving = true;
+        for (const input of [nameInput, phoneInput, languageInput, birthInput])
+          input.disabled = true;
         setStatus('Saving changes...');
 
         try {
@@ -615,6 +673,9 @@
 
           setStatus(error.message, 'error');
         } finally {
+          saving = false;
+          for (const input of [nameInput, phoneInput, languageInput, birthInput])
+            input.disabled = !editing;
           saveButton.disabled = false;
           cancelButton.disabled = false;
         }

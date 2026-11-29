@@ -67,6 +67,7 @@ test('uploads a photo, reloads it from the account and removes it', async ({ pag
   );
   await page.getByRole('button', { name: 'Edit Profile', exact: true }).click();
   await page.getByLabel('Full Name', { exact: true }).fill('Unsaved Name');
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('img', { name: 'Your profile photo' })).toBeVisible();
   await page.screenshot({

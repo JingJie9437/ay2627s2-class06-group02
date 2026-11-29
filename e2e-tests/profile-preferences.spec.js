@@ -36,6 +36,7 @@ test('language is editable, survives reload and cancellation restores the saved 
   await expect(language).toHaveValue('ms');
   await page.getByRole('button', { name: 'Edit Profile', exact: true }).click();
   await language.selectOption('ta');
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(language).toHaveValue('ms');
   expect(

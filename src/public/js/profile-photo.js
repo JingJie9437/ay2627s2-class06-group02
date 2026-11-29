@@ -52,6 +52,7 @@
     display(savedUrl ? `${savedUrl}?v=${Date.now()}` : null);
   }
   window.QNextProfilePhoto = {
+    hasPendingChanges: () => Boolean(pendingPhoto),
     render(profile) {
       savedUrl = profile.photoUrl === '/api/patients/me/photo' ? profile.photoUrl : null;
       const words = (profile.fullName || '').trim().split(/\s+/).filter(Boolean);
