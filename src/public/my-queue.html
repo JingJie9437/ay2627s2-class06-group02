@@ -3,130 +3,84 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#102f53" />
     <title>My Queue | QNext</title>
+    <link rel="stylesheet" href="./admin.css" />
+    <link rel="stylesheet" href="./css/patient-queue-layout.css" />
     <link rel="stylesheet" href="./my-queue.css" />
   </head>
   <body>
-    <div class="app-shell">
-      <aside class="sidebar" aria-label="Patient navigation">
-        <a class="brand" href="./index.html" aria-label="QNext home">
-          <span class="brand-mark" aria-hidden="true">✚</span>
-          <span class="brand-copy"><strong>QNext</strong><small>Clinic Management</small></span>
-        </a>
-        <span class="nav-caption">PATIENT PORTAL</span>
-        <nav class="navigation">
-          <a class="nav-link" href="./index.html"><span aria-hidden="true">⌂</span> Home</a>
-          <a class="nav-link" href="./booking.html"
-            ><span aria-hidden="true">▣</span> Book Appointment</a
-          >
-          <a class="nav-link" href="./my-appointments.html"
-            ><span aria-hidden="true">▤</span> My Appointments</a
-          >
-          <a class="nav-link active" href="./my-queue.html" aria-current="page">
-            <span aria-hidden="true">◷</span> My Queue
-          </a>
-          <a class="nav-link" href="./queue-check-in.html" id="queueCheckInNav">
-            <span aria-hidden="true">✓</span> Queue Ticket &amp; Check-in
-          </a>
-          <a class="nav-link" href="./notifications.html"
-            ><span aria-hidden="true">♧</span> Notifications</a
-          >
-          <a class="nav-link" href="./profile.html"><span aria-hidden="true">♙</span> My Profile</a>
-          <button class="nav-link logout-button" id="logoutButton" type="button">Log out</button>
-        </nav>
-        <div class="sidebar-wave" aria-hidden="true"></div>
-      </aside>
-
-      <main class="main-content">
-        <header class="clinic-header">
-          <a class="clinic-brand" href="./index.html">
-            <span class="clinic-mark" aria-hidden="true">✚</span>
-            <span
-              ><strong>Rivermede Medical Clinic</strong
-              ><small>Patient Portal · Health &amp; Healing</small></span
-            >
-          </a>
-          <div class="header-actions">
-            <a
-              class="icon-button notification-button"
-              href="./notifications.html"
-              aria-label="Notifications"
-            >
-              <span aria-hidden="true">♧</span><i aria-hidden="true"></i>
-            </a>
-            <a class="patient-menu" href="./profile.html"
-              ><span class="avatar" aria-hidden="true">P</span><strong>Patient</strong
-              ><span aria-hidden="true">⌄</span></a
-            >
+    <aside class="reception-sidebar" aria-label="Patient sidebar"></aside>
+    <div class="workspace-shell">
+      <header class="workspace-topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1 id="page-title">My Queue</h1>
+            <p>Follow your ticket through today’s clinic visit.</p>
           </div>
-        </header>
-
-        <section class="page-content" aria-labelledby="page-title">
-          <div class="page-heading">
-            <div>
-              <span class="eyebrow">YOUR VISIT</span>
-              <h1 id="page-title">My Queue</h1>
-              <p>Check your queue status for today’s clinic visit.</p>
-            </div>
-            <button class="refresh-button" id="refreshButton" type="button">
-              <span aria-hidden="true">↻</span> Refresh
-            </button>
-          </div>
-
-          <div class="queue-layout" id="queueContent" aria-live="polite" aria-busy="true">
-            <section class="ticket-card" aria-labelledby="ticket-heading">
-              <div class="ticket-card-top">
-                <span class="ticket-icon" aria-hidden="true">▤</span>
-                <span class="ticket-label" id="ticket-heading">My Queue Ticket</span>
-              </div>
-              <p class="service-name" id="serviceName">Loading your ticket…</p>
-              <p class="ticket-number" id="ticketNumber">—</p>
+          <button class="secondary" id="refreshButton" type="button">
+            <span aria-hidden="true">↻</span> Refresh
+          </button>
+        </div>
+        <div class="queue-layout" id="queueContent" aria-live="polite" aria-busy="true">
+          <section class="queue-pass" aria-labelledby="ticket-heading">
+            <div class="pass-header">
+              <h2 id="ticket-heading">My Queue Ticket</h2>
               <span class="ticket-status" id="ticketStatus">Loading</span>
-              <div class="ticket-date">
-                <span aria-hidden="true">▣</span>
-                <span id="queueDate">Checking today’s queue</span>
-              </div>
-            </section>
-
-            <div class="queue-details">
-              <article class="detail-card called-card">
-                <span class="detail-icon" aria-hidden="true">◖</span>
-                <div>
-                  <p>Currently Called</p>
-                  <strong id="nowCalling">—</strong>
-                </div>
-              </article>
-              <article class="detail-card status-card">
-                <span class="detail-icon" aria-hidden="true">♧</span>
-                <div>
-                  <p>My Status</p>
-                  <strong class="small-status" id="statusSummary">Loading</strong>
-                </div>
-              </article>
-              <article class="detail-card wait-card">
-                <span class="detail-icon" aria-hidden="true">◷</span>
-                <div>
-                  <p>Estimated Wait</p>
-                  <strong id="estimatedWait">—</strong>
-                </div>
-              </article>
             </div>
-          </div>
-
-          <div class="queue-message" id="queueMessage" role="status">
-            <span class="message-icon" aria-hidden="true">i</span>
-            <p id="messageText">
-              Please remain in the clinic and listen for your queue number. Your estimated wait time
-              is an approximation and may change.
-            </p>
-          </div>
-          <p class="last-updated" id="lastUpdated"></p>
-        </section>
+            <div class="pass-body">
+              <p id="serviceName">Loading your ticket…</p>
+              <p id="ticketNumber">—</p>
+            </div>
+            <div class="pass-stub">
+              <svg aria-hidden="true"><use href="admin-nav-icons.svg#calendar"></use></svg>
+              <span id="queueDate">Checking today’s queue</span>
+            </div>
+          </section>
+          <section class="panel queue-details" aria-label="Live queue details">
+            <div class="detail-row">
+              <span class="tile-icon"
+                ><svg aria-hidden="true"><use href="admin-nav-icons.svg#queue"></use></svg
+              ></span>
+              <div>
+                <h2>Currently called</h2>
+                <strong id="nowCalling">—</strong>
+              </div>
+            </div>
+            <div class="detail-row">
+              <span class="tile-icon"
+                ><svg aria-hidden="true"><use href="admin-nav-icons.svg#clock"></use></svg
+              ></span>
+              <div>
+                <h2>Estimated wait</h2>
+                <strong id="estimatedWait">—</strong>
+              </div>
+            </div>
+            <div class="detail-row">
+              <span class="tile-icon"
+                ><svg aria-hidden="true"><use href="admin-nav-icons.svg#completed"></use></svg
+              ></span>
+              <div>
+                <h2>My status</h2>
+                <strong id="statusSummary">Loading</strong>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="queue-message" id="queueMessage" role="status">
+          <svg aria-hidden="true"><use href="admin-nav-icons.svg#check"></use></svg>
+          <p id="messageText">Checking your queue status…</p>
+        </div>
+        <div class="queue-footer">
+          <p id="lastUpdated"></p>
+          <a href="./queue-check-in.html">Check-in guide →</a>
+        </div>
       </main>
     </div>
     <script src="./js/auth-session.js"></script>
+    <script src="./js/patient-visit-shell.js"></script>
     <script src="./js/patient-logout.js"></script>
+    <script src="js/queue-ticket.js" defer></script>
     <script src="./my-queue.js" defer></script>
   </body>
 </html>

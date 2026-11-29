@@ -45,7 +45,11 @@ test('reception approves the patient’s existing ticket and sees it in Queue Ma
     expect(login.ok()).toBeTruthy();
     await page.goto(origin + '/admin-dashboard.html');
     const nav = page.getByRole('navigation', { name: 'Admin navigation' });
-    await nav.getByRole('link', { name: 'Patient Check-In' }).click();
+    async function openNavigationLink(name) {
+      if (!(await nav.isVisible())) await page.getByRole('button', { name: 'Menu' }).click();
+      await nav.getByRole('link', { name }).click();
+    }
+    await openNavigationLink('Patient Check-In');
     await expect(page.getByRole('heading', { name: 'Patient Check-In' })).toBeVisible();
     const appointment = page.getByRole('row').filter({ hasText: service });
     await expect(appointment.getByRole('cell', { name: label, exact: true })).toBeVisible();
@@ -53,13 +57,35 @@ test('reception approves the patient’s existing ticket and sees it in Queue Ma
       .getByRole('button', { name: /^(Approve ticket for|Check in) Demo Patient$/ })
       .click();
     await expect(page.getByRole('status')).toContainText(label + ' approved');
-    await nav.getByRole('link', { name: 'Queue Management' }).click();
+    await openNavigationLink('Queue Management');
     await page.getByRole('combobox', { name: 'Service' }).selectOption({ label: service });
     const queued = page.getByRole('row').filter({ hasText: service });
     await expect(queued).toHaveCount(1);
     await expect(queued).toContainText('Demo Patient');
     await expect(queued.getByRole('cell', { name: label, exact: true })).toBeVisible();
     await expect(queued).toContainText('WAITING');
+    const column = page
+      .locator('.service-column')
+      .filter({ has: page.getByRole('heading', { name: service, exact: true }) });
+    const history = column.locator('details');
+    const toggle = history.locator('summary');
+    await toggle.focus();
+    await toggle.press('Enter');
+    await expect(history).toContainText('No visits completed for this service today.');
+    await expect(history.locator('.history-empty')).toBeVisible();
+    await column.getByRole('button', { name: 'Call next' }).click();
+    await expect(page.getByRole('status')).toContainText(label + ' called');
+    await expect(column.locator('.serving-card')).toContainText(label);
+    await column.getByRole('button', { name: 'Complete current visit' }).click();
+    await expect(page.getByRole('status')).toContainText(label + ' completed');
+    await expect(history.locator('.history-count')).toHaveText('1');
+    await expect(history.locator('.history-empty')).toBeHidden();
+    await expect(history.locator('li')).toBeVisible();
+    await toggle.press('Space');
+    await expect(history.locator('li')).toBeHidden();
+    await toggle.press('Enter');
+    await expect(column.locator('details li')).toContainText(label);
+    await expect(column.getByRole('button', { name: 'Call next' })).toBeDisabled();
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

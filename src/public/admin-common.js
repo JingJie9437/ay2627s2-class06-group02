@@ -3,6 +3,10 @@
   const byId = (id) => document.getElementById(id);
   function message(text, error = false) {
     byId('message').textContent = text;
+    byId('message').classList.toggle(
+      'quiet',
+      !error && ['Appointments are up to date.', 'Queue is up to date.'].includes(text),
+    );
     byId('message').dataset.error = String(error);
   }
   async function request(url, options = {}) {
@@ -33,7 +37,7 @@
         error instanceof TypeError
           ? location.protocol === 'file:'
             ? 'Open QNext through the running app server and sign in.'
-            : 'Could not reach QNext. Select Refresh to try again.'
+            : 'Could not reach QNext. Reload the page to try again.'
           : error.message;
       message(details, true);
       return false;
@@ -51,7 +55,6 @@
     element.textContent = text;
     select.append(element);
   }
-  const ticketLabel = (number) => (number ? `Q-${String(number).padStart(3, '0')}` : 'Not issued');
   const today = () =>
     new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Singapore',
@@ -67,22 +70,55 @@
       ? requested
       : 'dashboard';
 
+  document.body.dataset.view = view;
+  byId('sidebar').innerHTML =
+    `<a class="workspace-brand" href="admin-dashboard.html" aria-label="QNext dashboard">
+        <svg class="brand-symbol" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 48 48">
+          <rect x="1" y="1" width="46" height="46" rx="13" fill="#10374a" stroke="#61c8bb" stroke-width="2"/>
+          <path fill="#edfff9" d="M18 18v-6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4L16 30h-4a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z"/>
+          <path fill="#65dfc5" d="M32 18h4a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6v6a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3v-4z"/>
+        </svg>
+        <span class="brand-wordmark">Q<span>Next</span></span>
+      </a>
+    <span class="portal-label">Admin portal</span>
+    <button type="button" id="menuToggle" aria-expanded="false" aria-controls="admin-nav">Menu</button>
+    <nav id="admin-nav" aria-label="Admin navigation"></nav>
+    <button type="button" id="logout"><svg aria-hidden="true"><use href="admin-nav-icons.svg#logout"/></svg>Log out</button>`;
+  byId('topbar').innerHTML =
+    `<div class="clinic-identity"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V6l7-3 7 3v15M10 21v-4h4v4m-2-13v5m-2.5-2.5h5"/></svg><div><strong>QNext Medical Clinic</strong><small>Appointments &amp; queue management</small></div></div>
+    <span class="desk-role"><span class="avatar" aria-hidden="true">R</span>Reception</span>`;
+  byId('menuToggle').addEventListener('click', () => {
+    const expanded = byId('menuToggle').getAttribute('aria-expanded') === 'true';
+    byId('menuToggle').setAttribute('aria-expanded', String(!expanded));
+  });
+  function displayDate(date) {
+    byId('displayDate').textContent = new Intl.DateTimeFormat('en-SG', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(date + 'T12:00:00Z'));
+    byId('displayDate').dateTime = date;
+  }
+  displayDate(today());
+
   const navigation = [
-    { links: [['dashboard', 'Dashboard', 'admin-dashboard.html', 'dashboard']] },
-    {
-      title: 'Reception',
-      links: [
-        ['appointments', 'Appointments', 'admin-dashboard.html?view=appointments', 'calendar'],
-        ['check-in', 'Patient Check-In', 'admin-dashboard.html?view=check-in', 'check'],
-        ['queue', 'Queue Management', 'admin-queue.html', 'queue'],
-      ],
-    },
+    { title: 'Overview', links: [['dashboard', 'Dashboard', 'admin-dashboard.html', 'dashboard']] },
     {
       title: 'Clinic Management',
       links: [
         ['services', 'Clinic Services', 'admin-services.html', 'services'],
-        ['doctors', 'Doctor Management', 'admin-doctors.html', 'doctor'],
+        ['doctors', 'Doctors', 'admin-doctors.html', 'doctor'],
         ['schedules', 'Doctor Schedules', 'admin-schedules.html', 'clock'],
+      ],
+    },
+    {
+      title: 'Operations',
+      links: [
+        ['appointments', 'Appointments', 'admin-dashboard.html?view=appointments', 'calendar'],
+        ['check-in', 'Patient Check-In', 'admin-dashboard.html?view=check-in', 'check'],
+        ['queue', 'Queue Management', 'admin-queue.html', 'queue'],
       ],
     },
   ];
@@ -109,5 +145,16 @@
     byId('admin-nav').append(group);
   }
   byId('logout').addEventListener('click', QNextAuth.logout);
-  window.AdminUI = { view, byId, message, request, authorize, cell, option, ticketLabel, today };
+  window.AdminUI = {
+    view,
+    byId,
+    message,
+    request,
+    authorize,
+    cell,
+    option,
+    ticketLabel: window.QNextTicketLabel,
+    today,
+    displayDate,
+  };
 })();
