@@ -16,9 +16,49 @@ const { validateProfilePhoto } = require('../validators/profilePhoto.validator')
 const { validatePatientProfile } = require('../validators/patientProfile.validator');
 
 const router = express.Router();
+const bcrypt = require('bcryptjs');
+const { findUserForPasswordChange, recordFailedLogin } = require('../models/User.model');
+const { deletePatientAccount } = require('../models/PatientAccount.model');
+const { clearSessionCookie } = require('../middlewares/auth.middleware');
 
 router.use(requireAuth);
 router.use(requireRole('PATIENT'));
+
+router.delete('/me', async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  const { password, confirmation } = req.body || {};
+  if (
+    confirmation !== 'DELETE' ||
+    typeof password !== 'string' ||
+    !password ||
+    Buffer.byteLength(password, 'utf8') > 72
+  ) {
+    return res
+      .status(400)
+      .json({ error: 'Enter your current password and type DELETE to confirm.' });
+  }
+  try {
+    const user = await findUserForPasswordChange(req.user.id);
+    if (!user || user.status !== 'ACTIVE')
+      return res.status(401).json({ error: 'Please sign in again.' });
+    if (user.lockedUntil && new Date(user.lockedUntil) > new Date())
+      return res.status(423).json({ error: 'Account temporarily locked. Try again later.' });
+    if (!(await bcrypt.compare(password, user.passwordHash))) {
+      const attempt = await recordFailedLogin(user.id, 5, 15);
+      return res.status(attempt.lockedUntil ? 423 : 400).json({
+        error: 'Your current password is incorrect, or the account is temporarily locked.',
+      });
+    }
+    await deletePatientAccount(req.user.id, user.passwordHash);
+    clearSessionCookie(res);
+    return res.json({
+      message:
+        'Account deleted. Personal details and photo removed; appointment history retained anonymously.',
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
 
 router.get('/me/photo', async (req, res, next) => {
   try {

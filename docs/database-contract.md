@@ -51,3 +51,13 @@ Member 1's services, doctors, assignment and schedule implementations take prece
 The nullable `doctors.gender` column supports existing patient doctor cards. Member 1's current doctor form does not edit gender, so newly added doctors can have no gender displayed. This integration does not replace his form or change existing gender values.
 
 For an existing database, also run `scripts/migrate-doctor-gender.js` and `scripts/migrate-profile-photos.js` with the development environment loaded. These add the optional column and private photo storage without resetting records. Do not run `migration:reset` against a database whose data must be retained.
+
+## Booking and account policies
+
+The booking/rescheduling target window is today plus the next three Singapore calendar days, inclusive. New starts require at least 15 minutes of notice. Both rules are enforced again under transaction locks; the availability preview applies the same limits. Cancellation and rescheduling of an existing appointment require at least one hour before its original start, including rechecking after a lock wait.
+
+Clinic hours are 08:00–20:00 Singapore time. Admin schedule create/update rejects out-of-hours periods, and patient slots must fit their full duration within those bounds, including when an older schedule extends beyond them. Existing schedules and history are not rewritten.
+
+Account deletion is patient-only and requires the current password and the exact confirmation `DELETE`. Wrong passwords use the existing lockout. Personal identity and photo are removed, login is disabled, eligible future appointments are cancelled, and anonymous appointment history retains its original foreign key. Active visits and imminent bookings block deletion to avoid bypassing the one-hour rule. Password changes and simultaneous bookings are coordinated using account/doctor/appointment locks.
+
+Apply `scripts/migrate-account-deletion.js` with `.env.dev` loaded before enabling deletion on an existing database. It adds `users.deleted_at` and allows null email/phone only for anonymised, suspended patient records; normal accounts still require both identities. It does not delete accounts or reset any table. Back up the database before applying the bounded upgrade. Account roles remain `ADMIN` and `PATIENT`; doctors remain catalog records, with no doctor login.

@@ -42,6 +42,7 @@ module.exports.savePatientPhoto = async function savePatientPhoto(userId, data, 
     `INSERT INTO patient_profile_photos (user_id, image_data, content_type)
      SELECT user_id, $2::bytea, $3 FROM users
      WHERE user_id = $1 AND role = 'PATIENT' AND status = 'ACTIVE'
+     FOR UPDATE
      ON CONFLICT (user_id) DO UPDATE SET image_data = EXCLUDED.image_data,
        content_type = EXCLUDED.content_type, updated_at = clock_timestamp()`,
     [userId, data, contentType],

@@ -109,6 +109,20 @@ CREATE TABLE IF NOT EXISTS users (
         CHECK (status IN ('ACTIVE', 'SUSPENDED'))
 );
 
+-- QNext patient account deletion upgrade.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
+ALTER TABLE users ALTER COLUMN phone DROP NOT NULL;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='users'::regclass AND conname='users_identity_lifecycle_check') THEN
+    ALTER TABLE users ADD CONSTRAINT users_identity_lifecycle_check CHECK (
+      (deleted_at IS NULL AND email IS NOT NULL AND phone IS NOT NULL)
+      OR (deleted_at IS NOT NULL AND role='PATIENT' AND status='SUSPENDED' AND email IS NULL AND phone IS NULL)
+    );
+  END IF;
+END $$;
+-- End QNext patient account deletion upgrade.
+
 -- QNext booking wizard: optional doctor gender.
 ALTER TABLE doctors ADD COLUMN IF NOT EXISTS gender VARCHAR(6) CHECK (gender IN ('Male', 'Female'));
 -- End QNext booking wizard doctor upgrade.

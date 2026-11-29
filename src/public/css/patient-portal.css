@@ -1,4 +1,19 @@
 /* Shared patient presentation. Admin styles and routes are independent. */
+.patient-page.profile-page main .account-danger {
+  border-color: #e9b9bd;
+}
+.account-danger h2 {
+  font-size: 22px;
+}
+.account-danger p {
+  font-size: 14px;
+  color: #4c5e73;
+}
+.patient-page main #deleteAccountButton,
+.patient-page #confirmAccountDeletion {
+  background: #a61621;
+  color: white;
+}
 .availability-toolbar {
   display: flex;
   align-items: center;

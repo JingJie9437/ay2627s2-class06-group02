@@ -359,6 +359,25 @@
             <p id="status" role="status" aria-live="polite">Loading profile...</p>
             <p id="passwordChangeNotice" role="status" aria-live="polite"></p>
           </section>
+          <section class="card account-danger" aria-labelledby="deleteAccountHeading">
+            <h2 id="deleteAccountHeading">Delete account</h2>
+            <p>
+              Permanently remove your personal details and photo and disable your login. Eligible
+              future bookings will be cancelled. Appointment history will be retained anonymously.
+            </p>
+            <p>
+              You cannot delete your account during an active visit or within one hour of an
+              upcoming appointment.
+            </p>
+            <button
+              id="deleteAccountButton"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="deleteAccountDialog"
+            >
+              Delete My Account
+            </button>
+          </section>
         </main>
       </div>
     </div>
@@ -417,6 +436,29 @@
       </form>
     </dialog>
 
+    <dialog id="deleteAccountDialog" aria-labelledby="deleteAccountTitle">
+      <form id="deleteAccountForm">
+        <h2 id="deleteAccountTitle">Delete your account?</h2>
+        <p>
+          This cannot be undone. Your personal details and photo will be removed, eligible future
+          bookings cancelled, and anonymous appointment history retained.
+        </p>
+        <label for="deleteAccountPassword">Current Password for account deletion</label
+        ><input
+          id="deleteAccountPassword"
+          type="password"
+          autocomplete="current-password"
+          required
+        />
+        <label for="deleteAccountConfirmation">Type DELETE to confirm</label
+        ><input id="deleteAccountConfirmation" autocomplete="off" required />
+        <p id="deleteAccountStatus" role="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="cancelAccountDeletion" type="button">Keep My Account</button
+          ><button id="confirmAccountDeletion" type="submit">Permanently Delete Account</button>
+        </div>
+      </form>
+    </dialog>
     <script src="./js/auth-session.js"></script>
     <script src="./js/profile-photo.js"></script>
     <script>
@@ -437,6 +479,9 @@
       let editing = false;
       let saving = false;
       let leaveApproved = false;
+      window.addEventListener('qnext:account-deleted', () => {
+        leaveApproved = true;
+      });
 
       function hasFormChanges() {
         return (
@@ -688,5 +733,6 @@
       }
     </script>
     <script src="./js/change-password.js"></script>
+    <script src="./js/delete-account.js"></script>
   </body>
 </html>
