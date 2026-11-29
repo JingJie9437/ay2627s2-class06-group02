@@ -5,6 +5,7 @@
   if (!QNextAuth.guardPage(['PATIENT'])) return;
   const byId = (id) => document.getElementById(id);
   const state = {
+    services: [],
     service: null,
     doctor: null,
     date: '',
@@ -81,18 +82,9 @@
   }
   async function loadServices() {
     try {
-      const services = await json('/api/services');
-      const cards = byId('serviceCards');
-      cards.replaceChildren();
-      if (!services.length) empty(cards, 'No active services are currently available.');
-      for (const service of services)
-        choice(
-          cards,
-          service.name,
-          `${service.duration_minutes} minutes${service.description ? ` · ${service.description}` : ''}`,
-          () => selectService(service),
-          service.service_id,
-        );
+      state.services = await json('/api/services');
+      byId('serviceSearch').disabled = false;
+      renderServices();
     } catch (error) {
       empty(byId('serviceCards'), 'Services could not be loaded. Refresh the page to try again.');
       message(error.message);
@@ -100,6 +92,39 @@
       byId('serviceCards').setAttribute('aria-busy', 'false');
     }
   }
+  function renderServices() {
+    const query = byId('serviceSearch').value.trim().toLocaleLowerCase();
+    const services = state.services.filter((service) =>
+      `${service.name} ${service.description || ''}`.toLocaleLowerCase().includes(query),
+    );
+    const cards = byId('serviceCards');
+    cards.replaceChildren();
+    byId('clearServiceSearch').hidden = !byId('serviceSearch').value;
+    byId('serviceSearchStatus').textContent = query
+      ? `${services.length} matching ${services.length === 1 ? 'service' : 'services'}.`
+      : '';
+    if (!services.length)
+      empty(
+        cards,
+        state.services.length
+          ? 'No services match your search.'
+          : 'No active services are currently available.',
+      );
+    for (const service of services)
+      choice(
+        cards,
+        service.name,
+        `${service.duration_minutes} minutes${service.description ? ` · ${service.description}` : ''}`,
+        () => selectService(service),
+        service.service_id,
+      );
+  }
+  byId('serviceSearch').addEventListener('input', renderServices);
+  byId('clearServiceSearch').addEventListener('click', () => {
+    byId('serviceSearch').value = '';
+    renderServices();
+    byId('serviceSearch').focus();
+  });
   async function selectService(service) {
     state.service = service;
     state.doctor = null;

@@ -1,4 +1,33 @@
 /* Shared patient presentation. Admin styles and routes are independent. */
+.service-search {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 20px 0 12px;
+}
+.service-search > div {
+  flex: 1;
+  min-width: 0;
+}
+.patient-page .service-search label {
+  margin-top: 0;
+}
+.patient-page .service-search input {
+  width: 100%;
+}
+.search-status {
+  color: #4c5e73;
+  font-size: 13px;
+}
+.search-status:empty {
+  display: none;
+}
+@media (max-width: 520px) {
+  .service-search {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
 .patient-page {
   --patient-accent: #056769;
   --patient-border: #dbe3ef;

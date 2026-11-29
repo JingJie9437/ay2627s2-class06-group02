@@ -259,6 +259,28 @@
               <p class="step-intro">
                 Choose the care you need. Your appointment duration is shown below.
               </p>
+              <div class="service-search">
+                <div>
+                  <label for="serviceSearch">Search services</label
+                  ><input
+                    id="serviceSearch"
+                    type="search"
+                    placeholder="Search by name or description"
+                    autocomplete="off"
+                    aria-controls="serviceCards"
+                    disabled
+                  />
+                </div>
+                <button id="clearServiceSearch" class="secondary" type="button" hidden>
+                  Clear search
+                </button>
+              </div>
+              <p
+                id="serviceSearchStatus"
+                class="search-status"
+                role="status"
+                aria-live="polite"
+              ></p>
               <div id="serviceCards" class="choice-list" aria-label="Services" aria-busy="true">
                 <p class="empty-state">Loading services…</p>
               </div>
