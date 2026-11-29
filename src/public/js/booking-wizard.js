@@ -11,6 +11,7 @@
     date: '',
     time: '',
     availability: null,
+    loadingAvailability: false,
     month: '',
     step: 1,
   };
@@ -33,6 +34,11 @@
   }
   function showStep(step) {
     state.step = step;
+    if (step !== 3) {
+      state.loadingAvailability = false;
+      byId('availabilityPanel').setAttribute('aria-busy', 'false');
+      byId('refreshAvailability').disabled = false;
+    }
     message('');
     ['service', 'doctor', 'date'].forEach((name, index) => {
       byId(`${name}Step`).hidden = index + 1 !== step;
@@ -171,7 +177,8 @@
     loadAvailability();
   }
   function updateSummary() {
-    byId('submitButton').disabled = !state.time || submitting;
+    byId('submitButton').disabled =
+      !state.time || submitting || state.loadingAvailability || !state.availability;
     byId('bookingSummary').textContent = state.time
       ? `${dateLabel(state.date)} · ${state.time}–${endTime(state.time)} · ${durationDescription()}`
       : 'Choose an available time to continue.';
@@ -190,9 +197,16 @@
   }
   async function loadAvailability() {
     const version = ++requestVersion;
+    state.loadingAvailability = true;
+    state.availability = null;
     state.time = '';
+    byId('bookingReview').close();
     updateSummary();
     byId('availabilityPanel').setAttribute('aria-busy', 'true');
+    byId('refreshAvailability').disabled = true;
+    byId('previousMonth').disabled = true;
+    byId('nextMonth').disabled = true;
+    byId('availabilityStatus').textContent = 'Checking available appointments…';
     empty(byId('timeSlots'), 'Checking available times…');
     byId('calendarDays').replaceChildren();
     try {
@@ -209,17 +223,24 @@
       state.month = (state.date || data.minDate).slice(0, 7);
       renderCalendar();
       renderSlots();
+      byId('availabilityStatus').textContent = 'Availability updated. Choose an available time.';
     } catch (error) {
       if (version === requestVersion) {
         state.availability = null;
         empty(
           byId('timeSlots'),
-          'Availability could not be loaded. Select the doctor again to retry.',
+          'Availability could not be loaded. Refresh availability to try again.',
         );
+        byId('availabilityStatus').textContent = 'Availability is unavailable. You can retry.';
         message(error.message);
       }
     } finally {
-      if (version === requestVersion) byId('availabilityPanel').setAttribute('aria-busy', 'false');
+      if (version === requestVersion) {
+        state.loadingAvailability = false;
+        byId('availabilityPanel').setAttribute('aria-busy', 'false');
+        byId('refreshAvailability').disabled = false;
+        updateSummary();
+      }
     }
   }
   function renderCalendar() {
@@ -251,6 +272,7 @@
       button.setAttribute('aria-pressed', String(date === state.date));
       button.disabled = !data.dates.some((item) => item.date === date && item.slots.length);
       button.addEventListener('click', () => {
+        if (state.loadingAvailability || !state.availability) return;
         state.date = date;
         state.time = '';
         renderCalendar();
@@ -282,6 +304,7 @@
       button.title = `${time}–${endTime(time)} · ${durationDescription()}`;
       button.setAttribute('aria-pressed', String(state.time === time));
       button.addEventListener('click', () => {
+        if (state.loadingAvailability || !state.availability) return;
         state.time = time;
         renderSlots();
         updateSummary();
@@ -290,6 +313,7 @@
     }
   }
   function moveMonth(amount) {
+    if (state.loadingAvailability || !state.availability) return;
     const date = new Date(`${state.month}-01T00:00:00Z`);
     date.setUTCMonth(date.getUTCMonth() + amount);
     state.month = date.toISOString().slice(0, 7);
@@ -297,6 +321,11 @@
   }
   byId('previousMonth').addEventListener('click', () => moveMonth(-1));
   byId('nextMonth').addEventListener('click', () => moveMonth(1));
+  byId('refreshAvailability').addEventListener('click', () => {
+    if (state.step !== 3 || submitting || state.loadingAvailability) return;
+    message('');
+    loadAvailability();
+  });
   byId('backToServices').addEventListener('click', () => {
     requestVersion++;
     showStep(1);
@@ -307,7 +336,7 @@
   });
   const review = byId('bookingReview');
   byId('submitButton').addEventListener('click', () => {
-    if (!state.time || submitting) return;
+    if (!state.time || submitting || state.loadingAvailability || !state.availability) return;
     byId('reviewDetails').textContent =
       `${state.service.name} with ${state.doctor.name} on ${state.date}, ${state.time}–${endTime(state.time)} (Singapore time). ${durationDescription()}.`;
     review.showModal();
@@ -317,7 +346,14 @@
     if (submitting) event.preventDefault();
   });
   byId('confirmBooking').addEventListener('click', async () => {
-    if (submitting) return;
+    if (
+      submitting ||
+      state.loadingAvailability ||
+      !state.time ||
+      !state.availability ||
+      state.step !== 3
+    )
+      return;
     submitting = true;
     updateSummary();
     byId('confirmBooking').disabled = true;
