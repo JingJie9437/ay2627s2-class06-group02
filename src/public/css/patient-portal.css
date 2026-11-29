@@ -1,4 +1,10 @@
 /* Shared patient presentation. Admin styles and routes are independent. */
+.patient-account [hidden] {
+  display: none !important;
+}
+.patient-header-photo {
+  object-fit: cover;
+}
 .service-search {
   display: flex;
   align-items: flex-end;

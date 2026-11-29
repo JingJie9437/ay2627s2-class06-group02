@@ -57,6 +57,8 @@ test('uploads a photo, reloads it from the account and removes it', async ({ pag
   await choosePhoto(page);
   await page.getByRole('button', { name: 'Save Photo', exact: true }).click();
   await expect(page.locator('#photoStatus')).toHaveText('Profile photo updated.');
+  await expect(page.locator('#patientHeaderPhoto')).toBeVisible();
+  await expect(page.locator('#patientHeaderInitials')).toBeHidden();
   await page.reload();
   await expect(page.getByRole('img', { name: 'Your profile photo' })).toBeVisible();
   expect(await page.locator('#profilePhoto').evaluate((image) => image.naturalWidth)).toBe(512);
@@ -73,9 +75,34 @@ test('uploads a photo, reloads it from the account and removes it', async ({ pag
   });
   await page.getByRole('button', { name: 'Remove Photo', exact: true }).click();
   await expect(page.locator('#photoStatus')).toHaveText('Profile photo removed.');
+  await expect(page.locator('#patientHeaderPhoto')).toBeHidden();
+  await expect(page.locator('#patientHeaderInitials')).toBeVisible();
   await expect(page.locator('#photoInitials')).toBeVisible();
   await page.reload();
   await expect(page.locator('#profilePhoto')).toBeHidden();
+});
+
+test('saved header photo follows patient navigation and falls back to initials on load failure', async ({
+  page,
+}) => {
+  await openProfile(page);
+  await choosePhoto(page);
+  await page.getByRole('button', { name: 'Save Photo', exact: true }).click();
+  await expect(page.locator('#patientHeaderPhoto')).toBeVisible();
+  for (const route of ['/booking.html', '/my-appointments.html', '/patient-dashboard.html']) {
+    await page.goto(route);
+    await expect(page.locator('#patientHeaderPhoto')).toBeVisible();
+    await expect(page.locator('#patientHeaderPhoto')).toHaveAttribute(
+      'src',
+      /^\/api\/patients\/me\/photo\?v=/,
+    );
+  }
+  await page.route('**/api/patients/me/photo?*', (route) =>
+    route.fulfill({ status: 404, body: '' }),
+  );
+  await page.goto('/booking.html');
+  await expect(page.locator('#patientHeaderInitials')).toBeVisible();
+  await expect(page.locator('#patientHeaderPhoto')).toBeHidden();
 });
 test('rejects unsupported files and oversized originals without saving them', async ({ page }) => {
   await openProfile(page);

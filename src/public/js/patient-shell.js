@@ -3,6 +3,35 @@
 
 (() => {
   if (!QNextAuth.guardPage(['PATIENT'])) return;
+  const initials = document.getElementById('patientHeaderInitials');
+  const photo = document.createElement('img');
+  photo.id = 'patientHeaderPhoto';
+  photo.className = 'patient-account-avatar patient-header-photo';
+  photo.alt = '';
+  photo.hidden = true;
+  initials.before(photo);
+  let photoRevision = 0;
+  let activePhoto = null;
+
+  function renderPhoto(url) {
+    activePhoto = url === '/api/patients/me/photo' ? url : null;
+    photo.hidden = true;
+    initials.hidden = false;
+    if (!activePhoto) {
+      photo.removeAttribute('src');
+      return;
+    }
+    photo.src = `${activePhoto}?v=${Date.now()}`;
+  }
+  photo.addEventListener('load', () => {
+    if (!activePhoto || !photo.getAttribute('src')) return;
+    photo.hidden = false;
+    initials.hidden = true;
+  });
+  photo.addEventListener('error', () => {
+    photo.hidden = true;
+    initials.hidden = false;
+  });
 
   function renderAccount(user) {
     const name = user.fullName || 'My Account';
@@ -45,4 +74,18 @@
     });
 
   window.addEventListener('qnext:profile-updated', (event) => renderAccount(event.detail));
+  window.addEventListener('qnext:photo-updated', (event) => {
+    photoRevision++;
+    renderPhoto(event.detail.photoUrl);
+  });
+  const revision = photoRevision;
+  QNextAuth.authFetch('/api/patients/me', { cache: 'no-store' })
+    .then(async (response) => {
+      if (!response.ok) return;
+      const profile = await response.json();
+      if (revision === photoRevision) renderPhoto(profile.photoUrl);
+    })
+    .catch(() => {
+      /* The initials remain available when the photo cannot load. */
+    });
 })();
