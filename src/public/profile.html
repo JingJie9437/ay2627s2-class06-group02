@@ -287,9 +287,12 @@
                 <label for="profileDateOfBirth">Date of Birth</label
                 ><input
                   id="profileDateOfBirth"
-                  readonly
-                  aria-describedby="registrationDetailsHint"
+                  type="date"
+                  min="1900-01-01"
+                  disabled
+                  aria-describedby="birthDateError"
                 />
+                <div id="birthDateError" class="error" aria-live="polite"></div>
               </div>
               <div class="field">
                 <label for="email">Email Address</label>
@@ -321,8 +324,8 @@
                 </select>
               </div>
               <p id="registrationDetailsHint" class="registration-hint">
-                Your date of birth and email are your registration details. Language preference does
-                not translate the interface.
+                Your email address is read-only. Language preference does not translate the
+                interface.
               </p>
               <div class="profile-security">
                 <span class="profile-security-icon" aria-hidden="true"
@@ -424,6 +427,7 @@
       const phoneInput = document.getElementById('phone');
       const emailInput = document.getElementById('email');
       const languageInput = document.getElementById('profileLanguage');
+      const birthInput = document.getElementById('profileDateOfBirth');
       const editButton = document.getElementById('editButton');
       const saveButton = document.getElementById('saveButton');
       const cancelButton = document.getElementById('cancelButton');
@@ -442,6 +446,10 @@
         nameInput.disabled = !value;
         phoneInput.disabled = !value;
         languageInput.disabled = !value;
+        birthInput.disabled = !value;
+        birthInput.max = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' }).format(
+          new Date(),
+        );
         editButton.hidden = value;
         saveButton.hidden = !value;
         cancelButton.hidden = !value;
@@ -452,6 +460,8 @@
         document.getElementById('phoneError').textContent = '';
         nameInput.removeAttribute('aria-invalid');
         phoneInput.removeAttribute('aria-invalid');
+        document.getElementById('birthDateError').textContent = '';
+        birthInput.removeAttribute('aria-invalid');
       }
 
       function validate() {
@@ -475,6 +485,21 @@
           valid = false;
         }
 
+        birthInput.max = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' }).format(
+          new Date(),
+        );
+        if (
+          birthInput.value &&
+          (!birthInput.validity.valid ||
+            birthInput.value < birthInput.min ||
+            birthInput.value > birthInput.max)
+        ) {
+          document.getElementById('birthDateError').textContent =
+            'Enter a valid date of birth from 1900 to today (Singapore time).';
+          birthInput.setAttribute('aria-invalid', 'true');
+          valid = false;
+        }
+        if (!valid) form.querySelector('[aria-invalid="true"]')?.focus();
         return valid;
       }
 
@@ -485,6 +510,7 @@
         emailInput.value = profile.email || '';
         phoneInput.value = profile.phone || '';
         languageInput.value = profile.preferredLanguage || 'en';
+        birthInput.value = profile.dateOfBirth || '';
         window.dispatchEvent(new CustomEvent('qnext:profile-updated', { detail: profile }));
 
         clearErrors();
@@ -558,6 +584,7 @@
               fullName: nameInput.value.trim(),
               phone: phoneInput.value.trim(),
               preferredLanguage: languageInput.value,
+              dateOfBirth: birthInput.value || null,
             }),
           });
 

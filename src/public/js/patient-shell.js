@@ -39,13 +39,6 @@
       if (!response.ok) return;
       const user = await response.json();
       renderAccount(user);
-      const birth = document.getElementById('profileDateOfBirth');
-      if (birth)
-        birth.value = user.dateOfBirth
-          ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Singapore' }).format(
-              new Date(`${user.dateOfBirth}T12:00:00+08:00`),
-            )
-          : 'Not provided';
     })
     .catch(() => {
       // Existing page status messages handle connection and session failures.

@@ -49,3 +49,30 @@ test.each(['fr', '', null, 1, ['en'], { code: 'en' }])(
     expect((await patient.get('/api/patients/me')).body).toEqual(before);
   },
 );
+
+const { getBookingWindow } = require('../../src/validators/appointmentWindow');
+test.each(['2002-06-15', '2000-02-29', '1900-01-01', null])(
+  'birth date %p persists through profile and authentication',
+  async (dateOfBirth) => {
+    const response = await patient.patch('/api/patients/me').send({ dateOfBirth });
+    expect(response.status).toBe(200);
+    expect(response.body.dateOfBirth).toBe(dateOfBirth);
+    expect((await patient.get('/api/patients/me')).body.dateOfBirth).toBe(dateOfBirth);
+    expect((await patient.get('/api/auth/me')).body.dateOfBirth).toBe(dateOfBirth);
+  },
+);
+test.each(['1899-12-31', '2026-02-30', 'not-a-date', '', false])(
+  'invalid birth date %p does not alter the patient',
+  async (dateOfBirth) => {
+    const before = (await patient.get('/api/patients/me')).body;
+    expect((await patient.patch('/api/patients/me').send({ dateOfBirth })).status).toBe(400);
+    expect((await patient.get('/api/patients/me')).body).toEqual(before);
+  },
+);
+test('future birth dates are rejected', async () => {
+  const response = await patient
+    .patch('/api/patients/me')
+    .send({ dateOfBirth: getBookingWindow().maxDate });
+  expect(response.status).toBe(400);
+  expect(response.body.details.dateOfBirth).toContain('today');
+});

@@ -1,10 +1,11 @@
 'use strict';
+const { getBookingWindow } = require('./appointmentWindow');
 
 const NAME_MIN_LENGTH = 2;
 const NAME_MAX_LENGTH = 100;
 const SINGAPORE_MOBILE_PATTERN = /^[89]\d{7}$/;
 
-function validatePatientProfile(input) {
+function validatePatientProfile(input, now = Date.now()) {
   const errors = {};
 
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -16,7 +17,7 @@ function validatePatientProfile(input) {
     };
   }
 
-  const allowedFields = ['fullName', 'phone', 'preferredLanguage'];
+  const allowedFields = ['fullName', 'phone', 'preferredLanguage', 'dateOfBirth'];
   const providedFields = Object.keys(input);
 
   for (const field of providedFields) {
@@ -52,6 +53,23 @@ function validatePatientProfile(input) {
     !['en', 'zh', 'ms', 'ta'].includes(input.preferredLanguage)
   ) {
     errors.preferredLanguage = 'Choose English, Chinese, Malay or Tamil.';
+  }
+
+  if (Object.hasOwn(input, 'dateOfBirth') && input.dateOfBirth !== null) {
+    const value = input.dateOfBirth;
+    const parsed = typeof value === 'string' ? new Date(`${value}T00:00:00Z`) : null;
+    if (
+      typeof value !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      !parsed ||
+      !Number.isFinite(parsed.getTime()) ||
+      parsed.toISOString().slice(0, 10) !== value ||
+      value < '1900-01-01' ||
+      value > getBookingWindow(now).minDate
+    ) {
+      errors.dateOfBirth =
+        'Enter a valid date of birth from 1900 to today (Singapore time), or leave it blank.';
+    }
   }
 
   return {
