@@ -107,21 +107,32 @@ CREATE TABLE IF NOT EXISTS users (
         CHECK (phone ~ '^[89][0-9]{7}$'),
 
     CONSTRAINT users_role_check
-        CHECK (role IN ('PATIENT', 'ADMIN', 'STAFF')),
+        CHECK (role IN ('PATIENT', 'ADMIN')),
 
     CONSTRAINT users_status_check
         CHECK (status IN ('ACTIVE', 'SUSPENDED'))
 );
 
 -- QNext F12: Upgrade legacy authentication columns without changing account values.
+DO $auth_upgrade$
+BEGIN
+    -- Prevent concurrent writes between checking existing accounts and replacing the constraint.
+    LOCK TABLE users IN ACCESS EXCLUSIVE MODE;
+    IF EXISTS (SELECT 1 FROM users WHERE role IS NULL OR role NOT IN ('PATIENT', 'ADMIN')) THEN
+        RAISE EXCEPTION 'Authentication upgrade stopped: users with unsupported roles exist.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+    ALTER TABLE users ADD CONSTRAINT users_role_check
+        CHECK (role IS NOT NULL AND role IN ('PATIENT', 'ADMIN'));
+END;
+$auth_upgrade$;
+
 ALTER TABLE users ADD COLUMN IF NOT EXISTS date_of_birth DATE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(5) NOT NULL DEFAULT 'en';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_count INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ;
--- Earlier local databases allowed PATIENT/STAFF but omitted ADMIN.
--- Retain the legacy role without granting it administrator access.
-ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('PATIENT', 'ADMIN', 'STAFF'));
 -- End QNext F12 authentication upgrade.
 
 -- QNext patient profile photo upgrade.

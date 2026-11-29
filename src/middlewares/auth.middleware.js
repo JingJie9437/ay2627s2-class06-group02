@@ -3,6 +3,12 @@ const { findUserById } = require('../models/User.model');
 
 const SESSION_COOKIE = 'qnext_session';
 
+function isSupportedRole(role) {
+  return role === 'PATIENT' || role === 'ADMIN';
+}
+
+module.exports.isSupportedRole = isSupportedRole;
+
 function readSessionCookie(req) {
   const cookies = (req.headers.cookie || '').split(';');
   for (const cookie of cookies) {
@@ -60,7 +66,12 @@ function createAuthenticationMiddleware(unauthorized) {
     try {
       // A signed token must still belong to a current, active account.
       const user = await findUserById(Number(payload.sub));
-      if (!user || user.status !== 'ACTIVE' || user.role !== payload.role) {
+      if (
+        !user ||
+        user.status !== 'ACTIVE' ||
+        !isSupportedRole(user.role) ||
+        user.role !== payload.role
+      ) {
         return unauthorized(req, res, 'Please log in to continue.');
       }
       req.user = { id: user.id, role: user.role };

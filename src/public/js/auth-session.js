@@ -1,9 +1,9 @@
 const USER_KEY = 'qnextUser';
 
-const ROLE_HOME = {
-  PATIENT: './patient-dashboard.html',
-  ADMIN: './dashboard.html',
-};
+const ROLE_HOME = new Map([
+  ['PATIENT', './patient-dashboard.html'],
+  ['ADMIN', './dashboard.html'],
+]);
 
 function saveSession(user) {
   localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -11,7 +11,12 @@ function saveSession(user) {
 
 function getStoredUser() {
   try {
-    return JSON.parse(localStorage.getItem(USER_KEY));
+    const user = JSON.parse(localStorage.getItem(USER_KEY));
+    if (user && ROLE_HOME.has(user.role)) {
+      return user;
+    }
+    clearSession();
+    return null;
   } catch {
     return null;
   }
@@ -22,7 +27,7 @@ function clearSession() {
 }
 
 function homeForRole(role) {
-  return ROLE_HOME[role] || './dashboard.html';
+  return ROLE_HOME.get(role) || './login.html';
 }
 
 function goToLogin(reason) {

@@ -23,6 +23,7 @@ const {
   requireRole,
   setSessionCookie,
   clearSessionCookie,
+  isSupportedRole,
 } = require('../middlewares/auth.middleware');
 
 const router = express.Router();
@@ -83,7 +84,7 @@ router.post('/login', async (req, res, next) => {
   try {
     const { field, value } = parseIdentifier(identifier);
     const user = await findUserForLogin(field, value);
-    if (!user) {
+    if (!user || !isSupportedRole(user.role)) {
       return res.status(401).json({ error: INVALID_LOGIN });
     }
 

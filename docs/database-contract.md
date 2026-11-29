@@ -50,6 +50,8 @@ Member 1's services, doctors, assignment and schedule implementations take prece
 
 The nullable `doctors.gender` column supports legacy doctor rows. The current admin form requires a gender for new doctors. Edits that omit gender preserve the saved value.
 
-Preserve `users.date_of_birth`, `preferred_language`, `failed_login_count` and `locked_until`. The bounded authentication upgrade keeps `STAFF` for existing accounts alongside `PATIENT` and `ADMIN`. `STAFF` does not inherit admin access.
+QNext supports two roles, `PATIENT` and `ADMIN`. Public registration creates patient accounts. Login and session validation require a supported role.
+
+The bounded authentication upgrade preserves `users.date_of_birth`, `preferred_language`, `failed_login_count`, `locked_until`, and existing account values. It checks for unsupported roles before replacing the role constraint. If it finds a legacy `STAFF` account, another unsupported role, or a null role, it stops for review and leaves the accounts unchanged.
 
 Before upgrading an existing database, verify the target and rehearse the bounded auth, doctor-gender, profile-photo and appointment migrations on an isolated copy. Check legacy references and any pre-existing timestamp columns. The appointment migration preserves stored durations and can backfill a missing duration from a matching service. Review those backfills before using them. Do not run `migration:reset` against a database whose data must be retained.
