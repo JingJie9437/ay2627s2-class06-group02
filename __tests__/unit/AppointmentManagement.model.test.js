@@ -276,7 +276,7 @@ describe('Appointment Management Model', () => {
         reschedulePatientAppointment(7, 12, '2099-12-16', '11:00'),
       ).rejects.toMatchObject({
         status: 400,
-        message: 'Appointment must be in the future.',
+        message: 'Appointments require at least 15 minutes of advance notice.',
       });
 
       expect(validateDoctorAvailability).not.toHaveBeenCalled();

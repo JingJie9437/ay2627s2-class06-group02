@@ -47,6 +47,13 @@ async function validateDoctorAvailability(
   }
 
   const durationMinutes = serviceResult.rows[0].duration_minutes;
+  const [hour, minute] = appointmentTime.split(':').map(Number);
+  if (hour * 60 + minute < 8 * 60 || hour * 60 + minute + durationMinutes > 20 * 60) {
+    throw availabilityError(
+      'The entire appointment must fit within clinic hours, 08:00 to 20:00.',
+      400,
+    );
+  }
 
   // Confirm the doctor is assigned to the requested service.
   const assignmentResult = await client.query(
@@ -138,20 +145,20 @@ async function validateDoctorAvailability(
   // Locks may have waited past the requested start time. NOW() is fixed at
   // transaction start; use the wall clock immediately before the write.
   const futureResult = await client.query(
-    `SELECT ($1::date + $2::time) >
-            (clock_timestamp() AT TIME ZONE 'Asia/Singapore') AS is_future,
+    `SELECT ($1::date + $2::time) >=
+            (clock_timestamp() AT TIME ZONE 'Asia/Singapore') + INTERVAL '15 minutes' AS is_future,
             $1::date BETWEEN (clock_timestamp() AT TIME ZONE 'Asia/Singapore')::date
-                         AND (clock_timestamp() AT TIME ZONE 'Asia/Singapore')::date + 1
+                         AND (clock_timestamp() AT TIME ZONE 'Asia/Singapore')::date + 3
               AS is_within_window,
             EXTRACT(MINUTE FROM $2::time)::int % 15 = 0
               AND EXTRACT(SECOND FROM $2::time) = 0 AS is_quarter_hour`,
     [appointmentDate, appointmentTime],
   );
   if (!futureResult.rows[0].is_future) {
-    throw availabilityError('Appointment must be in the future.', 400);
+    throw availabilityError('Appointments require at least 15 minutes of advance notice.', 400);
   }
   if (!futureResult.rows[0].is_within_window) {
-    throw availabilityError('Appointments can only be booked for today or tomorrow.', 400);
+    throw availabilityError('Book within four days including today (Singapore time).', 400);
   }
   if (!futureResult.rows[0].is_quarter_hour) {
     throw availabilityError('Choose a time in 15-minute intervals.', 400);

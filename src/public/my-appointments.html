@@ -331,7 +331,10 @@
         <main>
           <h1>My Appointments</h1>
 
-          <p class="subtitle">View your appointment history and manage upcoming clinic visits.</p>
+          <p class="subtitle">
+            View your appointment history and manage upcoming clinic visits. Cancel or reschedule at
+            least one hour before the appointment.
+          </p>
 
           <section class="card" aria-labelledby="appointmentsHeading">
             <div class="card-heading">
@@ -378,8 +381,8 @@
         <h2 id="rescheduleHeading">Reschedule Appointment</h2>
         <p id="rescheduleReference"></p>
         <p class="dialog-description">
-          Choose today or tomorrow, with available times in 15-minute intervals. All times are in
-          Singapore time.
+          Choose today and the next three days, with available times in 15-minute intervals. All
+          times are in Singapore time.
         </p>
         <div class="dialog-fields">
           <div>
@@ -569,7 +572,10 @@
 
           const appointmentTimestamp = Date.parse(`${date}T${time}+08:00`);
 
-          return Number.isFinite(appointmentTimestamp) && appointmentTimestamp > Date.now();
+          return (
+            Number.isFinite(appointmentTimestamp) &&
+            appointmentTimestamp >= Date.now() + 60 * 60 * 1000
+          );
         }
 
         async function cancelAppointment(appointmentId, button) {

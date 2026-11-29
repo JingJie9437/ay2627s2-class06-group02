@@ -294,7 +294,7 @@
     if (!times.length) {
       empty(
         slots,
-        'No available appointments for today or tomorrow. Please choose another doctor or check again later.',
+        'No available appointments for today and the next three days. Please choose another doctor or check again later.',
       );
       return;
     }

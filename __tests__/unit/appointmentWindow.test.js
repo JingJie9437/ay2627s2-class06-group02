@@ -6,15 +6,15 @@ afterEach(() => jest.restoreAllMocks());
 test('the booking window follows Singapore midnight across a month and year boundary', () => {
   expect(getBookingWindow(Date.parse('2026-12-31T15:59:59Z'))).toEqual({
     minDate: '2026-12-31',
-    maxDate: '2027-01-01',
+    maxDate: '2027-01-03',
   });
   expect(getBookingWindow(Date.parse('2026-12-31T16:00:00Z'))).toEqual({
     minDate: '2027-01-01',
-    maxDate: '2027-01-02',
+    maxDate: '2027-01-04',
   });
 });
 
-test('allows today and tomorrow and rejects dates further ahead', () => {
+test('allows the inclusive four-day window and rejects later dates', () => {
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-24T04:00:00Z'));
   const booking = {
     serviceId: 1,
@@ -27,7 +27,7 @@ test('allows today and tomorrow and rejects dates further ahead', () => {
     true,
   );
   expect(
-    validateAppointmentBooking({ ...booking, appointmentDate: '2026-11-26' }).errors
+    validateAppointmentBooking({ ...booking, appointmentDate: '2026-11-28' }).errors
       .appointmentDate,
   ).toBeDefined();
 });

@@ -161,7 +161,9 @@ test('Singapore midnight refreshes the booking window and invalidates review', a
     const response = await route.fetch();
     const data = await response.json();
     if (requests++ > 0) {
-      data.minDate = DATE;
+      data.minDate = new Date(Date.parse(today + 'T00:00:00Z') + 86400000)
+        .toISOString()
+        .slice(0, 10);
       data.maxDate = new Date(Date.parse(DATE + 'T00:00:00Z') + 86400000)
         .toISOString()
         .slice(0, 10);

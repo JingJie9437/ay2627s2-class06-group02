@@ -20,7 +20,10 @@ test('rejects a slot that expired while waiting for transaction locks', async ()
       appointmentDate: '2099-12-15',
       appointmentTime: '10:00',
     }),
-  ).rejects.toMatchObject({ status: 400, message: 'Appointment must be in the future.' });
+  ).rejects.toMatchObject({
+    status: 400,
+    message: 'Appointments require at least 15 minutes of advance notice.',
+  });
   expect(client.query).toHaveBeenLastCalledWith(expect.stringContaining('clock_timestamp()'), [
     '2099-12-15',
     '10:00',

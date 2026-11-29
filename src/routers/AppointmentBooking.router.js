@@ -84,7 +84,8 @@ router.patch('/:id', async (req, res, next) => {
 
     if (!appointment) {
       return res.status(404).json({
-        error: 'Appointment not found or cannot be rescheduled.',
+        error:
+          'Appointment not found or cannot be rescheduled. Changes require at least one hour of notice.',
       });
     }
 
@@ -112,7 +113,8 @@ router.post('/:id/cancel', async (req, res, next) => {
 
     if (!appointment) {
       return res.status(404).json({
-        error: 'Appointment not found or cannot be cancelled.',
+        error:
+          'Appointment not found or cannot be cancelled. Changes require at least one hour of notice.',
       });
     }
 
