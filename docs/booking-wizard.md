@@ -10,7 +10,7 @@ Bookings and rescheduling accept today or tomorrow in `Asia/Singapore`, with sta
 
 `GET /api/appointments/availability?serviceId=...&doctorId=...` requires an active PATIENT session. The preview excludes past times, occupied doctor intervals and the current patient's overlapping appointments. It uses stored appointment duration snapshots. Confirmation repeats availability and date/time checks under the existing patient/doctor transaction locks, so two people viewing one time cannot both book it. Existing historical appointments are not changed to the new interval rules.
 
-Doctor gender is an optional `doctors.gender` field, managed in the existing admin doctor form. Admin API edits that omit it preserve the recorded value. For an existing database, apply only its bounded migration, never a database reset:
+Doctor gender is an optional `doctors.gender` field. The current Member 1 admin form does not edit it; existing values are retained and displayed where available. For an existing database, apply only its bounded migration, never a database reset:
 
 ```powershell
 .\node_modules\.bin\dotenv.cmd -e .env.dev -- node scripts/migrate-doctor-gender.js
@@ -18,7 +18,15 @@ Doctor gender is an optional `doctors.gender` field, managed in the existing adm
 
 The development database upgrade and the three user-confirmed gender values were applied on 24 November 2026. No accounts, appointments or schedules were changed by this booking-flow update.
 
-## Undo this booking-flow update
+## Availability freshness and service search
+
+Service search filters active service cards by name or description. The query is retained when returning from doctor selection; a clear action and a live result count support empty searches.
+
+Patients can refresh or retry availability without selecting the doctor again. A refresh clears the selected time and old controls, disables review while loading, and ignores late responses for an earlier doctor. The booking endpoint remains authoritative for availability.
+
+Returning to the booking page through window focus or tab visibility refreshes the date/time step. Paired focus/visibility events are coalesced, and no refresh interrupts an appointment confirmation already in progress. A visible-page check also detects the Singapore date changing at midnight, invalidates an open review, and requests the updated today/tomorrow window.
+
+## Historical undo snapshot for the original booking-flow update
 
 A snapshot of the files immediately before this change is saved outside the repository:
 

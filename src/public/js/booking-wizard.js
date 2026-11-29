@@ -17,6 +17,7 @@
   };
   let requestVersion = 0;
   let submitting = false;
+  let lastAvailabilityCheck = 0;
   const dateLabel = (date, options = { weekday: 'long', day: 'numeric', month: 'long' }) =>
     new Intl.DateTimeFormat('en-SG', { ...options, timeZone: 'Asia/Singapore' }).format(
       new Date(`${date}T12:00:00+08:00`),
@@ -197,6 +198,7 @@
   }
   async function loadAvailability() {
     const version = ++requestVersion;
+    lastAvailabilityCheck = Date.now();
     state.loadingAvailability = true;
     state.availability = null;
     state.time = '';
@@ -326,6 +328,36 @@
     message('');
     loadAvailability();
   });
+  const clinicToday = () =>
+    new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' }).format(new Date());
+  function refreshOnReturn() {
+    if (
+      document.visibilityState === 'hidden' ||
+      state.step !== 3 ||
+      submitting ||
+      state.loadingAvailability
+    )
+      return;
+    const dayChanged = state.availability && state.availability.minDate !== clinicToday();
+    // Focus and visibility events often arrive together. Coalesce that pair.
+    if (!dayChanged && Date.now() - lastAvailabilityCheck < 1000) return;
+    message(
+      dayChanged
+        ? 'The clinic date has changed. Availability is being refreshed; please choose a time again.'
+        : 'Welcome back. Availability is being refreshed; please choose a time again.',
+    );
+    loadAvailability();
+  }
+  window.addEventListener('focus', refreshOnReturn);
+  let wasHidden = document.visibilityState === 'hidden';
+  document.addEventListener('visibilitychange', () => {
+    const hidden = document.visibilityState === 'hidden';
+    if (wasHidden && !hidden) refreshOnReturn();
+    wasHidden = hidden;
+  });
+  setInterval(() => {
+    if (state.availability && state.availability.minDate !== clinicToday()) refreshOnReturn();
+  }, 60 * 1000);
   byId('backToServices').addEventListener('click', () => {
     requestVersion++;
     showStep(1);
