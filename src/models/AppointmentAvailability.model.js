@@ -158,7 +158,7 @@ async function validateDoctorAvailability(
     throw availabilityError('Appointments require at least 15 minutes of advance notice.', 400);
   }
   if (!futureResult.rows[0].is_within_window) {
-    throw availabilityError('Book within four days including today (Singapore time).', 400);
+    throw availabilityError('Book within four days including today.', 400);
   }
   if (!futureResult.rows[0].is_quarter_hour) {
     throw availabilityError('Choose a time in 15-minute intervals.', 400);

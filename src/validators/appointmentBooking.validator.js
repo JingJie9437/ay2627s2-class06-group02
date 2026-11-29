@@ -67,7 +67,7 @@ function validateAppointmentBooking(input) {
     } else {
       const { minDate, maxDate } = getBookingWindow();
       if (input.appointmentDate < minDate || input.appointmentDate > maxDate) {
-        errors.appointmentDate = 'Book within four days including today (Singapore time).';
+        errors.appointmentDate = 'Book within four days including today.';
       }
     }
   }

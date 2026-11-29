@@ -206,5 +206,5 @@ test('return events do not interrupt an appointment confirmation already in prog
   await expect(page.locator('#bookingReview')).toBeVisible();
   expect(refreshes).toBe(0);
   release();
-  await expect(page.locator('#message')).toHaveText(/Appointment confirmed/);
+  await expect(page).toHaveURL(/my-appointments\.html$/);
 });

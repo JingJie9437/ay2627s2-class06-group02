@@ -30,6 +30,7 @@ test('imminent appointment has no patient change actions', async ({ page }) => {
   await login(page);
   await page.goto('/my-appointments.html');
   await expect(page.locator('#appointmentsBody tr')).toHaveCount(1);
+  await openDetails(page);
   await expect(page.getByRole('button', { name: 'Reschedule', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Cancel Appointment', exact: true })).toHaveCount(
     0,
@@ -76,8 +77,15 @@ test('the one-hour change deadline is inclusive in the patient interface', async
   await page.clock.setFixedTime(new Date(deadline));
   await login(page);
   await page.goto('/my-appointments.html');
+  await openDetails(page);
   await expect(page.getByRole('button', { name: 'Reschedule', exact: true })).toBeVisible();
   await page.clock.setFixedTime(new Date(deadline + 1));
   await page.reload();
+  await openDetails(page);
   await expect(page.getByRole('button', { name: 'Reschedule', exact: true })).toHaveCount(0);
 });
+
+async function openDetails(page) {
+  if (!(await page.locator('#appointmentDetailsDialog').isVisible()))
+    await page.getByRole('button', { name: 'View', exact: true }).first().click();
+}

@@ -1,6 +1,6 @@
 const clinicDateFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' });
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
-const pastDateMessage = 'Working date must be today or later (Singapore time).';
+const pastDateMessage = 'Working date must be today or later.';
 
 function isPastWorkingDate(date) {
   return date < clinicDateFormatter.format(new Date());
@@ -40,7 +40,7 @@ function validateWorkingPeriod(date, startTime, endTime) {
   }
 
   if (startTime < '08:00' || endTime > '20:00') {
-    return 'Doctor schedules must stay within clinic hours, 08:00 to 20:00 (Singapore time).';
+    return 'Doctor schedules must stay within clinic hours, 08:00 to 20:00.';
   }
 
   return null;

@@ -212,3 +212,31 @@ ON appointments (doctor_id, starts_at) WHERE status IN ('BOOKED', 'CHECKED_IN');
 CREATE INDEX IF NOT EXISTS appointments_patient_start
 ON appointments (user_id, starts_at DESC, appointment_id DESC);
 -- End QNext F02 appointment migration.
+
+-- QNext appointment change history upgrade.
+CREATE TABLE IF NOT EXISTS appointment_events (
+ event_id BIGSERIAL PRIMARY KEY,
+ appointment_id INTEGER NOT NULL REFERENCES appointments(appointment_id) ON DELETE CASCADE,
+ event_type VARCHAR(20) NOT NULL,
+ recorded_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+ previous_starts_at TIMESTAMPTZ,
+ starts_at TIMESTAMPTZ NOT NULL,
+ status VARCHAR(20) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS appointment_events_lookup ON appointment_events(appointment_id,event_id);
+CREATE OR REPLACE FUNCTION qnext_record_appointment_event() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE kind TEXT;
+BEGIN
+ IF TG_OP = 'INSERT' THEN kind := 'BOOKED';
+ ELSIF NEW.starts_at IS DISTINCT FROM OLD.starts_at OR NEW.ends_at IS DISTINCT FROM OLD.ends_at THEN kind := 'RESCHEDULED';
+ ELSIF NEW.status IS DISTINCT FROM OLD.status THEN kind := NEW.status;
+ ELSE RETURN NEW;
+ END IF;
+ INSERT INTO appointment_events(appointment_id,event_type,previous_starts_at,starts_at,status)
+ VALUES(NEW.appointment_id,kind,CASE WHEN TG_OP='UPDATE' THEN OLD.starts_at ELSE NULL END,NEW.starts_at,NEW.status);
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS qnext_appointment_history ON appointments;
+CREATE TRIGGER qnext_appointment_history AFTER INSERT OR UPDATE ON appointments
+FOR EACH ROW EXECUTE FUNCTION qnext_record_appointment_event();
+-- End QNext appointment change history upgrade.

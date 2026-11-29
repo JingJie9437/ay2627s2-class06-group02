@@ -205,3 +205,16 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
     client.release();
   }
 };
+
+module.exports.getPatientAppointmentHistory = async function (userId, appointmentId) {
+  const owned = await pool.query(
+    'SELECT appointment_id FROM appointments WHERE appointment_id=$1 AND user_id=$2',
+    [appointmentId, userId],
+  );
+  if (!owned.rows.length) return null;
+  const { rows } = await pool.query(
+    'SELECT event_type AS "eventType", recorded_at AS "recordedAt", previous_starts_at AS "previousStartsAt", starts_at AS "startsAt", status FROM appointment_events WHERE appointment_id=$1 ORDER BY event_id',
+    [appointmentId],
+  );
+  return rows;
+};

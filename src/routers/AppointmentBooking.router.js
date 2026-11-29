@@ -14,6 +14,7 @@ const { getAvailableAppointmentSlots } = require('../models/AppointmentSlots.mod
 
 const {
   getPatientAppointments,
+  getPatientAppointmentHistory,
   cancelPatientAppointment,
   reschedulePatientAppointment,
 } = require('../models/AppointmentManagement.model');
@@ -50,6 +51,20 @@ router.get('/me', async (req, res, next) => {
     const appointments = await getPatientAppointments(req.user.id);
 
     return res.status(200).json(appointments);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/:id/history', async (req, res, next) => {
+  const id = Number(req.params.id);
+  if (!isPositiveDatabaseInteger(id))
+    return res.status(400).json({ error: 'Invalid appointment ID.' });
+  try {
+    const history = await getPatientAppointmentHistory(req.user.id, id);
+    if (history === null) return res.status(404).json({ error: 'Appointment not found.' });
+    res.set('Cache-Control', 'no-store');
+    return res.json(history);
   } catch (error) {
     return next(error);
   }

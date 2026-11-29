@@ -61,3 +61,13 @@ Clinic hours are 08:00–20:00 Singapore time. Admin schedule create/update reje
 Account deletion is patient-only and requires the current password and the exact confirmation `DELETE`. Wrong passwords use the existing lockout. Personal identity and photo are removed, login is disabled, eligible future appointments are cancelled, and anonymous appointment history retains its original foreign key. Active visits and imminent bookings block deletion to avoid bypassing the one-hour rule. Password changes and simultaneous bookings are coordinated using account/doctor/appointment locks.
 
 Apply `scripts/migrate-account-deletion.js` with `.env.dev` loaded before enabling deletion on an existing database. It adds `users.deleted_at` and allows null email/phone only for anonymised, suspended patient records; normal accounts still require both identities. It does not delete accounts or reset any table. Back up the database before applying the bounded upgrade. Account roles remain `ADMIN` and `PATIENT`; doctors remain catalog records, with no doctor login.
+
+## Appointment change history
+
+Run the additive upgrade after checkout, from the repository directory:
+
+`node --env-file=.env.dev scripts/migrate-appointment-history.js`
+
+Do not reset the development database. The upgrade creates `appointment_events` and an AFTER trigger so successful booking, schedule/duration and status changes are recorded in the same transaction, including changes through admin workflows. Failed transactions leave no events. No past events are fabricated. Existing appointments may initially have an empty history. History stores times/status only, with no names, contact details or passwords; anonymous history remains subject to the existing appointment retention policy. Deleting an appointment physically cascades its events.
+
+`GET /api/appointments/:id/history` requires a current patient session and ownership; other patients receive 404 and admins receive 403. Results are ordered by event ID and marked no-store. This is patient-facing change history, not an actor-attributed security audit log.

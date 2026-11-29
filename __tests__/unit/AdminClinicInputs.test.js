@@ -136,7 +136,7 @@ test.each([
     date: '2000-01-01',
   });
   expect(response.status).toBe(400);
-  expect(response.body.error).toContain('Singapore time');
+  expect(response.body.error).toContain('today or later');
   expect(pool.connect).not.toHaveBeenCalled();
 });
 
@@ -204,7 +204,7 @@ test.each([
 
   await expect(save(1, '2026-11-26', '09:00', '10:00')).rejects.toMatchObject({
     status: 400,
-    message: expect.stringContaining('Singapore time'),
+    message: expect.stringContaining('today or later'),
   });
   expect(client.query).toHaveBeenLastCalledWith('ROLLBACK');
   expect(client.query.mock.calls.some(([sql]) => /^(INSERT|UPDATE)/.test(sql))).toBe(false);

@@ -151,6 +151,7 @@
     <script src="./js/patient-shell.js" defer></script>
   </head>
   <body class="patient-page profile-page">
+    <a class="skip-link" href="#mainContent">Skip to main content</a>
     <div class="layout">
       <aside class="patient-sidebar" aria-label="Patient sidebar">
         <a class="patient-brand" href="./patient-dashboard.html" aria-label="QNext home"
@@ -235,7 +236,7 @@
           >
         </header>
 
-        <main>
+        <main id="mainContent" tabindex="-1">
           <h1>My Profile</h1>
           <p class="subtitle">Manage your personal details and account settings.</p>
 
@@ -594,7 +595,7 @@
             birthInput.value > birthInput.max)
         ) {
           document.getElementById('birthDateError').textContent =
-            'Enter a valid date of birth from 1900 to today (Singapore time).';
+            'Enter a valid date of birth from 1900 to today.';
           birthInput.setAttribute('aria-invalid', 'true');
           valid = false;
         }
@@ -733,6 +734,7 @@
       }
     </script>
     <script src="./js/change-password.js"></script>
+    <script src="./js/password-visibility.js"></script>
     <script src="./js/delete-account.js"></script>
   </body>
 </html>

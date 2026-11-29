@@ -149,6 +149,7 @@
     <script src="./js/patient-shell.js" defer></script>
   </head>
   <body class="patient-page booking-page">
+    <a class="skip-link" href="#mainContent">Skip to main content</a>
     <div class="layout">
       <aside class="patient-sidebar" aria-label="Patient sidebar">
         <a class="patient-brand" href="./patient-dashboard.html" aria-label="QNext home"
@@ -232,7 +233,7 @@
             ><span id="patientHeaderName">My Account</span></a
           >
         </header>
-        <main>
+        <main id="mainContent" tabindex="-1">
           <div class="patient-page-heading">
             <div>
               <h1>Book an Appointment</h1>
@@ -331,8 +332,7 @@
                     aria-label="Choose an available date"
                   ></div>
                   <p class="calendar-note">
-                    Book today and the next three days, with at least 15 minutes of notice. All
-                    times are in Singapore time.
+                    Book today and the next three days, with at least 15 minutes of notice.
                   </p>
                 </section>
                 <section class="slots-panel" aria-labelledby="slotsHeading">
@@ -365,7 +365,7 @@
     <dialog id="bookingReview" aria-labelledby="reviewHeading">
       <h2 id="reviewHeading">Review Appointment</h2>
       <p class="dialog-description">Check your visit details before confirming.</p>
-      <p id="reviewDetails"></p>
+      <dl id="reviewDetails" class="review-details"></dl>
       <div class="dialog-actions">
         <button id="backToBooking" type="button">Back</button
         ><button id="confirmBooking" type="button">Confirm Booking</button>

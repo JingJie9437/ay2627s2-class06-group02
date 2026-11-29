@@ -67,8 +67,7 @@ function validatePatientProfile(input, now = Date.now()) {
       value < '1900-01-01' ||
       value > getBookingWindow(now).minDate
     ) {
-      errors.dateOfBirth =
-        'Enter a valid date of birth from 1900 to today (Singapore time), or leave it blank.';
+      errors.dateOfBirth = 'Enter a valid date of birth from 1900 to today, or leave it blank.';
     }
   }
 
