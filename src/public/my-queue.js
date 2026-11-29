@@ -5,10 +5,6 @@ const messageText = document.getElementById('messageText');
 const lastUpdated = document.getElementById('lastUpdated');
 let refreshTimer;
 
-function formatQueueNumber(number) {
-  return `Q-${String(number).padStart(3, '0')}`;
-}
-
 function formatQueueDate(dateValue) {
   const date = new Date(`${dateValue}T12:00:00`);
   if (Number.isNaN(date.getTime())) return dateValue;
@@ -26,6 +22,7 @@ function setMessage(message, type) {
 }
 
 function renderNoTicket() {
+  delete document.querySelector('.queue-pass').dataset.prefix;
   document.getElementById('serviceName').textContent = 'Queue number reserved';
   document.getElementById('ticketNumber').textContent = '—';
   document.getElementById('ticketStatus').textContent = 'Awaiting check-in';
@@ -53,12 +50,14 @@ function renderTicket(ticket) {
 
   const statusClass = ticket.status.toLowerCase();
   document.getElementById('serviceName').textContent = ticket.serviceName;
-  document.getElementById('ticketNumber').textContent = formatQueueNumber(ticket.queueNumber);
+  const label = window.QNextTicketLabel(ticket.queueNumber, ticket.serviceName);
+  document.getElementById('ticketNumber').textContent = label;
+  document.querySelector('.queue-pass').dataset.prefix = label.split('-')[0];
   document.getElementById('ticketStatus').textContent = statusLabel;
   document.getElementById('ticketStatus').className = `ticket-status status-${statusClass}`;
   document.getElementById('queueDate').textContent = formatQueueDate(ticket.queueDate);
   document.getElementById('nowCalling').textContent = ticket.nowCalling
-    ? formatQueueNumber(ticket.nowCalling)
+    ? window.QNextTicketLabel(ticket.nowCalling, ticket.serviceName)
     : 'No number called';
   document.getElementById('statusSummary').textContent = statusLabel;
 

@@ -3,134 +3,50 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#102f53" />
     <title>Queue Ticket &amp; Check-in | QNext</title>
-    <link rel="stylesheet" href="./my-queue.css" />
+    <link rel="stylesheet" href="./admin.css" />
+    <link rel="stylesheet" href="./css/patient-queue-layout.css" />
     <link rel="stylesheet" href="./queue-check-in.css" />
   </head>
   <body>
-    <div class="app-shell">
-      <aside class="sidebar" aria-label="Patient navigation">
-        <a class="brand" href="./index.html" aria-label="QNext home">
-          <span class="brand-mark" aria-hidden="true">✚</span>
-          <span class="brand-copy"><strong>QNext</strong><small>Clinic Management</small></span>
-        </a>
-        <span class="nav-caption">PATIENT PORTAL</span>
-        <nav class="navigation">
-          <a class="nav-link" href="./index.html"><span aria-hidden="true">⌂</span> Home</a>
-          <a class="nav-link" href="./booking.html"
-            ><span aria-hidden="true">▣</span> Book Appointment</a
-          >
-          <a class="nav-link" href="./my-appointments.html"
-            ><span aria-hidden="true">▤</span> My Appointments</a
-          >
-          <a class="nav-link" href="./my-queue.html">
-            <span aria-hidden="true">◷</span> My Queue
-          </a>
-          <a
-            class="nav-link active"
-            href="./queue-check-in.html"
-            id="checkInNav"
-            aria-current="page"
-          >
-            <span aria-hidden="true">✓</span> Queue Ticket &amp; Check-in
-          </a>
-          <a class="nav-link" href="./notifications.html"
-            ><span aria-hidden="true">♧</span> Notifications</a
-          >
-          <a class="nav-link" href="./profile.html"><span aria-hidden="true">♙</span> My Profile</a>
-          <button class="nav-link logout-button" id="logoutButton" type="button">Log out</button>
-        </nav>
-        <div class="sidebar-wave" aria-hidden="true"></div>
-      </aside>
-
-      <main class="main-content">
-        <header class="clinic-header">
-          <a class="clinic-brand" href="./index.html">
-            <span class="clinic-mark" aria-hidden="true">✚</span>
-            <span
-              ><strong>Rivermede Medical Clinic</strong
-              ><small>Patient Portal · Health &amp; Healing</small></span
-            >
-          </a>
-          <div class="header-actions">
-            <a
-              class="icon-button notification-button"
-              href="./notifications.html"
-              aria-label="Notifications"
-            >
-              <span aria-hidden="true">♧</span><i aria-hidden="true"></i>
-            </a>
-            <a class="patient-menu" href="./profile.html"
-              ><span class="avatar" aria-hidden="true">P</span><strong>Patient</strong
-              ><span aria-hidden="true">⌄</span></a
-            >
+    <aside class="reception-sidebar" aria-label="Patient sidebar"></aside>
+    <div class="workspace-shell">
+      <header class="workspace-topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1 id="page-title">Queue Ticket &amp; Check-in</h1>
+            <p>What to expect on the day of your appointment.</p>
           </div>
-        </header>
-
-        <section class="page-content" aria-labelledby="page-title">
-          <div class="page-heading">
-            <div>
-              <span class="eyebrow">YOUR VISIT</span>
-              <h1 id="page-title">Queue Ticket &amp; Check-in</h1>
-              <p>Know what to expect when you arrive for your appointment.</p>
-            </div>
-          </div>
-
-          <section class="checkin-notice" aria-labelledby="notice-title">
-            <span class="notice-icon" aria-hidden="true">i</span>
-            <div>
-              <h2 id="notice-title">Reception confirms your queue ticket</h2>
-              <p id="noticeText">
-                Your queue number is reserved when you book your appointment. Clinic staff confirm
-                your check-in before it appears in My Queue.
+        </div>
+        <section class="panel sheet" aria-labelledby="steps-title">
+          <div class="sheet-heading"><h2 id="steps-title">Getting your queue ticket</h2></div>
+          <ol class="checkin-steps">
+            <li>
+              <h3>Arrive for your appointment</h3>
+              <p>Booking reserves your queue number for the day of your visit.</p>
+            </li>
+            <li>
+              <h3>Check in at reception</h3>
+              <p>
+                Give clinic staff your name or appointment reference so they can confirm your
+                arrival.
               </p>
-            </div>
-          </section>
-
-          <section class="checkin-card" aria-labelledby="steps-title">
-            <div class="section-heading">
-              <span class="eyebrow">HOW IT WORKS</span>
-              <h2 id="steps-title">Getting your queue ticket</h2>
-            </div>
-            <ol class="checkin-steps">
-              <li class="step-card">
-                <span class="step-number">1</span>
-                <div>
-                  <h3>Arrive for your appointment</h3>
-                  <p>Come to Rivermede Medical Clinic for your booked visit.</p>
-                </div>
-              </li>
-              <li class="step-card">
-                <span class="step-number">2</span>
-                <div>
-                  <h3>Check in with clinic staff</h3>
-                  <p>Staff will find your appointment and confirm your reserved queue ticket.</p>
-                </div>
-              </li>
-              <li class="step-card">
-                <span class="step-number">3</span>
-                <div>
-                  <h3>Track your ticket in My Queue</h3>
-                  <p>
-                    After check-in, your ticket number and queue status will appear on the My Queue
-                    page.
-                  </p>
-                </div>
-              </li>
-            </ol>
-          </section>
-
-          <div class="checkin-actions">
-            <a class="action-link action-primary" href="./my-queue.html">View My Queue</a>
-            <a class="action-link action-secondary" href="./my-appointments.html"
-              >View My Appointments</a
-            >
-          </div>
+            </li>
+            <li>
+              <h3>Open My Queue</h3>
+              <p>
+                Your ticket appears after check-in. When your number is called, proceed to the
+                consultation area.
+              </p>
+            </li>
+          </ol>
+          <a class="patient-button" href="./my-queue.html">View My Queue →</a>
         </section>
       </main>
     </div>
     <script src="./js/auth-session.js"></script>
+    <script src="./js/patient-visit-shell.js"></script>
     <script src="./js/patient-logout.js"></script>
   </body>
 </html>

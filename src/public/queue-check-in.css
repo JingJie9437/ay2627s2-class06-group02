@@ -1,147 +1,29 @@
-.checkin-notice,
-.checkin-card,
-.step-card {
-  border: 1px solid #e3eaf2;
-  border-radius: 12px;
-  background: #fff;
+.checkin-steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 22px 0;
+  padding: 0;
 }
-
-.checkin-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 18px;
-  border-color: #d7e9f8;
-  background: #edf6ff;
+.checkin-steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 16px 0 16px 52px;
+  border-top: 1px solid var(--line);
 }
-
-.notice-icon,
-.step-number {
+.checkin-steps li::before {
+  content: counter(step);
+  position: absolute;
+  inset: 16px auto auto 0;
   display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
   place-items: center;
-  border-radius: 50%;
-  color: #2672ac;
-  background: #dceeff;
-  font-size: 15px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #e3f1eb;
+  color: #285f55;
   font-weight: 700;
 }
-
-.checkin-notice h2,
-.section-heading h2 {
-  margin: 0;
-  color: #18304c;
-  font-size: 15px;
-}
-
-.checkin-notice p {
-  margin: 6px 0 0;
-  color: #486781;
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-.checkin-card {
-  margin-top: 18px;
-  padding: 22px;
-}
-
-.section-heading h2 {
-  margin-top: 7px;
-}
-
-.checkin-steps {
-  display: grid;
-  gap: 11px;
-  margin: 20px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.step-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 13px;
-  padding: 15px;
-}
-
-.step-card:nth-child(2) .step-number {
-  color: #1c8060;
-  background: #e0f6ed;
-}
-
-.step-card:nth-child(3) .step-number {
-  color: #5368c6;
-  background: #f0efff;
-}
-
-.step-card h3 {
-  margin: 1px 0 5px;
-  color: #203854;
-  font-size: 12px;
-}
-
-.step-card p {
-  margin: 0;
-  color: #728196;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.checkin-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 18px;
-}
-
-.action-link {
-  display: inline-flex;
-  min-height: 39px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 15px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
-}
-
-.action-primary {
-  color: #fff;
-  background: #176f83;
-}
-
-.action-primary:hover {
-  background: #125d70;
-}
-
-.action-secondary {
-  border-color: #dce5ef;
-  color: #28547b;
-  background: #fff;
-}
-
-.action-secondary:hover {
-  border-color: #9dc7d0;
-  background: #f5fbfb;
-}
-
-@media (max-width: 560px) {
-  .checkin-card {
-    padding: 17px;
-  }
-
-  .checkin-notice {
-    padding: 15px;
-  }
-
-  .checkin-actions {
-    display: grid;
-  }
+.checkin-steps h3 {
+  margin: 0 0 3px;
+  font-size: 17px;
 }

@@ -6,64 +6,105 @@
     <title>Queue Management | QNext</title>
     <link rel="stylesheet" href="admin.css" />
     <script src="js/auth-session.js" defer></script>
+    <script src="js/queue-ticket.js" defer></script>
     <script src="admin-common.js" defer></script>
     <script src="admin-queue.js" defer></script>
   </head>
   <body>
-    <aside>
-      <a class="brand" href="admin-dashboard.html">QNext</a>
-      <p class="portal-label">Admin portal</p>
-      <nav aria-label="Admin navigation" id="admin-nav"></nav>
-      <button id="logout" type="button">Log out</button>
-    </aside>
-    <main>
-      <header>
-        <div>
-          <p class="eyebrow">CLINIC OPERATIONS</p>
-          <h1>Queue Management</h1>
-          <p id="welcome">Verifying your account…</p>
+    <aside class="reception-sidebar" id="sidebar" aria-label="Reception sidebar"></aside>
+    <div class="workspace-shell">
+      <header class="workspace-topbar" id="topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1>Queue Management</h1>
+            <p id="subtitle">Call the next ticket and complete visits for each service.</p>
+          </div>
+          <div class="eyebrow">
+            <svg aria-hidden="true"><use href="admin-nav-icons.svg#calendar"></use></svg
+            ><time id="displayDate"></time>
+          </div>
         </div>
-        <button id="refresh" type="button">Refresh</button>
-      </header>
-      <p id="message" role="status" aria-live="polite"></p>
-      <div id="protectedContent" hidden>
-        <section>
-          <div class="section-heading">
-            <label
-              >Service<select id="queueService" aria-label="Service">
-                <option value="">Choose a service</option>
-              </select></label
-            ><button id="callNext" type="button" disabled>Call next</button>
+        <span class="visually-hidden" id="welcome">Verifying your account…</span>
+        <p id="message" role="status" aria-live="polite"></p>
+        <div id="protectedContent" hidden>
+          <div class="service-bar">
+            <label for="queueService">Show service</label>
+            <select id="queueService" aria-label="Service">
+              <option value="">All services</option>
+            </select>
           </div>
-          <p class="muted">
-            Select a service. Complete its current patient before calling the next number.
-          </p>
-          <div class="now-calling">
-            <p>Currently called</p>
-            <h2 id="currentTicket">—</h2>
-            <p id="currentPatient">No current patient</p>
-            <button id="complete" type="button" disabled>Complete current visit</button>
-          </div>
-        </section>
-        <section>
-          <h2>Today's service queue</h2>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Ticket</th>
-                  <th>Patient</th>
-                  <th>Doctor</th>
-                  <th>Service</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="queueRows"></tbody>
-            </table>
-          </div>
-          <p id="empty">Choose a service to load its queue.</p>
-        </section>
-      </div>
-    </main>
+          <div id="serviceBoard" class="service-board"></div>
+          <p id="empty" class="panel empty-state" hidden>No appointments scheduled today.</p>
+          <template id="serviceColumn">
+            <section class="service-column">
+              <h2 data-field="service"></h2>
+              <section class="serving-card visit-card">
+                <h3>
+                  <svg aria-hidden="true"><use href="admin-nav-icons.svg#check" /></svg> Now serving
+                </h3>
+                <div class="visit-info">
+                  <div>
+                    <strong data-field="current"></strong>
+                    <p data-field="current-patient"></p>
+                  </div>
+                  <button type="button" data-action="complete">Complete current visit</button>
+                </div>
+              </section>
+              <section class="next-card visit-card panel">
+                <h3>
+                  <svg aria-hidden="true"><use href="admin-nav-icons.svg#clock" /></svg> Next to
+                  call
+                </h3>
+                <div class="visit-info">
+                  <div>
+                    <strong data-field="next"></strong>
+                    <p data-field="next-patient"></p>
+                  </div>
+                  <button type="button" class="primary" data-action="call">Call next →</button>
+                </div>
+              </section>
+              <section class="panel waiting-list">
+                <div class="panel-title">
+                  <h3>Waiting list</h3>
+                  <span data-field="count" class="badge"></span>
+                </div>
+                <div class="table-wrap">
+                  <table aria-label="Waiting tickets">
+                    <thead class="visually-hidden">
+                      <tr>
+                        <th>Ticket</th>
+                        <th>Patient and service</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <p class="empty-state" data-field="no-waiting">
+                  No patients are waiting for this service.
+                </p>
+              </section>
+              <details class="panel visit-history">
+                <summary>
+                  <span class="history-icon" aria-hidden="true"
+                    ><svg><use href="admin-nav-icons.svg#completed" /></svg
+                  ></span>
+                  <span>Completed visits</span>
+                  <span class="history-count" data-field="completed-count">0</span>
+                  <svg class="history-chevron" aria-hidden="true">
+                    <use href="admin-nav-icons.svg#chevron-down" />
+                  </svg>
+                </summary>
+                <ul aria-label="Completed visits"></ul>
+                <p class="history-empty" data-field="history-empty">
+                  No visits completed for this service today.
+                </p>
+              </details>
+            </section>
+          </template>
+        </div>
+      </main>
+    </div>
   </body>
 </html>
