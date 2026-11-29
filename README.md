@@ -128,6 +128,8 @@ PORT=3001
 
 ### 4. Set up the database
 
+For an existing QNext database, review the [database contract](docs/database-contract.md) and use the applicable bounded migrations after verifying the target. The reset below is only for a database whose contents can be discarded.
+
 ```bash
 npm run migration:reset
 ```

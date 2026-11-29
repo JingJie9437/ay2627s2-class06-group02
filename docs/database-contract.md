@@ -15,7 +15,7 @@ Members 1 and 2 use the same PostgreSQL connection pool, configured by `DATABASE
 
 ## Timestamp compatibility
 
-Member 1's clinic-management branch reads `appointments.starts_at` for booking safeguards. His newer authentication integration and the original patient code also use separate clinic-local date/time columns. Both forms now work against one table.
+Member 1's current clinic-management branch reads `appointment_date`, `appointment_time` and the stored duration for booking safeguards. The patient API also exposes `starts_at` and `ends_at`. Both forms work against one table.
 
 `starts_at` and `ends_at` are stored generated columns. PostgreSQL derives them from `appointment_date`, `appointment_time`, and the booked `duration_minutes`, interpreting the input in `Asia/Singapore`. There is one underlying date/time input and no independently editable duplicate timestamp. Rescheduling automatically updates the shared timestamps.
 
@@ -29,7 +29,7 @@ The patient booking body remains `{ serviceId, doctorId, appointmentDate, appoin
 - `BOOKED` and `CHECKED_IN` appointments reserve their stored interval. Service edits affect future bookings, without changing existing appointment durations.
 - A doctor or service with upcoming/ongoing appointments or a checked-in patient cannot be deactivated.
 - Working hours cannot be moved or reduced in a way that excludes an existing appointment. Expanding a working period is permitted.
-- Schedule deletion checks stored `starts_at`/`ends_at`, even if the catalog duration has changed. Unknown legacy durations are handled conservatively.
+- Member 1's schedule deletion checks the appointment date/time and stored duration, even if the catalog duration has changed. Unknown legacy durations are handled conservatively.
 - IDs and minute counts are validated against PostgreSQL's positive `INTEGER` range before business queries run.
 
 ## Applying an existing-database upgrade
@@ -43,3 +43,13 @@ From the project root:
 This runs only the bounded appointment upgrade in `schema.sql`. It does not reset tables, create accounts, or rewrite original appointment values. Existing unverified history keeps its unknown duration and therefore a null `ends_at`.
 
 Development and test database names remain environment settings. No database rename, credential change, branch replacement, or automatic merge of Member 1's older branch is required.
+
+## Integration with feature/qnext-f03-f04-safe-improvements
+
+Member 1's services, doctors, assignment and schedule implementations take precedence. His admin pages retain their HTML and styles and are served through authenticated routes from `src/views/admin`. Patients go to `patient-dashboard.html`; admins retain `dashboard.html` and the clinic pages.
+
+The nullable `doctors.gender` column supports legacy doctor rows. The current admin form requires a gender for new doctors. Edits that omit gender preserve the saved value.
+
+Preserve `users.date_of_birth`, `preferred_language`, `failed_login_count` and `locked_until`. The bounded authentication upgrade keeps `STAFF` for existing accounts alongside `PATIENT` and `ADMIN`. `STAFF` does not inherit admin access.
+
+Before upgrading an existing database, verify the target and rehearse the bounded auth, doctor-gender, profile-photo and appointment migrations on an isolated copy. Check legacy references and any pre-existing timestamp columns. The appointment migration preserves stored durations and can backfill a missing duration from a matching service. Review those backfills before using them. Do not run `migration:reset` against a database whose data must be retained.

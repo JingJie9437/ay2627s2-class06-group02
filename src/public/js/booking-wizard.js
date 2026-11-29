@@ -38,6 +38,7 @@
     });
     document.querySelectorAll('[data-progress]').forEach((item) => {
       const index = Number(item.dataset.progress);
+      item.querySelector('span').textContent = index < step ? '✓' : String(index);
       item.classList.toggle('completed', index < step);
       if (index === step) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');

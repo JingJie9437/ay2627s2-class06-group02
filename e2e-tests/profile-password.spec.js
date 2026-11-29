@@ -105,7 +105,7 @@ test('changes the stored password and logs in with the new value without display
     await expect(page.locator(`#${id}`)).toHaveValue('');
   await expect(page.locator('body')).not.toContainText(NEW_PASSWORD);
   await page.goto('/patient-dashboard.html');
-  await page.getByRole('button', { name: 'Log Out', exact: true }).click();
+  await page.getByRole('button', { name: 'Logout', exact: true }).click();
   await expect(page).toHaveURL(/login\.html/);
   await page.getByLabel('Email or Phone Number').fill(fixture.users[0].email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);

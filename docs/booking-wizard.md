@@ -10,20 +10,6 @@ Bookings and rescheduling accept today or tomorrow in `Asia/Singapore`, with sta
 
 `GET /api/appointments/availability?serviceId=...&doctorId=...` requires an active PATIENT session. The preview excludes past times, occupied doctor intervals and the current patient's overlapping appointments. It uses stored appointment duration snapshots. Confirmation repeats availability and date/time checks under the existing patient/doctor transaction locks, so two people viewing one time cannot both book it. Existing historical appointments are not changed to the new interval rules.
 
-Doctor gender is an optional `doctors.gender` field, managed in the existing admin doctor form. Admin API edits that omit it preserve the recorded value. For an existing database, apply only its bounded migration, never a database reset:
+The admin form requires gender for new doctors. Legacy rows may have a null `doctors.gender`, and admin API edits that omit it preserve the recorded value. See the [database contract](database-contract.md) before upgrading an existing database.
 
-```powershell
-.\node_modules\.bin\dotenv.cmd -e .env.dev -- node scripts/migrate-doctor-gender.js
-```
-
-The development database upgrade and the three user-confirmed gender values were applied on 24 November 2026. No accounts, appointments or schedules were changed by this booking-flow update.
-
-## Undo this booking-flow update
-
-A snapshot of the files immediately before this change is saved outside the repository:
-
-```powershell
-& 'C:\Users\User\.codex\.chatgpt-projects\g-p-6af515cd67648191bb7209dacecaa0e1\outputs\booking-wizard-20261124\undo-booking-wizard.ps1'
-```
-
-Then restart QNext. The undo restores only this update's changed files and removes its newly added files. It refuses to overwrite files edited since the update. Earlier uncommitted work, Git history, clinic records, accounts and appointments are preserved. The optional database gender field and confirmed gender values are retained, so undoing the interface cannot erase clinic data. Use `-CheckOnly` to check readiness without changing any files.
+Changing a service's duration leaves existing appointments and their snapshots intact. When a patient reschedules, the existing implementation validates the new interval using the current service duration and saves that duration with the new time.

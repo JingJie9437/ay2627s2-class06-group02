@@ -28,6 +28,75 @@ async function chooseVisit(page, serviceId = fixture.service, doctorId = fixture
   await page.locator('.calendar-day[data-date="' + DATE + '"]').click();
 }
 
+test('Member 1 admin dialogs update the availability and duration used by patient booking', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.goto('/login.html');
+  await page.getByLabel('Email or Phone Number').fill(fixture.users[2].email);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\.html$/);
+
+  const serviceName = (
+    await pool.query('SELECT name FROM services WHERE service_id=$1', [fixture.service])
+  ).rows[0].name;
+  await page.goto('/admin-services.html');
+  await page.getByRole('searchbox', { name: 'Search services' }).fill(serviceName);
+  await page
+    .locator('#servicesTable tr')
+    .filter({ hasText: serviceName })
+    .getByRole('button', { name: 'Edit', exact: true })
+    .click();
+  await page.getByLabel('Duration (minutes)', { exact: true }).selectOption('45');
+  const savedService = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/admin/services/${fixture.service}`) &&
+      response.request().method() === 'PATCH',
+  );
+  await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+  expect((await savedService).status()).toBe(200);
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+
+  await page.goto('/admin-schedules.html');
+  await page.locator('#scheduleDoctorFilter').selectOption(String(fixture.doctors[0]));
+  await page
+    .locator('#schedulesTable tr')
+    .getByRole('button', { name: 'Edit', exact: true })
+    .click();
+  await page.getByLabel('Start Time', { exact: true }).fill('09:00');
+  const savedSchedule = page.waitForResponse(
+    (response) =>
+      response.url().includes('/api/admin/doctor-schedules/') &&
+      response.request().method() === 'PUT',
+  );
+  await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+  expect((await savedSchedule).status()).toBe(200);
+
+  const context = await browser.newContext({ baseURL });
+  try {
+    const patient = await context.newPage();
+    await login(patient);
+    await chooseVisit(patient);
+    await expect(patient.getByRole('button', { name: '08:00', exact: true })).toHaveCount(0);
+    await patient.getByRole('button', { name: '10:00', exact: true }).click();
+    await patient.getByRole('button', { name: 'Review Appointment', exact: true }).click();
+    await expect(patient.locator('#reviewDetails')).toContainText('45');
+    await patient.getByRole('button', { name: 'Confirm Booking', exact: true }).click();
+    await expect(patient.locator('#message')).toHaveText(/Appointment confirmed/);
+    const record = (
+      await pool.query('SELECT duration_minutes FROM appointments WHERE user_id=$1 AND status=$2', [
+        fixture.users[0].id,
+        'BOOKED',
+      ])
+    ).rows[0];
+    expect(record.duration_minutes).toBe(45);
+  } finally {
+    await context.close();
+  }
+});
+
 async function reviewBooking(page, time = '10:00') {
   await chooseVisit(page);
   await page.getByRole('button', { name: time, exact: true }).click();
@@ -200,7 +269,7 @@ test('books, views the next appointment, reschedules, cancels and logs out', asy
   await expect(page.getByRole('button', { name: 'Reschedule', exact: true })).toHaveCount(0);
   await page.goto('/patient-dashboard.html');
   await expect(page.locator('#appointmentStatus')).toHaveText('You have no upcoming appointments.');
-  await page.getByRole('button', { name: 'Log Out' }).click();
+  await page.getByRole('button', { name: 'Logout' }).click();
   await expect(page).toHaveURL(/login\.html\?loggedOut=1$/);
   expect((await page.request.get('/api/appointments/me')).status()).toBe(401);
 });
