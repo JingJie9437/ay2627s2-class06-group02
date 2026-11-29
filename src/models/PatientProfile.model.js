@@ -7,6 +7,8 @@ const PROFILE_COLUMNS = `
   full_name AS "fullName",
   email,
   phone,
+  preferred_language AS "preferredLanguage",
+  TO_CHAR(date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth",
   role,
   CASE WHEN EXISTS (SELECT 1 FROM patient_profile_photos p WHERE p.user_id = users.user_id)
        THEN '/api/patients/me/photo' ELSE NULL END AS "photoUrl"
@@ -40,6 +42,7 @@ module.exports.savePatientPhoto = async function savePatientPhoto(userId, data, 
     `INSERT INTO patient_profile_photos (user_id, image_data, content_type)
      SELECT user_id, $2::bytea, $3 FROM users
      WHERE user_id = $1 AND role = 'PATIENT' AND status = 'ACTIVE'
+     FOR UPDATE
      ON CONFLICT (user_id) DO UPDATE SET image_data = EXCLUDED.image_data,
        content_type = EXCLUDED.content_type, updated_at = clock_timestamp()`,
     [userId, data, contentType],
@@ -67,6 +70,16 @@ module.exports.updatePatientProfile = async function updatePatientProfile(userId
   if (Object.hasOwn(updates, 'phone')) {
     values.push(updates.phone.trim());
     fields.push(`phone = $${values.length}`);
+  }
+
+  if (Object.hasOwn(updates, 'preferredLanguage')) {
+    values.push(updates.preferredLanguage);
+    fields.push(`preferred_language = $${values.length}`);
+  }
+
+  if (Object.hasOwn(updates, 'dateOfBirth')) {
+    values.push(updates.dateOfBirth);
+    fields.push(`date_of_birth = $${values.length}`);
   }
 
   if (fields.length === 0) {

@@ -213,7 +213,7 @@ describe('Patient Appointment Cancellation API', () => {
     const response = await request(app).post('/api/appointments/12/cancel');
 
     expect(response.status).toBe(404);
-    expect(response.body.error).toBe('Appointment not found or cannot be cancelled.');
+    expect(response.body.error).toContain('Changes require at least one hour of notice.');
     expect(cancelPatientAppointment).toHaveBeenCalledWith(7, 12);
   });
 

@@ -179,11 +179,11 @@
             </div>
             <div class="form-field">
               <label for="startTime">Start Time</label>
-              <input type="time" id="startTime" required />
+              <input type="time" id="startTime" min="08:00" max="19:59" required />
             </div>
             <div class="form-field">
               <label for="endTime">End Time</label>
-              <input type="time" id="endTime" required />
+              <input type="time" id="endTime" min="08:01" max="20:00" required />
             </div>
             <div class="form-actions">
               <button type="submit" id="saveSchedule" class="btn-primary">Add Schedule</button>

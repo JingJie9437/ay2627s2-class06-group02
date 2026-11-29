@@ -31,7 +31,7 @@ module.exports.cancelPatientAppointment = async function cancelPatientAppointmen
   try {
     await client.query('BEGIN');
     // Lock first, then check the wall clock in a separate statement. A request
-    // may have waited until after the appointment started before getting here.
+    // may have crossed the one-hour change cutoff while waiting.
     const locked = await client.query(
       `SELECT appointment_id FROM appointments
        WHERE appointment_id = $1 AND user_id = $2 AND status = 'BOOKED'
@@ -48,7 +48,7 @@ module.exports.cancelPatientAppointment = async function cancelPatientAppointmen
        WHERE appointment_id = $1
          AND user_id = $2
          AND status = 'BOOKED'
-         AND starts_at > clock_timestamp()
+         AND starts_at >= clock_timestamp() + INTERVAL '1 hour'
        RETURNING ${APPOINTMENT_COLUMNS}`,
       [appointmentId, userId],
     );
@@ -99,7 +99,7 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
        WHERE appointment_id = $1
          AND user_id = $2
          AND status = 'BOOKED'
-         AND starts_at > clock_timestamp()`,
+         AND starts_at >= clock_timestamp() + INTERVAL '1 hour'`,
       [appointmentId, userId],
     );
 
@@ -111,13 +111,13 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
     const existing = lookupResult.rows[0];
 
     const futureResult = await client.query(
-      `SELECT ($1::date + $2::time) >
-              (clock_timestamp() AT TIME ZONE 'Asia/Singapore') AS is_future`,
+      `SELECT ($1::date + $2::time) >=
+              (clock_timestamp() AT TIME ZONE 'Asia/Singapore') + INTERVAL '15 minutes' AS is_future`,
       [appointmentDate, appointmentTime],
     );
 
     if (!futureResult.rows[0].is_future) {
-      const error = new Error('Appointment must be in the future.');
+      const error = new Error('Appointments require at least 15 minutes of advance notice.');
       error.status = 400;
       throw error;
     }
@@ -144,7 +144,7 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
        WHERE appointment_id = $1
          AND user_id = $2
          AND status = 'BOOKED'
-         AND starts_at > clock_timestamp()
+         AND starts_at >= clock_timestamp() + INTERVAL '1 hour'
        FOR UPDATE`,
       [appointmentId, userId],
     );
@@ -179,7 +179,7 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
        WHERE appointment_id = $1
          AND user_id = $2
          AND status = 'BOOKED'
-         AND starts_at > clock_timestamp()
+         AND starts_at >= clock_timestamp() + INTERVAL '1 hour'
        RETURNING ${APPOINTMENT_COLUMNS}`,
       [appointmentId, userId, appointmentDate, appointmentTime, durationMinutes],
     );
@@ -204,4 +204,17 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
   } finally {
     client.release();
   }
+};
+
+module.exports.getPatientAppointmentHistory = async function (userId, appointmentId) {
+  const owned = await pool.query(
+    'SELECT appointment_id FROM appointments WHERE appointment_id=$1 AND user_id=$2',
+    [appointmentId, userId],
+  );
+  if (!owned.rows.length) return null;
+  const { rows } = await pool.query(
+    'SELECT event_type AS "eventType", recorded_at AS "recordedAt", previous_starts_at AS "previousStartsAt", starts_at AS "startsAt", status FROM appointment_events WHERE appointment_id=$1 ORDER BY event_id',
+    [appointmentId],
+  );
+  return rows;
 };

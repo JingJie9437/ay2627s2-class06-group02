@@ -93,7 +93,7 @@ test('Member 1 admin dialogs update the availability and duration used by patien
     await patient.getByRole('button', { name: 'Review Appointment', exact: true }).click();
     await expect(patient.locator('#reviewDetails')).toContainText('45');
     await patient.getByRole('button', { name: 'Confirm Booking', exact: true }).click();
-    await expect(patient.locator('#message')).toHaveText(/Appointment confirmed/);
+    await expect(patient).toHaveURL(/my-appointments\.html$/);
     const record = (
       await pool.query('SELECT duration_minutes FROM appointments WHERE user_id=$1 AND status=$2', [
         fixture.users[0].id,
@@ -141,11 +141,9 @@ for (const [duration, occupied, end] of [
     await reviewBooking(page, '13:30');
     await expect(page.locator('#bookingSummary')).toContainText(`13:30–${end}`);
     await expect(page.locator('#reviewDetails')).toContainText(`13:30–${end}`);
-    await expect(page.locator('#reviewDetails')).toContainText(
-      `${duration / 15} consecutive 15-minute`,
-    );
+    await expect(page.locator('#reviewDetails')).toContainText(`${duration} Minutes`);
     await page.getByRole('button', { name: 'Confirm Booking', exact: true }).click();
-    await expect(page.locator('#message')).toContainText('Appointment confirmed.');
+    await expect(page).toHaveURL(/my-appointments\.html$/);
     const appointment = (await (await page.request.get('/api/appointments/me')).json())[0];
     const otherContext = await browser.newContext({ baseURL });
     try {
@@ -246,8 +244,10 @@ test('books, views the next appointment, reschedules, cancels and logs out', asy
   await expect(page.locator('#appointmentStatus')).toHaveText('You have no upcoming appointments.');
   await reviewBooking(page);
   await page.getByRole('button', { name: 'Confirm Booking' }).click();
-  await expect(page.locator('#message')).toHaveText(/Appointment confirmed\. Reference: \d+/);
-  await expect(page.locator('#message')).not.toContainText('undefined');
+  await expect(page).toHaveURL(/my-appointments\.html$/);
+  await expect(page.locator('#appointmentStatus')).toContainText(
+    'Appointment booked successfully.',
+  );
   await page.screenshot({ path: testInfo.outputPath('booking-confirmation.png'), fullPage: true });
   const appointment = (await (await page.request.get('/api/appointments/me')).json())[0];
   await page.goto('/patient-dashboard.html');
@@ -255,6 +255,7 @@ test('books, views the next appointment, reschedules, cancels and logs out', asy
     `Appointment #${appointment.appointmentId}`,
   );
   await page.goto('/my-appointments.html');
+  await openDetails(page);
   await page.getByRole('button', { name: 'Reschedule', exact: true }).click();
   await page.getByLabel('New Date').fill(NEXT_DATE);
   await page.getByLabel('New Time').selectOption('11:00');
@@ -268,8 +269,9 @@ test('books, views the next appointment, reschedules, cancels and logs out', asy
     path: testInfo.outputPath('rescheduled-appointment.png'),
     fullPage: true,
   });
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Cancel Appointment' }).click();
+  await openDetails(page);
+  await page.getByRole('button', { name: 'Cancel Appointment', exact: true }).click();
+  await page.locator('#confirmAppointmentCancellation').click();
   await expect(page.locator('#appointmentStatus')).toHaveText(
     'Appointment cancelled successfully.',
   );
@@ -320,7 +322,8 @@ test('reschedule conflict leaves the original date and time intact', async ({ pa
   ).toBe(201);
   await page.goto('/my-appointments.html');
   const row = page.locator('#appointmentsBody tr').filter({ hasText: '10:00:00' });
-  await row.getByRole('button', { name: 'Reschedule', exact: true }).click();
+  await row.getByRole('button', { name: 'View', exact: true }).click();
+  await page.getByRole('button', { name: 'Reschedule', exact: true }).click();
   await page.getByLabel('New Time').selectOption('11:15');
   expect(
     (
@@ -345,6 +348,7 @@ test('rescheduling offers only available quarter-hour times and keeps its curren
   expect(created.status()).toBe(201);
   const appointment = (await created.json()).appointment;
   await page.goto('/my-appointments.html');
+  await openDetails(page);
   await page.getByRole('button', { name: 'Reschedule', exact: true }).click();
   const time = page.getByLabel('New Time');
   await expect(time).toHaveValue('13:30');
@@ -380,8 +384,10 @@ test('review back and dismissed cancellation do not mutate appointments', async 
     (await page.request.post('/api/appointments', { data: bookingFor(fixture) })).status(),
   ).toBe(201);
   await page.goto('/my-appointments.html');
-  page.once('dialog', (dialog) => dialog.dismiss());
-  await page.getByRole('button', { name: 'Cancel Appointment' }).click();
+  await openDetails(page);
+  await page.getByRole('button', { name: 'Cancel Appointment', exact: true }).click();
+  await page.locator('#dismissAppointmentCancellation').click();
+  await expect(page.locator('#cancelAppointmentDialog')).not.toBeVisible();
   await expect(page.locator('#appointmentsBody')).toContainText('BOOKED');
   expect((await (await page.request.get('/api/appointments/me')).json())[0].status).toBe('BOOKED');
 });
@@ -475,10 +481,14 @@ test('patient browser books the service, doctor and schedule created through Mem
     await expect(page.locator('#reviewDetails')).toContainText(serviceName);
     await expect(page.locator('#reviewDetails')).toContainText(doctorName);
     await page.getByRole('button', { name: 'Confirm Booking' }).click();
-    await expect(page.locator('#message')).toHaveText(/Appointment confirmed\. Reference: \d+/);
+    await expect(page).toHaveURL(/my-appointments\.html$/);
+    await expect(page.locator('#appointmentStatus')).toContainText(
+      'Appointment booked successfully.',
+    );
     await page.goto('/my-appointments.html');
     await expect(page.locator('#appointmentsBody')).toContainText(serviceName);
     await expect(page.locator('#appointmentsBody')).toContainText(doctorName);
+    await openDetails(page);
     await page.getByRole('button', { name: 'Reschedule', exact: true }).click();
     await page.getByLabel('New Time').selectOption('11:00');
     await page.getByRole('button', { name: 'Confirm Reschedule' }).click();
@@ -486,8 +496,9 @@ test('patient browser books the service, doctor and schedule created through Mem
       'Appointment rescheduled successfully.',
     );
     await expect(page.locator('#appointmentsBody')).toContainText('11:00:00');
-    page.once('dialog', (dialog) => dialog.accept());
-    await page.getByRole('button', { name: 'Cancel Appointment' }).click();
+    await openDetails(page);
+    await page.getByRole('button', { name: 'Cancel Appointment', exact: true }).click();
+    await page.locator('#confirmAppointmentCancellation').click();
     await expect(page.locator('#appointmentsBody')).toContainText('CANCELLED');
   } finally {
     await admin.dispose();
@@ -505,3 +516,8 @@ test('patient browser books the service, doctor and schedule created through Mem
     if (serviceId) await pool.query('DELETE FROM services WHERE service_id=$1', [serviceId]);
   }
 });
+
+async function openDetails(page) {
+  if (!(await page.locator('#appointmentDetailsDialog').isVisible()))
+    await page.getByRole('button', { name: 'View', exact: true }).first().click();
+}

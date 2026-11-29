@@ -62,9 +62,9 @@ for (const width of [1440, 375]) {
       ).toBe(true);
     }
     await page.goto('/profile.html');
-    await expect(page.getByLabel('Date of Birth', { exact: true })).toHaveValue('15/06/2002');
-    await expect(page.getByLabel('Preferred Language', { exact: true })).toHaveValue('English');
-    await expect(page.getByLabel('Date of Birth', { exact: true })).toHaveAttribute('readonly', '');
+    await expect(page.getByLabel('Date of Birth', { exact: true })).toHaveValue('2002-06-15');
+    await expect(page.getByLabel('Preferred Language', { exact: true })).toHaveValue('en');
+    await expect(page.getByLabel('Date of Birth', { exact: true })).toBeDisabled();
     await expect(
       page
         .locator('.profile-security')

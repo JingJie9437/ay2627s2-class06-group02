@@ -32,12 +32,12 @@ module.exports.createAppointment = async function createAppointment(userId, book
     const futureResult = await client.query(
       `SELECT (
          $1::date + $2::time
-       ) > (NOW() AT TIME ZONE 'Asia/Singapore') AS is_future`,
+       ) >= (clock_timestamp() AT TIME ZONE 'Asia/Singapore') + INTERVAL '15 minutes' AS is_future`,
       [booking.appointmentDate, booking.appointmentTime],
     );
 
     if (!futureResult.rows[0].is_future) {
-      const error = new Error('Appointment must be in the future.');
+      const error = new Error('Appointments require at least 15 minutes of advance notice.');
       error.status = 400;
       throw error;
     }

@@ -5,16 +5,19 @@
   if (!QNextAuth.guardPage(['PATIENT'])) return;
   const byId = (id) => document.getElementById(id);
   const state = {
+    services: [],
     service: null,
     doctor: null,
     date: '',
     time: '',
     availability: null,
+    loadingAvailability: false,
     month: '',
     step: 1,
   };
   let requestVersion = 0;
   let submitting = false;
+  let lastAvailabilityCheck = 0;
   const dateLabel = (date, options = { weekday: 'long', day: 'numeric', month: 'long' }) =>
     new Intl.DateTimeFormat('en-SG', { ...options, timeZone: 'Asia/Singapore' }).format(
       new Date(`${date}T12:00:00+08:00`),
@@ -32,6 +35,11 @@
   }
   function showStep(step) {
     state.step = step;
+    if (step !== 3) {
+      state.loadingAvailability = false;
+      byId('availabilityPanel').setAttribute('aria-busy', 'false');
+      byId('refreshAvailability').disabled = false;
+    }
     message('');
     ['service', 'doctor', 'date'].forEach((name, index) => {
       byId(`${name}Step`).hidden = index + 1 !== step;
@@ -79,27 +87,65 @@
     if (!response.ok) throw new Error(result.error || 'Unable to load the requested information.');
     return result;
   }
+  function retryButton(container, label, retry) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button';
+    button.textContent = label;
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      retry();
+    });
+    container.append(button);
+  }
   async function loadServices() {
+    byId('serviceCards').setAttribute('aria-busy', 'true');
+    empty(byId('serviceCards'), 'Loading services…');
     try {
-      const services = await json('/api/services');
-      const cards = byId('serviceCards');
-      cards.replaceChildren();
-      if (!services.length) empty(cards, 'No active services are currently available.');
-      for (const service of services)
-        choice(
-          cards,
-          service.name,
-          `${service.duration_minutes} minutes${service.description ? ` · ${service.description}` : ''}`,
-          () => selectService(service),
-          service.service_id,
-        );
+      state.services = await json('/api/services');
+      byId('serviceSearch').disabled = false;
+      renderServices();
     } catch (error) {
-      empty(byId('serviceCards'), 'Services could not be loaded. Refresh the page to try again.');
+      empty(byId('serviceCards'), 'Services could not be loaded. Please try again.');
+      retryButton(byId('serviceCards'), 'Retry services', loadServices);
       message(error.message);
     } finally {
       byId('serviceCards').setAttribute('aria-busy', 'false');
     }
   }
+  function renderServices() {
+    const query = byId('serviceSearch').value.trim().toLocaleLowerCase();
+    const services = state.services.filter((service) =>
+      `${service.name} ${service.description || ''}`.toLocaleLowerCase().includes(query),
+    );
+    const cards = byId('serviceCards');
+    cards.replaceChildren();
+    byId('clearServiceSearch').hidden = !byId('serviceSearch').value;
+    byId('serviceSearchStatus').textContent = query
+      ? `${services.length} matching ${services.length === 1 ? 'service' : 'services'}.`
+      : '';
+    if (!services.length)
+      empty(
+        cards,
+        state.services.length
+          ? 'No services match your search.'
+          : 'No active services are currently available.',
+      );
+    for (const service of services)
+      choice(
+        cards,
+        service.name,
+        `${service.duration_minutes} minutes${service.description ? ` · ${service.description}` : ''}`,
+        () => selectService(service),
+        service.service_id,
+      );
+  }
+  byId('serviceSearch').addEventListener('input', renderServices);
+  byId('clearServiceSearch').addEventListener('click', () => {
+    byId('serviceSearch').value = '';
+    renderServices();
+    byId('serviceSearch').focus();
+  });
   async function selectService(service) {
     state.service = service;
     state.doctor = null;
@@ -128,7 +174,8 @@
         );
     } catch (error) {
       if (version === requestVersion) {
-        empty(cards, 'Doctors could not be loaded. Go back and select the service to try again.');
+        empty(cards, 'Doctors could not be loaded. Please try again.');
+        retryButton(cards, 'Retry doctors', () => selectService(service));
         message(error.message);
       }
     } finally {
@@ -146,7 +193,8 @@
     loadAvailability();
   }
   function updateSummary() {
-    byId('submitButton').disabled = !state.time || submitting;
+    byId('submitButton').disabled =
+      !state.time || submitting || state.loadingAvailability || !state.availability;
     byId('bookingSummary').textContent = state.time
       ? `${dateLabel(state.date)} · ${state.time}–${endTime(state.time)} · ${durationDescription()}`
       : 'Choose an available time to continue.';
@@ -165,9 +213,17 @@
   }
   async function loadAvailability() {
     const version = ++requestVersion;
+    lastAvailabilityCheck = Date.now();
+    state.loadingAvailability = true;
+    state.availability = null;
     state.time = '';
+    byId('bookingReview').close();
     updateSummary();
     byId('availabilityPanel').setAttribute('aria-busy', 'true');
+    byId('refreshAvailability').disabled = true;
+    byId('previousMonth').disabled = true;
+    byId('nextMonth').disabled = true;
+    byId('availabilityStatus').textContent = 'Checking available appointments…';
     empty(byId('timeSlots'), 'Checking available times…');
     byId('calendarDays').replaceChildren();
     try {
@@ -184,17 +240,24 @@
       state.month = (state.date || data.minDate).slice(0, 7);
       renderCalendar();
       renderSlots();
+      byId('availabilityStatus').textContent = 'Availability updated. Choose an available time.';
     } catch (error) {
       if (version === requestVersion) {
         state.availability = null;
         empty(
           byId('timeSlots'),
-          'Availability could not be loaded. Select the doctor again to retry.',
+          'Availability could not be loaded. Refresh availability to try again.',
         );
+        byId('availabilityStatus').textContent = 'Availability is unavailable. You can retry.';
         message(error.message);
       }
     } finally {
-      if (version === requestVersion) byId('availabilityPanel').setAttribute('aria-busy', 'false');
+      if (version === requestVersion) {
+        state.loadingAvailability = false;
+        byId('availabilityPanel').setAttribute('aria-busy', 'false');
+        byId('refreshAvailability').disabled = false;
+        updateSummary();
+      }
     }
   }
   function renderCalendar() {
@@ -226,6 +289,7 @@
       button.setAttribute('aria-pressed', String(date === state.date));
       button.disabled = !data.dates.some((item) => item.date === date && item.slots.length);
       button.addEventListener('click', () => {
+        if (state.loadingAvailability || !state.availability) return;
         state.date = date;
         state.time = '';
         renderCalendar();
@@ -245,7 +309,7 @@
     if (!times.length) {
       empty(
         slots,
-        'No available appointments for today or tomorrow. Please choose another doctor or check again later.',
+        'No available appointments for today and the next three days. Please choose another doctor or check again later.',
       );
       return;
     }
@@ -257,6 +321,7 @@
       button.title = `${time}–${endTime(time)} · ${durationDescription()}`;
       button.setAttribute('aria-pressed', String(state.time === time));
       button.addEventListener('click', () => {
+        if (state.loadingAvailability || !state.availability) return;
         state.time = time;
         renderSlots();
         updateSummary();
@@ -265,6 +330,7 @@
     }
   }
   function moveMonth(amount) {
+    if (state.loadingAvailability || !state.availability) return;
     const date = new Date(`${state.month}-01T00:00:00Z`);
     date.setUTCMonth(date.getUTCMonth() + amount);
     state.month = date.toISOString().slice(0, 7);
@@ -272,6 +338,41 @@
   }
   byId('previousMonth').addEventListener('click', () => moveMonth(-1));
   byId('nextMonth').addEventListener('click', () => moveMonth(1));
+  byId('refreshAvailability').addEventListener('click', () => {
+    if (state.step !== 3 || submitting || state.loadingAvailability) return;
+    message('');
+    loadAvailability();
+  });
+  const clinicToday = () =>
+    new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' }).format(new Date());
+  function refreshOnReturn() {
+    if (
+      document.visibilityState === 'hidden' ||
+      state.step !== 3 ||
+      submitting ||
+      state.loadingAvailability
+    )
+      return;
+    const dayChanged = state.availability && state.availability.minDate !== clinicToday();
+    // Focus and visibility events often arrive together. Coalesce that pair.
+    if (!dayChanged && Date.now() - lastAvailabilityCheck < 1000) return;
+    message(
+      dayChanged
+        ? 'The clinic date has changed. Availability is being refreshed; please choose a time again.'
+        : 'Welcome back. Availability is being refreshed; please choose a time again.',
+    );
+    loadAvailability();
+  }
+  window.addEventListener('focus', refreshOnReturn);
+  let wasHidden = document.visibilityState === 'hidden';
+  document.addEventListener('visibilitychange', () => {
+    const hidden = document.visibilityState === 'hidden';
+    if (wasHidden && !hidden) refreshOnReturn();
+    wasHidden = hidden;
+  });
+  setInterval(() => {
+    if (state.availability && state.availability.minDate !== clinicToday()) refreshOnReturn();
+  }, 60 * 1000);
   byId('backToServices').addEventListener('click', () => {
     requestVersion++;
     showStep(1);
@@ -282,9 +383,24 @@
   });
   const review = byId('bookingReview');
   byId('submitButton').addEventListener('click', () => {
-    if (!state.time || submitting) return;
-    byId('reviewDetails').textContent =
-      `${state.service.name} with ${state.doctor.name} on ${state.date}, ${state.time}–${endTime(state.time)} (Singapore time). ${durationDescription()}.`;
+    if (!state.time || submitting || state.loadingAvailability || !state.availability) return;
+    const details = byId('reviewDetails');
+    details.replaceChildren();
+    for (const [label, value] of [
+      ['Service', state.service.name],
+      ['Doctor', state.doctor.name],
+      ['Date', state.date],
+      ['Time', state.time + '–' + endTime(state.time)],
+      ['Duration', state.service.duration_minutes + ' Minutes'],
+    ]) {
+      const row = document.createElement('div');
+      const term = document.createElement('dt');
+      const description = document.createElement('dd');
+      term.textContent = label + ':';
+      description.textContent = value;
+      row.append(term, description);
+      details.append(row);
+    }
     review.showModal();
   });
   byId('backToBooking').addEventListener('click', () => review.close());
@@ -292,7 +408,14 @@
     if (submitting) event.preventDefault();
   });
   byId('confirmBooking').addEventListener('click', async () => {
-    if (submitting) return;
+    if (
+      submitting ||
+      state.loadingAvailability ||
+      !state.time ||
+      !state.availability ||
+      state.step !== 3
+    )
+      return;
     submitting = true;
     updateSummary();
     byId('confirmBooking').disabled = true;
@@ -300,7 +423,7 @@
     let success = false;
     let resultMessage;
     try {
-      const result = await json('/api/appointments', {
+      await json('/api/appointments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -311,7 +434,6 @@
         }),
       });
       success = true;
-      resultMessage = `Appointment confirmed. Reference: ${result.appointment.appointmentId}`;
     } catch (error) {
       resultMessage = `${error.message} Please choose an available time.`;
     } finally {
@@ -321,8 +443,8 @@
       byId('backToBooking').disabled = false;
     }
     if (success) {
-      state.time = '';
-      showStep(1);
+      window.location.assign('my-appointments.html?booked=1');
+      return;
     } else {
       await loadAvailability();
     }

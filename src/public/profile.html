@@ -151,6 +151,7 @@
     <script src="./js/patient-shell.js" defer></script>
   </head>
   <body class="patient-page profile-page">
+    <a class="skip-link" href="#mainContent">Skip to main content</a>
     <div class="layout">
       <aside class="patient-sidebar" aria-label="Patient sidebar">
         <a class="patient-brand" href="./patient-dashboard.html" aria-label="QNext home"
@@ -235,7 +236,7 @@
           >
         </header>
 
-        <main>
+        <main id="mainContent" tabindex="-1">
           <h1>My Profile</h1>
           <p class="subtitle">Manage your personal details and account settings.</p>
 
@@ -287,9 +288,12 @@
                 <label for="profileDateOfBirth">Date of Birth</label
                 ><input
                   id="profileDateOfBirth"
-                  readonly
-                  aria-describedby="registrationDetailsHint"
+                  type="date"
+                  min="1900-01-01"
+                  disabled
+                  aria-describedby="birthDateError"
                 />
+                <div id="birthDateError" class="error" aria-live="polite"></div>
               </div>
               <div class="field">
                 <label for="email">Email Address</label>
@@ -313,10 +317,16 @@
 
               <div class="field">
                 <label for="profileLanguage">Preferred Language</label
-                ><input id="profileLanguage" readonly aria-describedby="registrationDetailsHint" />
+                ><select id="profileLanguage" disabled>
+                  <option value="en">English</option>
+                  <option value="zh">Chinese</option>
+                  <option value="ms">Malay</option>
+                  <option value="ta">Tamil</option>
+                </select>
               </div>
               <p id="registrationDetailsHint" class="registration-hint">
-                Date of birth, email and language are your registration details.
+                Your email address is read-only. Language preference does not translate the
+                interface.
               </p>
               <div class="profile-security">
                 <span class="profile-security-icon" aria-hidden="true"
@@ -349,6 +359,25 @@
 
             <p id="status" role="status" aria-live="polite">Loading profile...</p>
             <p id="passwordChangeNotice" role="status" aria-live="polite"></p>
+          </section>
+          <section class="card account-danger" aria-labelledby="deleteAccountHeading">
+            <h2 id="deleteAccountHeading">Delete account</h2>
+            <p>
+              Permanently remove your personal details and photo and disable your login. Eligible
+              future bookings will be cancelled. Appointment history will be retained anonymously.
+            </p>
+            <p>
+              You cannot delete your account during an active visit or within one hour of an
+              upcoming appointment.
+            </p>
+            <button
+              id="deleteAccountButton"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="deleteAccountDialog"
+            >
+              Delete My Account
+            </button>
           </section>
         </main>
       </div>
@@ -408,6 +437,29 @@
       </form>
     </dialog>
 
+    <dialog id="deleteAccountDialog" aria-labelledby="deleteAccountTitle">
+      <form id="deleteAccountForm">
+        <h2 id="deleteAccountTitle">Delete your account?</h2>
+        <p>
+          This cannot be undone. Your personal details and photo will be removed, eligible future
+          bookings cancelled, and anonymous appointment history retained.
+        </p>
+        <label for="deleteAccountPassword">Current Password for account deletion</label
+        ><input
+          id="deleteAccountPassword"
+          type="password"
+          autocomplete="current-password"
+          required
+        />
+        <label for="deleteAccountConfirmation">Type DELETE to confirm</label
+        ><input id="deleteAccountConfirmation" autocomplete="off" required />
+        <p id="deleteAccountStatus" role="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="cancelAccountDeletion" type="button">Keep My Account</button
+          ><button id="confirmAccountDeletion" type="submit">Permanently Delete Account</button>
+        </div>
+      </form>
+    </dialog>
     <script src="./js/auth-session.js"></script>
     <script src="./js/profile-photo.js"></script>
     <script>
@@ -417,6 +469,8 @@
       const nameInput = document.getElementById('fullName');
       const phoneInput = document.getElementById('phone');
       const emailInput = document.getElementById('email');
+      const languageInput = document.getElementById('profileLanguage');
+      const birthInput = document.getElementById('profileDateOfBirth');
       const editButton = document.getElementById('editButton');
       const saveButton = document.getElementById('saveButton');
       const cancelButton = document.getElementById('cancelButton');
@@ -424,6 +478,63 @@
 
       let originalProfile = null;
       let editing = false;
+      let saving = false;
+      let leaveApproved = false;
+      window.addEventListener('qnext:account-deleted', () => {
+        leaveApproved = true;
+      });
+
+      function hasFormChanges() {
+        return (
+          editing &&
+          originalProfile &&
+          (nameInput.value.trim() !== originalProfile.fullName ||
+            phoneInput.value.trim() !== originalProfile.phone ||
+            languageInput.value !== (originalProfile.preferredLanguage || 'en') ||
+            birthInput.value !== (originalProfile.dateOfBirth || ''))
+        );
+      }
+      function hasUnsavedChanges() {
+        return saving || hasFormChanges() || window.QNextProfilePhoto?.hasPendingChanges();
+      }
+      window.addEventListener('beforeunload', (event) => {
+        if (!leaveApproved && hasUnsavedChanges()) {
+          event.preventDefault();
+          event.returnValue = '';
+        }
+      });
+      window.addEventListener('pageshow', () => {
+        leaveApproved = false;
+      });
+      document.addEventListener(
+        'click',
+        (event) => {
+          const target = event.target.closest('a[href], #logoutButton');
+          if (
+            !target ||
+            target.target === '_blank' ||
+            target.hasAttribute('download') ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
+          if (target.tagName === 'A' && target.getAttribute('href').startsWith('#')) return;
+          if (
+            saving ||
+            (hasUnsavedChanges() &&
+              !confirm('Discard unsaved profile changes and leave this page?'))
+          ) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (saving) setStatus('Please wait while your changes are saved.');
+            return;
+          }
+          leaveApproved = true;
+        },
+        true,
+      );
 
       function setStatus(message, type = '') {
         status.textContent = message;
@@ -434,6 +545,11 @@
         editing = value;
         nameInput.disabled = !value;
         phoneInput.disabled = !value;
+        languageInput.disabled = !value;
+        birthInput.disabled = !value;
+        birthInput.max = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' }).format(
+          new Date(),
+        );
         editButton.hidden = value;
         saveButton.hidden = !value;
         cancelButton.hidden = !value;
@@ -444,6 +560,8 @@
         document.getElementById('phoneError').textContent = '';
         nameInput.removeAttribute('aria-invalid');
         phoneInput.removeAttribute('aria-invalid');
+        document.getElementById('birthDateError').textContent = '';
+        birthInput.removeAttribute('aria-invalid');
       }
 
       function validate() {
@@ -467,6 +585,21 @@
           valid = false;
         }
 
+        birthInput.max = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' }).format(
+          new Date(),
+        );
+        if (
+          birthInput.value &&
+          (!birthInput.validity.valid ||
+            birthInput.value < birthInput.min ||
+            birthInput.value > birthInput.max)
+        ) {
+          document.getElementById('birthDateError').textContent =
+            'Enter a valid date of birth from 1900 to today.';
+          birthInput.setAttribute('aria-invalid', 'true');
+          valid = false;
+        }
+        if (!valid) form.querySelector('[aria-invalid="true"]')?.focus();
         return valid;
       }
 
@@ -476,6 +609,8 @@
         nameInput.value = profile.fullName || '';
         emailInput.value = profile.email || '';
         phoneInput.value = profile.phone || '';
+        languageInput.value = profile.preferredLanguage || 'en';
+        birthInput.value = profile.dateOfBirth || '';
         window.dispatchEvent(new CustomEvent('qnext:profile-updated', { detail: profile }));
 
         clearErrors();
@@ -521,6 +656,7 @@
 
       cancelButton.addEventListener('click', () => {
         if (!originalProfile) return;
+        if (hasFormChanges() && !confirm('Discard your unsaved profile changes?')) return;
 
         showProfile(originalProfile);
         setStatus('Changes discarded.');
@@ -537,6 +673,9 @@
 
         saveButton.disabled = true;
         cancelButton.disabled = true;
+        saving = true;
+        for (const input of [nameInput, phoneInput, languageInput, birthInput])
+          input.disabled = true;
         setStatus('Saving changes...');
 
         try {
@@ -548,6 +687,8 @@
             body: JSON.stringify({
               fullName: nameInput.value.trim(),
               phone: phoneInput.value.trim(),
+              preferredLanguage: languageInput.value,
+              dateOfBirth: birthInput.value || null,
             }),
           });
 
@@ -561,7 +702,7 @@
             }
 
             if (response.status === 400) {
-              throw new Error('Please check your name and phone number.');
+              throw new Error('Please check your profile details.');
             }
 
             throw new Error('Unable to save profile.');
@@ -578,6 +719,9 @@
 
           setStatus(error.message, 'error');
         } finally {
+          saving = false;
+          for (const input of [nameInput, phoneInput, languageInput, birthInput])
+            input.disabled = !editing;
           saveButton.disabled = false;
           cancelButton.disabled = false;
         }
@@ -590,5 +734,7 @@
       }
     </script>
     <script src="./js/change-password.js"></script>
+    <script src="./js/password-visibility.js"></script>
+    <script src="./js/delete-account.js"></script>
   </body>
 </html>

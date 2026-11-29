@@ -14,6 +14,7 @@ const { getAvailableAppointmentSlots } = require('../models/AppointmentSlots.mod
 
 const {
   getPatientAppointments,
+  getPatientAppointmentHistory,
   cancelPatientAppointment,
   reschedulePatientAppointment,
 } = require('../models/AppointmentManagement.model');
@@ -55,6 +56,20 @@ router.get('/me', async (req, res, next) => {
   }
 });
 
+router.get('/:id/history', async (req, res, next) => {
+  const id = Number(req.params.id);
+  if (!isPositiveDatabaseInteger(id))
+    return res.status(400).json({ error: 'Invalid appointment ID.' });
+  try {
+    const history = await getPatientAppointmentHistory(req.user.id, id);
+    if (history === null) return res.status(404).json({ error: 'Appointment not found.' });
+    res.set('Cache-Control', 'no-store');
+    return res.json(history);
+  } catch (error) {
+    return next(error);
+  }
+});
+
 // PATCH /api/appointments/:id
 router.patch('/:id', async (req, res, next) => {
   try {
@@ -84,7 +99,8 @@ router.patch('/:id', async (req, res, next) => {
 
     if (!appointment) {
       return res.status(404).json({
-        error: 'Appointment not found or cannot be rescheduled.',
+        error:
+          'Appointment not found or cannot be rescheduled. Changes require at least one hour of notice.',
       });
     }
 
@@ -112,7 +128,8 @@ router.post('/:id/cancel', async (req, res, next) => {
 
     if (!appointment) {
       return res.status(404).json({
-        error: 'Appointment not found or cannot be cancelled.',
+        error:
+          'Appointment not found or cannot be cancelled. Changes require at least one hour of notice.',
       });
     }
 

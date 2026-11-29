@@ -1,9 +1,20 @@
 const { randomUUID } = require('crypto');
 const bcrypt = require('bcryptjs');
-const pool = require('../../src/models/db');
+const { Pool } = require('pg');
+let activePool = require('../../src/models/db');
+// Playwright may reuse a worker for another spec after its previous afterAll
+// closed the pool. Keep cleanup explicit while reopening for the next fixture.
+const pool = new Proxy(activePool, {
+  get(_target, property) {
+    if (property === 'end') return () => (activePool.ended ? Promise.resolve() : activePool.end());
+    if (activePool.ended) activePool = new Pool({ connectionString: process.env.DATABASE_URL });
+    const value = activePool[property];
+    return typeof value === 'function' ? value.bind(activePool) : value;
+  },
+});
 
 const { maxDate: DATE } = require('../../src/validators/appointmentWindow').getBookingWindow();
-// Fixed daytime slots use tomorrow so the suite also works after clinic closing.
+// Fixed daytime slots use the last allowed day so checks work after clinic closing.
 // Rescheduling changes the time on that same permitted day.
 const NEXT_DATE = DATE;
 const PASSWORD = 'QNextTest123!';

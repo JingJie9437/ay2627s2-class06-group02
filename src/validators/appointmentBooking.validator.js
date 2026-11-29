@@ -62,12 +62,12 @@ function validateAppointmentBooking(input) {
       `${input.appointmentDate}T${input.appointmentTime}:00+08:00`,
     );
 
-    if (appointmentDateTime.getTime() <= Date.now()) {
-      errors.appointmentDate = 'Appointment must be in the future.';
+    if (appointmentDateTime.getTime() < Date.now() + 15 * 60 * 1000) {
+      errors.appointmentDate = 'Appointments require at least 15 minutes of advance notice.';
     } else {
       const { minDate, maxDate } = getBookingWindow();
       if (input.appointmentDate < minDate || input.appointmentDate > maxDate) {
-        errors.appointmentDate = 'Appointments can only be booked for today or tomorrow.';
+        errors.appointmentDate = 'Book within four days including today.';
       }
     }
   }
