@@ -16,7 +16,7 @@ function validatePatientProfile(input) {
     };
   }
 
-  const allowedFields = ['fullName', 'phone'];
+  const allowedFields = ['fullName', 'phone', 'preferredLanguage'];
   const providedFields = Object.keys(input);
 
   for (const field of providedFields) {
@@ -45,6 +45,13 @@ function validatePatientProfile(input) {
     if (typeof input.phone !== 'string' || !SINGAPORE_MOBILE_PATTERN.test(input.phone.trim())) {
       errors.phone = 'Phone must be an 8-digit Singapore mobile number starting with 8 or 9.';
     }
+  }
+
+  if (
+    Object.hasOwn(input, 'preferredLanguage') &&
+    !['en', 'zh', 'ms', 'ta'].includes(input.preferredLanguage)
+  ) {
+    errors.preferredLanguage = 'Choose English, Chinese, Malay or Tamil.';
   }
 
   return {

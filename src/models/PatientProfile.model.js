@@ -7,6 +7,7 @@ const PROFILE_COLUMNS = `
   full_name AS "fullName",
   email,
   phone,
+  preferred_language AS "preferredLanguage",
   role,
   CASE WHEN EXISTS (SELECT 1 FROM patient_profile_photos p WHERE p.user_id = users.user_id)
        THEN '/api/patients/me/photo' ELSE NULL END AS "photoUrl"
@@ -67,6 +68,11 @@ module.exports.updatePatientProfile = async function updatePatientProfile(userId
   if (Object.hasOwn(updates, 'phone')) {
     values.push(updates.phone.trim());
     fields.push(`phone = $${values.length}`);
+  }
+
+  if (Object.hasOwn(updates, 'preferredLanguage')) {
+    values.push(updates.preferredLanguage);
+    fields.push(`preferred_language = $${values.length}`);
   }
 
   if (fields.length === 0) {

@@ -46,12 +46,6 @@
               new Date(`${user.dateOfBirth}T12:00:00+08:00`),
             )
           : 'Not provided';
-      const language = document.getElementById('profileLanguage');
-      if (language)
-        language.value =
-          { en: 'English', zh: 'Chinese', ms: 'Malay', ta: 'Tamil' }[user.preferredLanguage] ||
-          user.preferredLanguage ||
-          'Not provided';
     })
     .catch(() => {
       // Existing page status messages handle connection and session failures.

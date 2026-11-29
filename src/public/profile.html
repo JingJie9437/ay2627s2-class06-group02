@@ -313,10 +313,16 @@
 
               <div class="field">
                 <label for="profileLanguage">Preferred Language</label
-                ><input id="profileLanguage" readonly aria-describedby="registrationDetailsHint" />
+                ><select id="profileLanguage" disabled>
+                  <option value="en">English</option>
+                  <option value="zh">Chinese</option>
+                  <option value="ms">Malay</option>
+                  <option value="ta">Tamil</option>
+                </select>
               </div>
               <p id="registrationDetailsHint" class="registration-hint">
-                Date of birth, email and language are your registration details.
+                Your date of birth and email are your registration details. Language preference does
+                not translate the interface.
               </p>
               <div class="profile-security">
                 <span class="profile-security-icon" aria-hidden="true"
@@ -417,6 +423,7 @@
       const nameInput = document.getElementById('fullName');
       const phoneInput = document.getElementById('phone');
       const emailInput = document.getElementById('email');
+      const languageInput = document.getElementById('profileLanguage');
       const editButton = document.getElementById('editButton');
       const saveButton = document.getElementById('saveButton');
       const cancelButton = document.getElementById('cancelButton');
@@ -434,6 +441,7 @@
         editing = value;
         nameInput.disabled = !value;
         phoneInput.disabled = !value;
+        languageInput.disabled = !value;
         editButton.hidden = value;
         saveButton.hidden = !value;
         cancelButton.hidden = !value;
@@ -476,6 +484,7 @@
         nameInput.value = profile.fullName || '';
         emailInput.value = profile.email || '';
         phoneInput.value = profile.phone || '';
+        languageInput.value = profile.preferredLanguage || 'en';
         window.dispatchEvent(new CustomEvent('qnext:profile-updated', { detail: profile }));
 
         clearErrors();
@@ -548,6 +557,7 @@
             body: JSON.stringify({
               fullName: nameInput.value.trim(),
               phone: phoneInput.value.trim(),
+              preferredLanguage: languageInput.value,
             }),
           });
 
@@ -561,7 +571,7 @@
             }
 
             if (response.status === 400) {
-              throw new Error('Please check your name and phone number.');
+              throw new Error('Please check your profile details.');
             }
 
             throw new Error('Unable to save profile.');
