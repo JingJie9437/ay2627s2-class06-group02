@@ -6,6 +6,7 @@ let fixture;
 let patient;
 let admin;
 const pages = ['admin-services.html', 'admin-doctors.html', 'admin-schedules.html'];
+const receptionPages = ['admin-dashboard.html', 'admin-queue.html'];
 
 beforeAll(async () => {
   fixture = await createFixture();
@@ -48,6 +49,18 @@ test.each(pages)('admins can receive %s and it cannot be cached', async (page) =
   expect(response.headers['cache-control']).toBe('no-store');
 });
 
+test.each(receptionPages)(
+  'reception document %s requires a current admin session',
+  async (page) => {
+    expect((await request(app).get(`/${page}`)).headers.location).toBe('/login.html?expired=1');
+    expect((await patient.get(`/${page}`)).headers.location).toBe('/patient-dashboard.html');
+    const response = await admin.get(`/${page}`);
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.text).toContain('Reception sidebar');
+  },
+);
+
 test.each(['services', 'doctors', 'doctor-schedules'])(
   'admin %s API rejects patients and allows admins',
   async (resource) => {
@@ -70,5 +83,6 @@ test('a suspended admin loses access despite an existing session', async () => {
     fixture.users[2].id,
   ]);
   expect((await admin.get('/admin-services.html')).headers.location).toBe('/login.html?expired=1');
+  expect((await admin.get('/admin-queue.html')).headers.location).toBe('/login.html?expired=1');
   expect((await admin.get('/api/admin/services')).status).toBe(401);
 });

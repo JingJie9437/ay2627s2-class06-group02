@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Queue Ticket &amp; Check-in | QNext</title>
+    <link rel="stylesheet" href="./admin.css" />
+    <link rel="stylesheet" href="./css/patient-queue-layout.css" />
+    <link rel="stylesheet" href="./queue-check-in.css" />
+  </head>
+  <body>
+    <aside class="reception-sidebar" aria-label="Patient sidebar"></aside>
+    <div class="workspace-shell">
+      <header class="workspace-topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1 id="page-title">Queue Ticket &amp; Check-in</h1>
+            <p>What to expect on the day of your appointment.</p>
+          </div>
+        </div>
+        <section class="panel sheet" aria-labelledby="steps-title">
+          <div class="sheet-heading"><h2 id="steps-title">Getting your queue ticket</h2></div>
+          <ol class="checkin-steps">
+            <li>
+              <h3>Arrive for your appointment</h3>
+              <p>Booking reserves your queue number for the day of your visit.</p>
+            </li>
+            <li>
+              <h3>Check in at reception</h3>
+              <p>
+                Give clinic staff your name or appointment reference so they can confirm your
+                arrival.
+              </p>
+            </li>
+            <li>
+              <h3>Open My Queue</h3>
+              <p>
+                Your ticket appears after check-in. When your number is called, proceed to the
+                consultation area.
+              </p>
+            </li>
+          </ol>
+          <a class="patient-button" href="./my-queue.html">View My Queue →</a>
+        </section>
+      </main>
+    </div>
+    <script src="./js/auth-session.js"></script>
+    <script src="./js/patient-visit-shell.js"></script>
+    <script src="./js/patient-logout.js"></script>
+  </body>
+</html>

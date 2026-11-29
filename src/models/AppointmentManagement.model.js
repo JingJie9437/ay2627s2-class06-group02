@@ -2,6 +2,7 @@
 
 const pool = require('./db');
 const { validateDoctorAvailability } = require('./AppointmentAvailability.model');
+const { moveQueueTicket } = require('./Queue.model');
 
 const APPOINTMENT_COLUMNS = require('./Appointment.columns');
 
@@ -139,7 +140,7 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
 
     // Recheck ownership and eligibility after acquiring locks.
     const lockedResult = await client.query(
-      `SELECT service_id, doctor_id
+      `SELECT service_id, doctor_id, appointment_date::text AS appointment_date
        FROM appointments
        WHERE appointment_id = $1
          AND user_id = $2
@@ -189,12 +190,20 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
       return null;
     }
 
+    if (locked.appointment_date !== appointmentDate) {
+      await moveQueueTicket(client, rows[0]);
+    }
     await client.query('COMMIT');
     return rows[0];
   } catch (error) {
     await client.query('ROLLBACK');
 
-    if (error.code === '23505') {
+    if (
+      error.code === '23505' &&
+      ['appointments_active_doctor_slot_unique', 'appointments_doctor_slot_unique'].includes(
+        error.constraint,
+      )
+    ) {
       const conflict = new Error('Doctor already has an appointment at this time.');
       conflict.status = 409;
       throw conflict;

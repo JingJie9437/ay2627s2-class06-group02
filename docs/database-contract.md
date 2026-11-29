@@ -34,6 +34,14 @@ The patient booking body remains `{ serviceId, doctorId, appointmentDate, appoin
 
 ## Applying an existing-database upgrade
 
+The queue rehearsal uses the service/day `queue_counters` and `queue_tickets` tables in the additive F05–F08 section of `schema.sql`. The bounded queue and notification sections follow the existing appointment schema. Rehearse them on a fresh verified database. The full schema file still contains the template reset and legacy upgrade sections.
+
+- Booking reserves one ticket in the existing transaction. It becomes visible after reception approves the appointment on its Singapore date.
+- Same-day moves preserve the number. A cross-date move of an unapproved reservation keeps the ticket ID and allocates a number for the new day in the same transaction. The previous number is not reused.
+- Cancellation keeps the reservation for history. Queue displays, call-next and check-in filter by appointment status, so cancelled bookings cannot be served.
+- Existing bookings without tickets keep their current booking and rescheduling behavior. Reception rejects check-in for these bookings pending a team decision on issuance or backfill.
+- Notification inbox and preference endpoints are present. Booking and call-next event producers still require integration and verification.
+
 From the project root:
 
 ```powershell

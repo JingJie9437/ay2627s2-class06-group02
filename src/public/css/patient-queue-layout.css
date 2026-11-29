@@ -1,0 +1,60 @@
+main {
+  max-width: 1360px;
+}
+.page-heading {
+  margin-bottom: 24px;
+}
+.desk-role,
+.patient-button {
+  text-decoration: none;
+}
+#patient-nav {
+  flex-basis: 100%;
+}
+#logoutButton {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 12px;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #ffffff32;
+  color: inherit;
+  background: transparent;
+  font-weight: 600;
+}
+.tile-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #d7ebe5;
+  color: #286755;
+}
+.sheet {
+  padding: clamp(20px, 2.4vw, 36px);
+}
+.sheet p {
+  color: var(--muted);
+}
+.patient-button {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  background: #245952;
+  color: #fff;
+  padding: 10px 18px;
+  font-weight: 650;
+}
+.patient-button:hover {
+  filter: brightness(0.9);
+}
+@media (max-width: 760px) {
+  #menuToggle[aria-expanded='false'] ~ #logoutButton {
+    display: none;
+  }
+  .page-heading {
+    margin-bottom: 16px;
+  }
+}

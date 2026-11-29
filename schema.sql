@@ -220,3 +220,54 @@ ON appointments (doctor_id, starts_at) WHERE status IN ('BOOKED', 'CHECKED_IN');
 CREATE INDEX IF NOT EXISTS appointments_patient_start
 ON appointments (user_id, starts_at DESC, appointment_id DESC);
 -- End QNext F02 appointment migration.
+
+-- QNext F05-F08: Add service/day queues without changing appointment history.
+CREATE TABLE IF NOT EXISTS queue_counters (
+  service_id INTEGER NOT NULL REFERENCES services(service_id) ON DELETE CASCADE,
+  queue_date DATE NOT NULL,
+  next_number INTEGER NOT NULL CHECK (next_number > 0),
+  CONSTRAINT queue_counters_pkey PRIMARY KEY (service_id, queue_date)
+);
+
+CREATE TABLE IF NOT EXISTS queue_tickets (
+  ticket_id SERIAL NOT NULL,
+  appointment_id INTEGER NOT NULL REFERENCES appointments(appointment_id) ON DELETE CASCADE,
+  service_id INTEGER NOT NULL REFERENCES services(service_id),
+  queue_date DATE NOT NULL,
+  queue_number INTEGER NOT NULL CHECK (queue_number > 0),
+  status TEXT NOT NULL CHECK (status IN ('WAITING', 'CALLED', 'COMPLETED')),
+  issued_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  checked_in_at TIMESTAMPTZ,
+  called_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  CONSTRAINT queue_tickets_pkey PRIMARY KEY (ticket_id),
+  CONSTRAINT queue_tickets_appointment_id_key UNIQUE (appointment_id),
+  CONSTRAINT queue_tickets_service_date_number_key UNIQUE (service_id, queue_date, queue_number)
+);
+-- End QNext F05-F08 queue schema.
+
+-- Notification storage and preferences. Event producers are a separate integration step.
+CREATE TABLE IF NOT EXISTS notifications (
+  notification_id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  type VARCHAR(30) NOT NULL,
+  message VARCHAR(500) NOT NULL,
+  event_key VARCHAR(100) NOT NULL,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  is_archived BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT notifications_type_check CHECK (
+    type IN ('appointment.booked', 'appointment.rescheduled', 'appointment.cancelled', 'queue.called')
+  ),
+  CONSTRAINT notifications_user_event_key UNIQUE (user_id, event_key)
+);
+
+CREATE TABLE IF NOT EXISTS notification_preferences (
+  user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+  appointment_alerts BOOLEAN NOT NULL DEFAULT TRUE,
+  queue_alerts BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications (user_id, created_at DESC);
+-- End QNext notification schema.

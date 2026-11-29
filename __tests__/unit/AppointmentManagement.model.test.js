@@ -8,10 +8,12 @@ jest.mock('../../src/models/db', () => ({
 jest.mock('../../src/models/AppointmentAvailability.model', () => ({
   validateDoctorAvailability: jest.fn(),
 }));
+jest.mock('../../src/models/Queue.model', () => ({ moveQueueTicket: jest.fn() }));
 
 const pool = require('../../src/models/db');
 
 const { validateDoctorAvailability } = require('../../src/models/AppointmentAvailability.model');
+const { moveQueueTicket } = require('../../src/models/Queue.model');
 
 const {
   getPatientAppointments,
@@ -236,6 +238,7 @@ describe('Appointment Management Model', () => {
       );
 
       expect(updateCall[1]).toEqual([12, 7, '2099-12-16', '11:00', 30]);
+      expect(moveQueueTicket).toHaveBeenCalledWith(client, updatedAppointment);
 
       expect(client.query).toHaveBeenCalledWith('COMMIT');
       expect(client.release).toHaveBeenCalledTimes(1);
@@ -317,6 +320,7 @@ describe('Appointment Management Model', () => {
     test('converts unique appointment conflicts into HTTP 409 errors', async () => {
       const error = new Error('Duplicate appointment');
       error.code = '23505';
+      error.constraint = 'appointments_active_doctor_slot_unique';
 
       validateDoctorAvailability.mockRejectedValue(error);
 

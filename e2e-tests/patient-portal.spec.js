@@ -42,11 +42,13 @@ for (const width of [1440, 375]) {
         'My Profile',
         'Book Appointment',
         'My Appointments',
+        'My Queue',
       ]);
       await expect(nav.locator('[aria-current="page"]')).toHaveText(active);
-      await expect(
-        nav.getByRole('button', { name: 'My Queue (coming soon)', exact: true }),
-      ).toBeDisabled();
+      await expect(nav.getByRole('link', { name: 'My Queue', exact: true })).toHaveAttribute(
+        'href',
+        './my-queue.html',
+      );
       const bell = nav.getByRole('button', { name: 'Notifications (coming soon)', exact: true });
       await expect(bell).toBeDisabled();
       await expect(bell.locator('svg')).toBeVisible();

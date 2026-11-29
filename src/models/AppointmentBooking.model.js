@@ -2,6 +2,7 @@
 
 const pool = require('./db');
 const { validateDoctorAvailability } = require('./AppointmentAvailability.model');
+const { issueQueueTicket } = require('./Queue.model');
 
 const APPOINTMENT_COLUMNS = require('./Appointment.columns');
 
@@ -67,6 +68,7 @@ module.exports.createAppointment = async function createAppointment(userId, book
       ],
     );
 
+    await issueQueueTicket(client, rows[0]);
     await client.query('COMMIT');
 
     return rows[0];
@@ -74,7 +76,12 @@ module.exports.createAppointment = async function createAppointment(userId, book
     await client.query('ROLLBACK');
 
     // Handle the existing unique doctor/start-time index.
-    if (error.code === '23505') {
+    if (
+      error.code === '23505' &&
+      ['appointments_active_doctor_slot_unique', 'appointments_doctor_slot_unique'].includes(
+        error.constraint,
+      )
+    ) {
       const conflict = new Error('Doctor already has an appointment at this time.');
       conflict.status = 409;
       throw conflict;

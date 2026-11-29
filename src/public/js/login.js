@@ -55,6 +55,7 @@ form.addEventListener('submit', async (event) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ identifier, password }),
+      credentials: 'same-origin',
     });
     const result = await response.json();
 

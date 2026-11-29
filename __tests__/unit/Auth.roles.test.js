@@ -47,12 +47,19 @@ test.each(['PATIENT', 'ADMIN'])('%s can log in and use the resulting session', a
   expect(login.body.user.role).toBe(role);
   expect((await agent.get('/api/auth/me')).status).toBe(200);
 
-  const page = await agent.get('/admin-services.html');
-  if (role === 'ADMIN') {
-    expect(page.status).toBe(200);
-  } else {
-    expect(page.status).toBe(302);
-    expect(page.headers.location).toBe('/patient-dashboard.html');
+  for (const route of [
+    '/admin-services.html',
+    '/admin-dashboard.html?view=check-in',
+    '/admin-queue.html',
+  ]) {
+    const page = await agent.get(route);
+    if (role === 'ADMIN') {
+      expect(page.status).toBe(200);
+      expect(page.headers['cache-control']).toBe('no-store');
+    } else {
+      expect(page.status).toBe(302);
+      expect(page.headers.location).toBe('/patient-dashboard.html');
+    }
   }
 });
 

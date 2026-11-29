@@ -7,10 +7,12 @@ jest.mock('../../src/models/db', () => ({
 jest.mock('../../src/models/AppointmentAvailability.model', () => ({
   validateDoctorAvailability: jest.fn(),
 }));
+jest.mock('../../src/models/Queue.model', () => ({ issueQueueTicket: jest.fn() }));
 
 const pool = require('../../src/models/db');
 const { validateDoctorAvailability } = require('../../src/models/AppointmentAvailability.model');
 const { createAppointment } = require('../../src/models/AppointmentBooking.model');
+const { issueQueueTicket } = require('../../src/models/Queue.model');
 
 const booking = {
   serviceId: 1,
@@ -85,9 +87,22 @@ describe('Appointment Booking Model', () => {
     expect(sql).toContain("VALUES ($1, $2, $3, $4::date, $5::time, $6, 'BOOKED')");
     expect(sql).toContain('RETURNING');
     expect(parameters).toEqual([7, 1, 2, '2099-12-15', '10:30', 30]);
+    expect(issueQueueTicket).toHaveBeenCalledWith(client, createdAppointment);
+    expect(issueQueueTicket.mock.invocationCallOrder[0]).toBeLessThan(
+      client.query.mock.invocationCallOrder[4],
+    );
     expect(client.query).toHaveBeenLastCalledWith('COMMIT');
     expect(client.query).not.toHaveBeenCalledWith('ROLLBACK');
     expect(client.release).toHaveBeenCalledTimes(1);
+  });
+
+  test('rolls back the booking when ticket issuance fails', async () => {
+    mockValidPatientAndTime();
+    client.query.mockResolvedValueOnce({ rows: [{ appointmentId: 10, ...booking }] });
+    issueQueueTicket.mockRejectedValueOnce(new Error('Queue unavailable'));
+
+    await expect(createAppointment(7, booking)).rejects.toThrow('Queue unavailable');
+    expectRollbackAndRelease();
   });
 
   test('rejects with HTTP 403 when no active patient is found', async () => {

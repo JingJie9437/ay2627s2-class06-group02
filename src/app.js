@@ -19,6 +19,9 @@ const doctorRouter = require('./routers/Doctor.router');
 
 const patientProfileRouter = require('./routers/PatientProfile.router');
 const appointmentBookingRouter = require('./routers/AppointmentBooking.router');
+const queueRouter = require('./routers/Queue.router');
+const adminOperationsRouter = require('./routers/adminOperationsRouter');
+const notificationRouter = require('./routers/Notification.router');
 
 const app = express();
 
@@ -26,7 +29,13 @@ app.use(express.json());
 
 // Admin documents stay outside public/ so static URLs cannot bypass authentication.
 app.get(
-  ['/admin-services.html', '/admin-doctors.html', '/admin-schedules.html'],
+  [
+    '/admin-services.html',
+    '/admin-doctors.html',
+    '/admin-schedules.html',
+    '/admin-dashboard.html',
+    '/admin-queue.html',
+  ],
   ...requirePageRole('ADMIN'),
   (req, res) => {
     res.sendFile(path.join(__dirname, 'views', 'admin', path.basename(req.path).toLowerCase()));
@@ -50,6 +59,7 @@ app.use(
 app.use('/api/admin/services', requireAuth, requireRole('ADMIN'), adminServiceRouter);
 
 app.use('/api/admin/doctors', requireAuth, requireRole('ADMIN'), adminDoctorRouter);
+app.use('/api/admin', requireAuth, requireRole('ADMIN'), adminOperationsRouter);
 
 // Existing routes
 app.use('/somethings', somethingRouter);
@@ -60,6 +70,8 @@ app.use('/api/doctors', doctorRouter);
 // Member 2 patient routes
 app.use('/api/patients', patientProfileRouter);
 app.use('/api/appointments', appointmentBookingRouter);
+app.use('/api/queue', requireAuth, queueRouter);
+app.use('/api/notifications', notificationRouter);
 
 // Handle unknown routes
 app.use((req, res, next) =>

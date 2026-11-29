@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Queue | QNext</title>
+    <link rel="stylesheet" href="./admin.css" />
+    <link rel="stylesheet" href="./css/patient-queue-layout.css" />
+    <link rel="stylesheet" href="./my-queue.css" />
+  </head>
+  <body>
+    <aside class="reception-sidebar" aria-label="Patient sidebar"></aside>
+    <div class="workspace-shell">
+      <header class="workspace-topbar"></header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1 id="page-title">My Queue</h1>
+            <p>Follow your ticket through today’s clinic visit.</p>
+          </div>
+          <button class="secondary" id="refreshButton" type="button">
+            <span aria-hidden="true">↻</span> Refresh
+          </button>
+        </div>
+        <div class="queue-layout" id="queueContent" aria-live="polite" aria-busy="true">
+          <section class="queue-pass" aria-labelledby="ticket-heading">
+            <div class="pass-header">
+              <h2 id="ticket-heading">My Queue Ticket</h2>
+              <span class="ticket-status" id="ticketStatus">Loading</span>
+            </div>
+            <div class="pass-body">
+              <p id="serviceName">Loading your ticket…</p>
+              <p id="ticketNumber">—</p>
+            </div>
+            <div class="pass-stub">
+              <svg aria-hidden="true"><use href="admin-nav-icons.svg#calendar"></use></svg>
+              <span id="queueDate">Checking today’s queue</span>
+            </div>
+          </section>
+          <section class="panel queue-details" aria-label="Live queue details">
+            <div class="detail-row">
+              <span class="tile-icon"
+                ><svg aria-hidden="true"><use href="admin-nav-icons.svg#queue"></use></svg
+              ></span>
+              <div>
+                <h2>Currently called</h2>
+                <strong id="nowCalling">—</strong>
+              </div>
+            </div>
+            <div class="detail-row">
+              <span class="tile-icon"
+                ><svg aria-hidden="true"><use href="admin-nav-icons.svg#clock"></use></svg
+              ></span>
+              <div>
+                <h2>Estimated wait</h2>
+                <strong id="estimatedWait">—</strong>
+              </div>
+            </div>
+            <div class="detail-row">
+              <span class="tile-icon"
+                ><svg aria-hidden="true"><use href="admin-nav-icons.svg#completed"></use></svg
+              ></span>
+              <div>
+                <h2>My status</h2>
+                <strong id="statusSummary">Loading</strong>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="queue-message" id="queueMessage" role="status">
+          <svg aria-hidden="true"><use href="admin-nav-icons.svg#check"></use></svg>
+          <p id="messageText">Checking your queue status…</p>
+        </div>
+        <div class="queue-footer">
+          <p id="lastUpdated"></p>
+          <a href="./queue-check-in.html">Check-in guide →</a>
+        </div>
+      </main>
+    </div>
+    <script src="./js/auth-session.js"></script>
+    <script src="./js/patient-visit-shell.js"></script>
+    <script src="./js/patient-logout.js"></script>
+    <script src="js/queue-ticket.js" defer></script>
+    <script src="./my-queue.js" defer></script>
+  </body>
+</html>
