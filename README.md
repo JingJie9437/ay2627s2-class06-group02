@@ -543,3 +543,6 @@ const response = await QNextAuth.authFetch('/api/patients/me');
 ### Roles
 
 `PATIENT` (public sign-up) and `ADMIN` (seed only). After login, users go to the page set in `ROLE_HOME` in `src/public/js/auth-session.js`.
+
+
+test
