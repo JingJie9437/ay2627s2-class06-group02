@@ -2,7 +2,10 @@
 (() => {
   const { byId, message, request, authorize, cell, option, ticketLabel } = AdminUI;
   const select = byId('queueService');
+  const pollIntervalMs = 5000;
   let busy = false;
+  let pendingRefresh;
+  let refreshFailed = false;
   let authorized = false;
   let services = [];
 
@@ -12,10 +15,9 @@
     minute: '2-digit',
     hourCycle: 'h23',
   });
-  function column({ id, name, tickets }, openHistories) {
-    const fragment = byId('serviceColumn').content.cloneNode(true);
-    const field = (name) => fragment.querySelector(`[data-field="${name}"]`);
-    fragment.querySelector('.service-column').dataset.service = name.trim().toLowerCase();
+  function updateColumn(column, { id, name, tickets }) {
+    const field = (name) => column.querySelector(`[data-field="${name}"]`);
+    column.dataset.service = name.trim().toLowerCase();
     field('service').textContent = name;
     const active = tickets.find((t) => ['CALLED', 'IN_CONSULTATION'].includes(t.status));
     const waiting = tickets.filter((t) => t.status === 'WAITING');
@@ -29,16 +31,17 @@
       : '';
     field('next').textContent = next ? ticketLabel(next.queue_number, name) : 'No patients waiting';
     field('next-patient').textContent = next ? next.full_name + ' · ' + next.doctor_name : '';
-    const call = fragment.querySelector('[data-action="call"]');
+    const call = column.querySelector('[data-action="call"]');
     call.disabled = busy || Boolean(active) || !next;
-    call.addEventListener('click', () => act('call', id, next.ticket_id, name));
-    const complete = fragment.querySelector('[data-action="complete"]');
+    call.onclick = next ? () => act('call', id, next.ticket_id, name) : null;
+    const complete = column.querySelector('[data-action="complete"]');
     complete.hidden = !active;
     complete.disabled = busy || active?.status !== 'CALLED';
-    complete.addEventListener('click', () => act('complete', id, active.ticket_id, name));
+    complete.onclick = active ? () => act('complete', id, active.ticket_id, name) : null;
     field('count').textContent = String(waiting.length);
     field('no-waiting').hidden = waiting.length > 0;
-    const body = fragment.querySelector('tbody');
+    const body = column.querySelector('tbody');
+    body.replaceChildren();
     for (const ticket of waiting) {
       const row = body.insertRow();
       cell(row, ticketLabel(ticket.queue_number, name));
@@ -51,12 +54,11 @@
       badge.textContent = ticket.status;
       cell(row, '').append(badge);
     }
-    const history = fragment.querySelector('details');
-    history.dataset.serviceId = String(id);
-    history.open = openHistories.has(String(id));
+    const history = column.querySelector('details');
     field('completed-count').textContent = String(completed.length);
     field('history-empty').hidden = Boolean(completed.length);
     const list = history.querySelector('ul');
+    list.replaceChildren();
     list.hidden = !completed.length;
     completed.sort((a, b) => (b.completed_at || '').localeCompare(a.completed_at || ''));
     for (const ticket of completed) {
@@ -80,17 +82,25 @@
       }
       list.append(item);
     }
-    return fragment;
   }
 
   function render() {
-    const visible = select.value ? services.filter((s) => String(s.id) === select.value) : services;
     const board = byId('serviceBoard');
-    const openHistories = new Set(
-      Array.from(board.querySelectorAll('details[open]'), (history) => history.dataset.serviceId),
-    );
-    board.replaceChildren(...visible.map((service) => column(service, openHistories)));
-    byId('empty').hidden = visible.length > 0;
+    const existing = new Map(Array.from(board.children, (el) => [el.dataset.serviceId, el]));
+    for (const service of services) {
+      const id = String(service.id);
+      let column = existing.get(id);
+      if (!column) {
+        column = byId('serviceColumn').content.firstElementChild.cloneNode(true);
+        column.dataset.serviceId = id;
+        board.append(column);
+      }
+      existing.delete(id);
+      column.hidden = Boolean(select.value && select.value !== id);
+      updateColumn(column, service);
+    }
+    for (const removed of existing.values()) removed.remove();
+    byId('empty').hidden = services.length > 0;
   }
   function setBusy(value) {
     busy = value;
@@ -108,27 +118,42 @@
         tickets: (await request('/api/admin/queue?serviceId=' + encodeURIComponent(id))).tickets,
       })),
     );
-    const selected = select.value;
-    select.replaceChildren();
-    option(select, '', 'All services');
-    for (const service of result) option(select, service.id, service.name);
-    select.value = result.some((s) => String(s.id) === selected) ? selected : '';
+    if (
+      select.options.length !== result.length + 1 ||
+      result.some(
+        ({ id, name }, i) =>
+          select.options[i + 1].value !== String(id) || select.options[i + 1].text !== name,
+      )
+    ) {
+      const selected = select.value;
+      select.replaceChildren();
+      option(select, '', 'All services');
+      for (const service of result) option(select, service.id, service.name);
+      select.value = result.some((service) => String(service.id) === selected) ? selected : '';
+    }
+    const changed = JSON.stringify(services) !== JSON.stringify(result);
     services = result;
+    return changed;
   }
-  async function refresh() {
-    if (busy) return;
-    setBusy(true);
+  async function refreshBoard() {
+    const initial = !authorized;
     try {
       if (!authorized) authorized = await authorize();
       if (!authorized) return;
-      await load();
-      message('Queue is up to date.');
+      const changed = await load();
+      if (initial || changed || refreshFailed) render();
+      if (initial || refreshFailed) message('Queue is up to date.');
+      refreshFailed = false;
     } catch (error) {
-      services = [];
+      refreshFailed = true;
       message(error.message, true);
-    } finally {
-      setBusy(false);
-      render();
+    }
+  }
+  function refresh() {
+    if (!busy && !pendingRefresh) {
+      pendingRefresh = refreshBoard().finally(() => {
+        pendingRefresh = undefined;
+      });
     }
   }
   async function act(kind, serviceId, ticketId, name) {
@@ -136,6 +161,7 @@
     setBusy(true);
     let result;
     try {
+      await pendingRefresh;
       const url =
         kind === 'call' ? '/api/admin/queue/call-next' : `/api/admin/queue/${ticketId}/complete`;
       const { ticket } = await request(url, {
@@ -151,6 +177,7 @@
       if (result) message(result);
     } catch (error) {
       services = [];
+      refreshFailed = true;
       message([result, 'Could not refresh queues.', error.message].filter(Boolean).join(' '), true);
     } finally {
       setBusy(false);
@@ -158,5 +185,10 @@
     }
   }
   select.addEventListener('change', render);
+  window.addEventListener('focus', refresh);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refresh();
+  });
+  window.setInterval(refresh, pollIntervalMs);
   refresh();
 })();

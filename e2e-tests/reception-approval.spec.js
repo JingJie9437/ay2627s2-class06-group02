@@ -3,7 +3,7 @@ const { randomUUID } = require('node:crypto');
 const { Pool } = require('pg');
 const { issueQueueTicket } = require('../src/models/Queue.model');
 
-test('reception approves the patient’s existing ticket and sees it in Queue Management', async ({
+test('an open queue picks up a check-in from another tab and serves the original ticket', async ({
   page,
   baseURL,
 }) => {
@@ -53,31 +53,42 @@ test('reception approves the patient’s existing ticket and sees it in Queue Ma
     await expect(page.getByRole('heading', { name: 'Patient Check-In' })).toBeVisible();
     const appointment = page.getByRole('row').filter({ hasText: service });
     await expect(appointment.getByRole('cell', { name: label, exact: true })).toBeVisible();
+    const queue = await page.context().newPage();
+    await queue.goto(origin + '/admin-queue.html');
+    const serviceFilter = queue.getByRole('combobox', { name: 'Service' });
+    await serviceFilter.selectOption({ label: service });
+    const column = queue
+      .locator('.service-column')
+      .filter({ has: queue.getByRole('heading', { name: service, exact: true }) });
+    const waitingCount = column.locator('[data-field="count"]');
+    await expect(waitingCount).toHaveText('0');
+    const history = column.locator('details');
+    const toggle = history.locator('summary');
+    await toggle.press('Enter');
+    await expect(history.locator('.history-empty')).toBeVisible();
+    await page.bringToFront();
     await appointment
       .getByRole('button', { name: /^(Approve ticket for|Check in) Demo Patient$/ })
       .click();
     await expect(page.getByRole('status')).toContainText(label + ' approved');
-    await openNavigationLink('Queue Management');
-    await page.getByRole('combobox', { name: 'Service' }).selectOption({ label: service });
-    const queued = page.getByRole('row').filter({ hasText: service });
+    await expect(waitingCount).toHaveText('1', { timeout: 12000 });
+    await expect(serviceFilter).toHaveValue(String(serviceId));
+    await expect(toggle).toBeFocused();
+    await expect(history.locator('.history-empty')).toBeVisible();
+    const queued = column.getByRole('row').filter({ hasText: service });
     await expect(queued).toHaveCount(1);
     await expect(queued).toContainText('Demo Patient');
     await expect(queued.getByRole('cell', { name: label, exact: true })).toBeVisible();
     await expect(queued).toContainText('WAITING');
-    const column = page
-      .locator('.service-column')
-      .filter({ has: page.getByRole('heading', { name: service, exact: true }) });
-    const history = column.locator('details');
-    const toggle = history.locator('summary');
-    await toggle.focus();
-    await toggle.press('Enter');
-    await expect(history).toContainText('No visits completed for this service today.');
-    await expect(history.locator('.history-empty')).toBeVisible();
+    const callResponse = queue.waitForResponse(
+      (response) => response.url().endsWith('/api/admin/queue/call-next') && response.ok(),
+    );
     await column.getByRole('button', { name: 'Call next' }).click();
-    await expect(page.getByRole('status')).toContainText(label + ' called');
+    expect((await (await callResponse).json()).ticket.ticket_id).toBe(ticket.ticket_id);
+    await expect(queue.getByRole('status')).toContainText(label + ' called');
     await expect(column.locator('.serving-card')).toContainText(label);
     await column.getByRole('button', { name: 'Complete current visit' }).click();
-    await expect(page.getByRole('status')).toContainText(label + ' completed');
+    await expect(queue.getByRole('status')).toContainText(label + ' completed');
     await expect(history.locator('.history-count')).toHaveText('1');
     await expect(history.locator('.history-empty')).toBeHidden();
     await expect(history.locator('li')).toBeVisible();
