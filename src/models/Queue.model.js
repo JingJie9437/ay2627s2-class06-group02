@@ -155,6 +155,7 @@ module.exports.getMyQueue = async function getMyQueue(patientId) {
        ticket.queue_date::text AS queue_date,
        ticket.queue_number,
        ticket.status,
+       ticket.room_number,
        ticket.checked_in_at,
        ticket.called_at,
        ticket.completed_at,
@@ -176,11 +177,12 @@ module.exports.getMyQueue = async function getMyQueue(patientId) {
      JOIN services AS service
        ON service.service_id = ticket.service_id
      WHERE appointment.user_id = $1
-       AND ticket.queue_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date
+       AND (ticket.queue_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date
+            OR (ticket.status = 'CALLED' AND ticket.room_number IS NOT NULL))
        AND appointment.appointment_date = ticket.queue_date
        AND appointment.service_id = ticket.service_id
        AND appointment.status IN ('CHECKED_IN', 'COMPLETED')
-     ORDER BY (appointment.status = 'CHECKED_IN') DESC, appointment.appointment_time, ticket.ticket_id
+     ORDER BY (ticket.status = 'CALLED') DESC, (appointment.status = 'CHECKED_IN') DESC, appointment.appointment_time, ticket.ticket_id
      LIMIT 1`,
       [patientIdValue],
     );
@@ -254,6 +256,7 @@ async function formatQueueResult(ticket, doctorScoped) {
     queueDate: ticket.queue_date,
     queueNumber: ticket.queue_number,
     status: ticket.status,
+    roomNumber: ticket.status === 'CALLED' ? (ticket.room_number ?? null) : null,
     checkedInAt: ticket.checked_in_at,
     calledAt: ticket.called_at,
     completedAt: ticket.completed_at,

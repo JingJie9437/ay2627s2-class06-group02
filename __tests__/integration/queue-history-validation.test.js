@@ -80,7 +80,7 @@ testWithSameDaySlot(
 
       const called = await admin
         .post('/api/admin/queue/call-next')
-        .send({ serviceId, ticketId })
+        .send({ serviceId, ticketId, roomNumber: 1 })
         .expect(200);
       expect(called.body.ticket).toMatchObject({
         ticket_id: ticketId,

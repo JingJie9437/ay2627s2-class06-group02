@@ -62,6 +62,12 @@
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
+#ticketRoom:not([hidden]) {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: clamp(20px, 2vw, 28px);
+  line-height: 1.2;
+}
 .pass-stub {
   position: relative;
   display: flex;

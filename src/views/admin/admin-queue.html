@@ -49,6 +49,7 @@
                   <div>
                     <strong data-field="current"></strong>
                     <p data-field="current-patient"></p>
+                    <span data-field="current-room" class="serving-room" hidden></span>
                   </div>
                   <button type="button" data-action="complete">Complete current visit</button>
                 </div>
@@ -63,6 +64,12 @@
                     <strong data-field="next"></strong>
                     <p data-field="next-patient"></p>
                   </div>
+                </div>
+                <div class="room-controls">
+                  <label
+                    >Consultation room
+                    <select data-field="room"></select>
+                  </label>
                   <button type="button" class="primary" data-action="call">Call next →</button>
                 </div>
               </section>

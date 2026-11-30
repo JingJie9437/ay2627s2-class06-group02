@@ -258,6 +258,11 @@ CREATE TABLE IF NOT EXISTS queue_tickets (
   CONSTRAINT queue_tickets_appointment_id_key UNIQUE (appointment_id),
   CONSTRAINT queue_tickets_service_date_number_key UNIQUE (service_id, queue_date, queue_number)
 );
+-- Existing tickets keep their number and have no invented room assignment.
+ALTER TABLE queue_tickets ADD COLUMN IF NOT EXISTS room_number SMALLINT
+  CHECK (room_number BETWEEN 1 AND 3);
+CREATE UNIQUE INDEX IF NOT EXISTS queue_tickets_active_room_key
+  ON queue_tickets(room_number) WHERE status = 'CALLED' AND room_number IS NOT NULL;
 -- End QNext F05-F08 queue schema.
 
 -- Notification storage and preferences. Event producers are a separate integration step.

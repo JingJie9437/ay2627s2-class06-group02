@@ -27,7 +27,10 @@ test('call next respects room order and permits parallel visits in different roo
   assert.equal((await advanceQueue(db, 3, 'call-next')).status, 409);
   await advanceQueue(db, 2, 'complete');
   assert.equal((await advanceQueue(db, 3, 'call-next')).queueStatus, 'CALLED');
-  assert.deepEqual((await listTodayAppointments(db)).map((row) => row.queueStatus), ['CALLED', 'COMPLETED', 'CALLED']);
+  assert.deepEqual(
+    (await listTodayAppointments(db)).map((row) => row.queueStatus),
+    ['CALLED', 'COMPLETED', 'CALLED'],
+  );
   await advanceQueue(db, 2, 'complete');
   assert.equal((await listTodayAppointments(db))[0].queueStatus, 'CALLED');
 });
@@ -35,7 +38,9 @@ test('call next respects room order and permits parallel visits in different roo
 test('concurrent calls in different services cannot double-book the same doctor', async (t) => {
   const db = await createDemoDatabase();
   t.after(() => db.close());
-  await db.exec("UPDATE appointments SET room = 'C' WHERE appointment_id = 3; UPDATE queue_tickets SET room = 'C' WHERE appointment_id = 3");
+  await db.exec(
+    "UPDATE appointments SET room = 'C' WHERE appointment_id = 3; UPDATE queue_tickets SET room = 'C' WHERE appointment_id = 3",
+  );
   for (const id of [2, 3]) await checkInAppointment(db, id);
   const results = await Promise.all([2, 3].map((id) => advanceQueue(db, id, 'call-next')));
   assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);

@@ -25,11 +25,11 @@ beforeEach(async () => {
 });
 afterEach(() => removeFixture(fixture));
 afterAll(() => pool.end());
-async function legacy() {
+async function legacy(f = fixture) {
   return (
     await pool.query(
       "INSERT INTO appointments(user_id,service_id,doctor_id,appointment_date,appointment_time,duration_minutes) VALUES($1,$2,$3,(clock_timestamp() AT TIME ZONE 'Asia/Singapore')::date,'00:00',30) RETURNING appointment_id",
-      [fixture.users[0].id, fixture.service, fixture.doctors[0]],
+      [f.users[0].id, f.service, f.doctors[0]],
     )
   ).rows[0].appointment_id;
 }
@@ -74,15 +74,51 @@ test('concurrent legacy check-ins allocate exactly one ticket and queue called p
   const calls = await Promise.all([
     admin
       .post('/api/admin/queue/call-next')
-      .send({ serviceId: fixture.service, ticketId: ticket.ticket_id }),
+      .send({ serviceId: fixture.service, ticketId: ticket.ticket_id, roomNumber: 1 }),
     admin
       .post('/api/admin/queue/call-next')
-      .send({ serviceId: fixture.service, ticketId: ticket.ticket_id }),
+      .send({ serviceId: fixture.service, ticketId: ticket.ticket_id, roomNumber: 1 }),
   ]);
   expect(calls.map((r) => r.status).sort()).toEqual([200, 409]);
   expect((await patient.get('/api/notifications')).body.notifications.map((n) => n.type)).toEqual([
     'queue.called',
   ]);
+});
+test('two services racing for one room admit one patient, then reuse the room after completion', async () => {
+  const other = await createFixture();
+  try {
+    const tickets = await Promise.all(
+      [fixture, other].map(async (f) => {
+        const id = await legacy(f);
+        const checked = await admin.post('/api/admin/appointments/' + id + '/check-in').expect(200);
+        expect(checked.body.ticket.room_number).toBeNull();
+        return { serviceId: f.service, ticketId: checked.body.ticket.ticket_id };
+      }),
+    );
+    const call = (ticket, roomNumber) =>
+      admin.post('/api/admin/queue/call-next').send({ ...ticket, roomNumber });
+    await call(tickets[0]).expect(400);
+    await call(tickets[0], 4).expect(400);
+    const responses = await Promise.all(tickets.map((ticket) => call(ticket, 2)));
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
+    const winner = responses.findIndex((r) => r.status === 200);
+    const loser = 1 - winner;
+    expect(responses[winner].body.ticket.room_number).toBe(2);
+    expect(responses[loser].body.error).toContain('room is occupied');
+    const rooms = await admin.get('/api/admin/queue/rooms').expect(200);
+    expect(rooms.body.rooms.map((r) => r.room_number)).toEqual([1, 2, 3]);
+    expect(rooms.body.rooms[1].service_id).toBe(tickets[winner].serviceId);
+    const waiting = await pool.query(
+      'SELECT status,room_number FROM queue_tickets WHERE ticket_id=$1',
+      [tickets[loser].ticketId],
+    );
+    expect(waiting.rows[0]).toEqual({ status: 'WAITING', room_number: null });
+    await admin.post('/api/admin/queue/' + tickets[winner].ticketId + '/complete').expect(200);
+    const retry = await call(tickets[loser], 2).expect(200);
+    expect(retry.body.ticket).toMatchObject({ ticket_id: tickets[loser].ticketId, room_number: 2 });
+  } finally {
+    await removeFixture(other);
+  }
 });
 test('suspended patients cannot check in and no missing ticket is allocated', async () => {
   const id = await legacy();

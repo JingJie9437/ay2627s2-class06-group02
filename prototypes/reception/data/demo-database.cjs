@@ -47,7 +47,9 @@ async function createDemoDatabase() {
 
 async function resetDemoData(db) {
   return db.transaction(async (tx) => {
-    await tx.exec('TRUNCATE queue_tickets, appointments, doctors, services, "User" RESTART IDENTITY');
+    await tx.exec(
+      'TRUNCATE queue_tickets, appointments, doctors, services, "User" RESTART IDENTITY',
+    );
     const doctors = new Map(sampleAppointments.map((row) => [row.doctorId, row.doctor]));
     const services = [...new Set(sampleAppointments.map((row) => row.service))];
     for (const [id, name] of doctors) {
@@ -95,7 +97,11 @@ async function listTodayAppointments(db) {
   return rows.map(({ queue_number, queue_status, ...appointment }) =>
     queue_number === null
       ? appointment
-      : { ...appointment, queue: formatQueueNumber(appointment.room, queue_number), queueStatus: queue_status },
+      : {
+          ...appointment,
+          queue: formatQueueNumber(appointment.room, queue_number),
+          queueStatus: queue_status,
+        },
   );
 }
 
@@ -114,18 +120,24 @@ async function checkInAppointment(db, id) {
       [id],
     );
     if (!appointment) return { status: 404, error: 'Appointment not found for today.' };
-    const { rows: [ticket] } = await tx.query(
+    const {
+      rows: [ticket],
+    } = await tx.query(
       `SELECT room, queue_number, status FROM queue_tickets
        WHERE appointment_id = $1 AND service_id = $2 AND queue_date = $3 FOR UPDATE`,
       [id, appointment.service_id, appointment.queue_date],
     );
-    if (!ticket) return { status: 409, error: 'No ticket is available to approve for this appointment.' };
+    if (!ticket)
+      return { status: 409, error: 'No ticket is available to approve for this appointment.' };
     const queue = formatQueueNumber(ticket.room, ticket.queue_number);
     if (appointment.status === 'CHECKED_IN' || appointment.status === 'COMPLETED') {
       return { status: 200, queue };
     }
     if (appointment.status !== 'BOOKED' || ticket.status !== 'WAITING') {
-      return { status: 409, error: 'Only a booked appointment with a waiting ticket can be approved.' };
+      return {
+        status: 409,
+        error: 'Only a booked appointment with a waiting ticket can be approved.',
+      };
     }
     await tx.query("UPDATE appointments SET status = 'CHECKED_IN' WHERE appointment_id = $1", [id]);
     return { status: 200, queue };
@@ -134,7 +146,9 @@ async function checkInAppointment(db, id) {
 
 async function advanceQueue(db, appointmentId, action) {
   return db.transaction(async (tx) => {
-    const { rows: [ticket] } = await tx.query(
+    const {
+      rows: [ticket],
+    } = await tx.query(
       `SELECT q.room, q.status, a.status AS visit_status
        FROM queue_tickets q JOIN appointments a USING (appointment_id, service_id)
        JOIN doctors d ON d.doctor_id = a.doctor_id
@@ -148,7 +162,9 @@ async function advanceQueue(db, appointmentId, action) {
     if (ticket.visit_status !== 'CHECKED_IN')
       return { status: 409, error: 'The appointment is no longer checked in.' };
     if (action === 'call-next') {
-      const { rows: [first] } = await tx.query(
+      const {
+        rows: [first],
+      } = await tx.query(
         `SELECT q.appointment_id
          FROM queue_tickets q JOIN appointments a USING (appointment_id)
          WHERE q.room = $1 AND q.queue_date = ${singaporeToday} AND q.status = 'WAITING' AND a.status = 'CHECKED_IN'
@@ -161,14 +177,28 @@ async function advanceQueue(db, appointmentId, action) {
         [ticket.room],
       );
       if (first?.appointment_id !== appointmentId)
-        return { status: 409, error: 'Call the first waiting patient whose assigned doctor is free.' };
+        return {
+          status: 409,
+          error: 'Call the first waiting patient whose assigned doctor is free.',
+        };
     } else {
       if (ticket.status !== 'CALLED') return { status: 409, error: 'Call this patient first.' };
-      await tx.query("UPDATE appointments SET status = 'COMPLETED' WHERE appointment_id = $1", [appointmentId]);
+      await tx.query("UPDATE appointments SET status = 'COMPLETED' WHERE appointment_id = $1", [
+        appointmentId,
+      ]);
     }
-    await tx.query('UPDATE queue_tickets SET status = $2 WHERE appointment_id = $1', [appointmentId, queueStatus]);
+    await tx.query('UPDATE queue_tickets SET status = $2 WHERE appointment_id = $1', [
+      appointmentId,
+      queueStatus,
+    ]);
     return { status: 200, queueStatus };
   });
 }
 
-module.exports = { createDemoDatabase, resetDemoData, listTodayAppointments, checkInAppointment, advanceQueue };
+module.exports = {
+  createDemoDatabase,
+  resetDemoData,
+  listTodayAppointments,
+  checkInAppointment,
+  advanceQueue,
+};

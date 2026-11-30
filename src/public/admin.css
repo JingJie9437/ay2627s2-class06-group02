@@ -1384,6 +1384,29 @@ dialog button {
   background: var(--queue-badge);
   color: var(--queue-accent);
 }
+.room-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+.room-controls label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.room-controls select {
+  min-height: 40px;
+}
+.serving-room:not([hidden]) {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  font-weight: 600;
+}
 .next-card [data-action='call'] {
   border: 1px solid #214c50;
   background: #29565a;

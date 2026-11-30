@@ -2,7 +2,8 @@ const brandIcon = document.createElement('link');
 brandIcon.rel = 'icon';
 brandIcon.type = 'image/svg+xml';
 const brandSvg = document.querySelector('.brand-symbol');
-brandIcon.href = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(brandSvg));
+brandIcon.href =
+  'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(brandSvg));
 document.head.append(brandIcon);
 
 // Use the saved queue number to identify checked-in appointments in either demo mode.
@@ -20,14 +21,27 @@ const totalCount = document.getElementById('appointment-total');
 const waitingCount = document.getElementById('appointment-waiting');
 const completedCount = document.getElementById('appointment-completed');
 const checkedInCount = document.getElementById('appointment-checked-in');
-const columnLabels = Array.from(appointmentsPanel.querySelectorAll('th'), (header) => header.textContent);
+const columnLabels = Array.from(
+  appointmentsPanel.querySelectorAll('th'),
+  (header) => header.textContent,
+);
 document.getElementById('clinic-date').textContent = new Intl.DateTimeFormat('en-SG', {
-  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Singapore',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Asia/Singapore',
 }).format(new Date());
 let appointments = null;
 let loading = false;
 let databaseCheckIn = false;
-const statusLabels = { booked: 'Booked', pending: 'Awaiting approval', 'checked-in': 'Checked in', called: 'Called', completed: 'Completed' };
+const statusLabels = {
+  booked: 'Booked',
+  pending: 'Awaiting approval',
+  'checked-in': 'Checked in',
+  called: 'Called',
+  completed: 'Completed',
+};
 
 function visitStatus(appointment) {
   if (!appointment.queue) return 'booked';
@@ -69,26 +83,38 @@ function renderAppointments() {
   if (appointments === null) return;
   renderQueue();
   renderServiceBoard();
-  const nextArrival = appointments.filter((visit) => ['booked', 'pending'].includes(visitStatus(visit)))
+  const nextArrival = appointments
+    .filter((visit) => ['booked', 'pending'].includes(visitStatus(visit)))
     .sort((a, b) => a.time.localeCompare(b.time) || a.id - b.id)[0];
   const arrivalTime = document.getElementById('arrival-time');
   arrivalTime.hidden = !nextArrival;
   arrivalTime.textContent = nextArrival?.time || '';
-  document.getElementById('arrival-patient').textContent = nextArrival?.patient ||
+  document.getElementById('arrival-patient').textContent =
+    nextArrival?.patient ||
     (appointments.length ? 'All scheduled patients have checked in' : 'No appointments scheduled');
   document.getElementById('arrival-details').textContent = nextArrival
-    ? `Appointment #${nextArrival.id} · ${nextArrival.service} · ${nextArrival.doctor}` : '';
+    ? `Appointment #${nextArrival.id} · ${nextArrival.service} · ${nextArrival.doctor}`
+    : '';
   document.getElementById('arrival-brief').hidden = false;
-  const checkedIn = appointments.filter((visit) => visit.queue && visitStatus(visit) !== 'pending').length;
+  const checkedIn = appointments.filter(
+    (visit) => visit.queue && visitStatus(visit) !== 'pending',
+  ).length;
   updateCount(totalCount, appointments.length);
   updateCount(waitingCount, appointments.filter((row) => visitStatus(row) === 'checked-in').length);
-  updateCount(completedCount, appointments.filter((row) => visitStatus(row) === 'completed').length);
+  updateCount(
+    completedCount,
+    appointments.filter((row) => visitStatus(row) === 'completed').length,
+  );
   updateCount(checkedInCount, checkedIn);
   appointmentSummary.hidden = document.body.dataset.view === 'queue';
 
   rowsElement.replaceChildren();
-  const appliedFilters = [serviceFilter, doctorFilter, statusFilter].filter((filter) => filter.value).length;
-  document.getElementById('filter-caption').textContent = appliedFilters ? `Filters (${appliedFilters})` : 'Filters';
+  const appliedFilters = [serviceFilter, doctorFilter, statusFilter].filter(
+    (filter) => filter.value,
+  ).length;
+  document.getElementById('filter-caption').textContent = appliedFilters
+    ? `Filters (${appliedFilters})`
+    : 'Filters';
   const query = searchElement.value.trim().toLowerCase();
   const appointmentReference = query.match(/^#?(\d+)$/);
   const visible = appointments.filter((appointment) => {
@@ -102,7 +128,8 @@ function renderAppointments() {
     return matchesSearch && matchesService && matchesDoctor && matchesStatus;
   });
   document.getElementById('empty').hidden = visible.length > 0;
-  document.getElementById('results-count').textContent = `Showing ${visible.length} of ${appointments.length} appointments`;
+  document.getElementById('results-count').textContent =
+    `Showing ${visible.length} of ${appointments.length} appointments`;
 
   for (const appointment of visible) {
     const status = visitStatus(appointment);
@@ -151,7 +178,12 @@ function renderAppointments() {
       button.setAttribute('aria-label', `Approve ticket for ${appointment.patient}`);
       action.append(button);
     } else {
-      action.textContent = { booked: 'Awaiting ticket', 'checked-in': 'Ticket approved', called: 'Patient called', completed: 'Visit complete' }[status];
+      action.textContent = {
+        booked: 'Awaiting ticket',
+        'checked-in': 'Ticket approved',
+        called: 'Patient called',
+        completed: 'Visit complete',
+      }[status];
     }
     row.append(action);
     rowsElement.append(row);
@@ -174,11 +206,16 @@ function renderTicket(ticket, visit, emptyLabel) {
 function roomQueue(name) {
   const visits = appointments.filter((row) => row.room === name);
   const active = visits.filter((row) => visitStatus(row) === 'called');
-  const waiting = visits.filter((row) => visitStatus(row) === 'checked-in')
+  const waiting = visits
+    .filter((row) => visitStatus(row) === 'checked-in')
     .sort((a, b) => Number(a.queue.split('-')[1]) - Number(b.queue.split('-')[1]));
-  const busyDoctors = new Set(appointments.filter((row) => visitStatus(row) === 'called')
-    .map((row) => row.doctorId ?? row.doctor));
-  const next = !active.length && waiting.find((row) => !busyDoctors.has(row.doctorId ?? row.doctor));
+  const busyDoctors = new Set(
+    appointments
+      .filter((row) => visitStatus(row) === 'called')
+      .map((row) => row.doctorId ?? row.doctor),
+  );
+  const next =
+    !active.length && waiting.find((row) => !busyDoctors.has(row.doctorId ?? row.doctor));
   return { active, waiting, next };
 }
 
@@ -207,13 +244,16 @@ function renderServiceBoard() {
   serviceList.replaceChildren();
   for (const name of rooms) {
     const { active, waiting, next } = roomQueue(name);
-    const item = document.getElementById('queue-preview-template').content.firstElementChild.cloneNode(true);
+    const item = document
+      .getElementById('queue-preview-template')
+      .content.firstElementChild.cloneNode(true);
     item.querySelector('h3').textContent = `Room ${name}`;
     item.querySelector('.preview-count').textContent = `${waiting.length} waiting`;
     const serving = item.querySelector('.preview-serving .preview-people');
     if (active.length) serving.replaceChildren(...active.map(queuePreview));
     const upcoming = next || waiting[0];
-    if (upcoming) item.querySelector('.preview-next .preview-people').replaceChildren(queuePreview(upcoming));
+    if (upcoming)
+      item.querySelector('.preview-next .preview-people').replaceChildren(queuePreview(upcoming));
     serviceList.append(item);
   }
   if (!rooms.length) {
@@ -225,7 +265,7 @@ function renderServiceBoard() {
 }
 
 function renderQueue() {
-  const rooms = [...new Set(appointments.map(visit => visit.room))].sort();
+  const rooms = [...new Set(appointments.map((visit) => visit.room))].sort();
   const empty = document.getElementById('no-rooms');
   empty.hidden = rooms.length > 0;
   queuePanel.replaceChildren(empty, ...rooms.map(renderRoom));
@@ -256,8 +296,11 @@ function renderRoom(name) {
     row.append(details, finish);
     current.append(row);
   }
-  renderTicket(card.querySelector('[data-field="next-visit"]'), next,
-    waiting.length ? 'Waiting for an assigned doctor to finish' : 'No patients waiting');
+  renderTicket(
+    card.querySelector('[data-field="next-visit"]'),
+    next,
+    waiting.length ? 'Waiting for an assigned doctor to finish' : 'No patients waiting',
+  );
   updateCount(card.querySelector('[data-field="waiting-count"]'), waiting.length);
   card.querySelector('[data-field="no-waiting"]').hidden = waiting.length > 0;
   const list = card.querySelector('[data-field="waiting-list"]');
@@ -281,7 +324,10 @@ function showReceptionView() {
   const views = {
     dashboard: ['Admin dashboard', 'Today’s appointments and consultation queues at a glance.'],
     arrivals: ['Patient check-in', 'Confirm arrivals and approve existing queue tickets.'],
-    queue: ['Queue management', 'Call the next patient and complete the current visit for each room.'],
+    queue: [
+      'Queue management',
+      'Call the next patient and complete the current visit for each room.',
+    ],
   };
   const hash = location.hash.slice(1);
   const view = Object.hasOwn(views, hash) ? hash : 'arrivals';
@@ -359,7 +405,9 @@ async function loadAppointments() {
         (row) =>
           row &&
           Number.isInteger(row.id) &&
-          ['patient', 'doctor', 'room', 'service', 'time'].every((key) => typeof row[key] === 'string') &&
+          ['patient', 'doctor', 'room', 'service', 'time'].every(
+            (key) => typeof row[key] === 'string',
+          ) &&
           (row.queue === undefined || typeof row.queue === 'string'),
       )
     ) {
@@ -367,8 +415,16 @@ async function loadAppointments() {
     }
     databaseCheckIn = data.checkInMode === 'database';
     appointments = data.appointments;
-    renderFilterOptions(serviceFilter, 'All services', appointments.map((row) => row.service));
-    renderFilterOptions(doctorFilter, 'All doctors', appointments.map((row) => row.doctor));
+    renderFilterOptions(
+      serviceFilter,
+      'All services',
+      appointments.map((row) => row.service),
+    );
+    renderFilterOptions(
+      doctorFilter,
+      'All doctors',
+      appointments.map((row) => row.doctor),
+    );
     messageElement.textContent = appointments.length ? '' : 'No appointments scheduled for today.';
   } catch {
     messageElement.dataset.error = 'true';

@@ -8,6 +8,7 @@
   let refreshFailed = false;
   let authorized = false;
   let services = [];
+  let rooms = [];
 
   const completionTime = new Intl.DateTimeFormat('en-SG', {
     timeZone: 'Asia/Singapore',
@@ -26,14 +27,35 @@
     field('current').textContent = active
       ? ticketLabel(active.queue_number, name)
       : 'No active visit';
+    field('current-room').hidden = !active?.room_number;
+    field('current-room').textContent = active?.room_number ? 'Room ' + active.room_number : '';
     field('current-patient').textContent = active
       ? active.full_name + ' · ' + active.doctor_name
       : '';
     field('next').textContent = next ? ticketLabel(next.queue_number, name) : 'No patients waiting';
     field('next-patient').textContent = next ? next.full_name + ' · ' + next.doctor_name : '';
     const call = column.querySelector('[data-action="call"]');
-    call.disabled = busy || Boolean(active) || !next;
-    call.onclick = next ? () => act('call', id, next.ticket_id, name) : null;
+    const room = field('room');
+    const available = rooms.filter((r) => r.service_id === null);
+    const choices = available.map((r) => String(r.room_number));
+    const ticketKey = String(next?.ticket_id ?? '');
+    if (room.dataset.choices !== choices.join(',')) {
+      const selected = room.value;
+      room.replaceChildren();
+      option(room, '', choices.length ? 'Choose a room' : 'All rooms occupied');
+      for (const number of choices) option(room, number, 'Room ' + number);
+      room.value = choices.includes(selected) ? selected : '';
+      room.dataset.choices = choices.join(',');
+    }
+    if (room.dataset.ticket !== ticketKey || active) room.value = '';
+    room.dataset.ticket = ticketKey;
+    room.disabled = busy || Boolean(active) || !next || choices.length === 0;
+    const updateCall = () => {
+      call.disabled = room.disabled || !room.value;
+    };
+    updateCall();
+    room.onchange = updateCall;
+    call.onclick = next ? () => act('call', id, next.ticket_id, name, Number(room.value)) : null;
     const complete = column.querySelector('[data-action="complete"]');
     complete.hidden = !active;
     complete.disabled = busy || active?.status !== 'CALLED';
@@ -106,11 +128,18 @@
     busy = value;
     select.disabled = value;
     if (value)
-      for (const button of byId('serviceBoard').querySelectorAll('button')) button.disabled = true;
+      for (const button of byId('serviceBoard').querySelectorAll('button, select'))
+        button.disabled = true;
   }
   async function load() {
-    const { appointments } = await request('/api/admin/appointments');
+    const [{ appointments }, { rooms: latestRooms }] = await Promise.all([
+      request('/api/admin/appointments'),
+      request('/api/admin/queue/rooms'),
+    ]);
     const names = new Map(appointments.map((a) => [a.service_id, a.service_name]));
+    for (const room of latestRooms) {
+      if (room.service_id !== null) names.set(room.service_id, room.service_name);
+    }
     const result = await Promise.all(
       Array.from(names, async ([id, name]) => ({
         id,
@@ -131,7 +160,10 @@
       for (const service of result) option(select, service.id, service.name);
       select.value = result.some((service) => String(service.id) === selected) ? selected : '';
     }
-    const changed = JSON.stringify(services) !== JSON.stringify(result);
+    const changed =
+      JSON.stringify(services) !== JSON.stringify(result) ||
+      JSON.stringify(rooms) !== JSON.stringify(latestRooms);
+    rooms = latestRooms;
     services = result;
     return changed;
   }
@@ -156,7 +188,7 @@
       });
     }
   }
-  async function act(kind, serviceId, ticketId, name) {
+  async function act(kind, serviceId, ticketId, name, roomNumber) {
     if (busy) return;
     setBusy(true);
     let result;
@@ -166,7 +198,7 @@
         kind === 'call' ? '/api/admin/queue/call-next' : `/api/admin/queue/${ticketId}/complete`;
       const { ticket } = await request(url, {
         method: 'POST',
-        ...(kind === 'call' && { body: JSON.stringify({ serviceId, ticketId }) }),
+        ...(kind === 'call' && { body: JSON.stringify({ serviceId, ticketId, roomNumber }) }),
       });
       result = `${ticketLabel(ticket.queue_number, name)} ${kind === 'call' ? 'called' : 'completed'}.`;
     } catch (error) {
