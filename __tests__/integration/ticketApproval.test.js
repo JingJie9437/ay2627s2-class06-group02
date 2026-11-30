@@ -77,7 +77,7 @@ describe('Member 3 ticket to Member 4 reception approval', () => {
     api
       .post('/api/admin/queue/call-next')
       .set('Cookie', admin.cookie)
-      .send({ serviceId, ticketId: id });
+      .send({ serviceId, ticketId: id, roomNumber: 1 });
 
   beforeAll(async () => {
     admin = await login('ADMIN');

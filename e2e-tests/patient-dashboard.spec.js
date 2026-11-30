@@ -96,7 +96,7 @@ test('dashboard queue card follows reception check-in, called and completed stat
     expect(
       (
         await admin.post('/api/admin/queue/call-next', {
-          data: { serviceId: fixture.service, ticketId: ticket.ticket_id },
+          data: { serviceId: fixture.service, ticketId: ticket.ticket_id, roomNumber: 1 },
         })
       ).status(),
     ).toBe(200);

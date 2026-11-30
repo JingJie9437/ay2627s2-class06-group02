@@ -63,6 +63,10 @@ router.post(
   }),
 );
 router.get(
+  '/queue/rooms',
+  run(async (req, res) => res.json({ rooms: await operations.listRooms() })),
+);
+router.get(
   '/queue',
   run(async (req, res) => {
     if (!positiveId(req.query.serviceId))
@@ -73,11 +77,13 @@ router.get(
 router.post(
   '/queue/call-next',
   run(async (req, res) => {
-    const { serviceId, ticketId } = req.body || {};
+    const { serviceId, ticketId, roomNumber } = req.body || {};
     if (![serviceId, ticketId].every((id) => Number.isInteger(id) && id > 0 && id <= 2147483647)) {
       return res.status(400).json({ error: 'Choose a valid service and waiting ticket.' });
     }
-    return res.json({ ticket: await operations.callNext(serviceId, ticketId) });
+    if (![1, 2, 3].includes(roomNumber))
+      return res.status(400).json({ error: 'Choose Room 1, 2 or 3 before calling the patient.' });
+    return res.json({ ticket: await operations.callNext(serviceId, ticketId, roomNumber) });
   }),
 );
 router.post(

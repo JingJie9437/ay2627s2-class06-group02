@@ -44,6 +44,16 @@ async function listAppointments({ date, search, doctorId, serviceId, status } = 
   return rows;
 }
 
+async function listRooms() {
+  const { rows } = await pool.query(`
+    SELECT room AS room_number, q.service_id, s.name AS service_name
+    FROM generate_series(1, 3) AS room
+    LEFT JOIN queue_tickets q ON q.room_number = room AND q.status = 'CALLED'
+    LEFT JOIN services s ON s.service_id = q.service_id
+    ORDER BY room`);
+  return rows;
+}
+
 async function listQueue(serviceId) {
   const { rows } = await pool.query(
     `SELECT q.*, a.status AS appointment_status, u.full_name,
@@ -53,7 +63,8 @@ async function listQueue(serviceId) {
     JOIN users u ON u.user_id = a.user_id
     LEFT JOIN doctors d ON d.doctor_id = a.doctor_id
     LEFT JOIN services s ON s.service_id = q.service_id
-    WHERE q.service_id = $1 AND q.queue_date = ${TODAY}
+    WHERE q.service_id = $1 AND (q.queue_date = ${TODAY}
+      OR (q.status = 'CALLED' AND q.room_number IS NOT NULL))
       AND a.service_id = q.service_id AND a.appointment_date = q.queue_date
       AND a.status IN ('CHECKED_IN', 'COMPLETED')
     ORDER BY q.queue_number`,
@@ -161,16 +172,16 @@ async function checkInAppointment(appointmentId) {
 
 // The shared allocator creates this per-service, per-day row. Lock it to
 // serialize Call next and Complete for that queue.
-async function lockServiceQueue(client, serviceId) {
+async function lockServiceQueue(client, serviceId, date = null) {
   const { rows } = await client.query(
     `SELECT service_id FROM queue_counters
-    WHERE service_id = $1 AND queue_date = ${TODAY} FOR UPDATE`,
-    [serviceId],
+    WHERE service_id = $1 AND queue_date = COALESCE($2::date, ${TODAY}) FOR UPDATE`,
+    [serviceId, date],
   );
   if (!rows.length) throw createError(409, 'No queue has been issued for this service today.');
 }
 
-async function callNext(serviceId, expectedTicketId) {
+async function callNext(serviceId, expectedTicketId, roomNumber) {
   return inTransaction(async (client) => {
     const recipient = (
       await client.query(
@@ -183,8 +194,8 @@ async function callNext(serviceId, expectedTicketId) {
     await lockServiceQueue(client, serviceId);
     const active = await client.query(
       `SELECT ticket_id FROM queue_tickets
-      WHERE service_id=$1 AND queue_date=${TODAY}
-        AND status = 'CALLED' LIMIT 1`,
+      WHERE service_id=$1 AND status = 'CALLED'
+        AND (queue_date=${TODAY} OR room_number IS NOT NULL) LIMIT 1`,
       [serviceId],
     );
     if (active.rows.length)
@@ -219,11 +230,18 @@ async function callNext(serviceId, expectedTicketId) {
         'Queue and appointment do not match. Ask the team to review this booking.',
       );
     }
-    const called = await client.query(
-      `UPDATE queue_tickets SET status='CALLED',called_at=CURRENT_TIMESTAMP
-      WHERE ticket_id=$1 RETURNING *`,
-      [ticket.ticket_id],
-    );
+    let called;
+    try {
+      called = await client.query(
+        `UPDATE queue_tickets SET status='CALLED', called_at=CURRENT_TIMESTAMP, room_number=$2
+         WHERE ticket_id=$1 RETURNING *`,
+        [ticket.ticket_id, roomNumber],
+      );
+    } catch (error) {
+      if (error.code === '23505' && error.constraint === 'queue_tickets_active_room_key')
+        throw createError(409, 'That room is occupied. Choose another available room.');
+      throw error;
+    }
     await notifyEvent(
       {
         type: 'queue.called',
@@ -240,11 +258,12 @@ async function callNext(serviceId, expectedTicketId) {
 async function completeTicket(ticketId) {
   return inTransaction(async (client) => {
     const lookup = await client.query(
-      `SELECT service_id FROM queue_tickets WHERE ticket_id=$1 AND queue_date=${TODAY}`,
+      `SELECT service_id, queue_date::text FROM queue_tickets
+       WHERE ticket_id=$1 AND (queue_date=${TODAY} OR room_number IS NOT NULL)`,
       [ticketId],
     );
     if (!lookup.rows[0]) throw createError(404, 'Queue ticket not found.');
-    await lockServiceQueue(client, lookup.rows[0].service_id);
+    await lockServiceQueue(client, lookup.rows[0].service_id, lookup.rows[0].queue_date);
     const { rows } = await client.query(
       `SELECT * FROM queue_tickets WHERE ticket_id=$1 FOR UPDATE`,
       [ticketId],
@@ -256,8 +275,8 @@ async function completeTicket(ticketId) {
     const updated = await client.query(
       `UPDATE appointments SET status='COMPLETED'
       WHERE appointment_id=$1 AND service_id=$2
-        AND appointment_date=${TODAY} AND status='CHECKED_IN' RETURNING appointment_id`,
-      [ticket.appointment_id, ticket.service_id],
+        AND appointment_date=$3::date AND status='CHECKED_IN' RETURNING appointment_id`,
+      [ticket.appointment_id, ticket.service_id, lookup.rows[0].queue_date],
     );
     if (!updated.rows.length)
       throw createError(409, 'Queue and appointment do not match an active visit today.');
@@ -274,6 +293,7 @@ module.exports = {
   getDashboardSummary,
   listAppointments,
   checkInAppointment,
+  listRooms,
   listQueue,
   callNext,
   completeTicket,
