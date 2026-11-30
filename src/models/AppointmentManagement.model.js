@@ -1,6 +1,7 @@
 'use strict';
 
 const pool = require('./db');
+const { notifyAppointment, lockPatient } = require('../services/notification.service');
 const { validateDoctorAvailability } = require('./AppointmentAvailability.model');
 const { moveQueueTicket } = require('./Queue.model');
 
@@ -31,6 +32,10 @@ module.exports.cancelPatientAppointment = async function cancelPatientAppointmen
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    if (!(await lockPatient(client, userId))) {
+      await client.query('ROLLBACK');
+      return null;
+    }
     // Lock first, then check the wall clock in a separate statement. A request
     // may have crossed the one-hour change cutoff while waiting.
     const locked = await client.query(
@@ -57,6 +62,7 @@ module.exports.cancelPatientAppointment = async function cancelPatientAppointmen
       await client.query('ROLLBACK');
       return null;
     }
+    await notifyAppointment(client, rows[0], 'appointment.cancelled');
     await client.query('COMMIT');
     return rows[0];
   } catch (error) {
@@ -193,6 +199,7 @@ module.exports.reschedulePatientAppointment = async function reschedulePatientAp
     if (locked.appointment_date !== appointmentDate) {
       await moveQueueTicket(client, rows[0]);
     }
+    await notifyAppointment(client, rows[0], 'appointment.rescheduled');
     await client.query('COMMIT');
     return rows[0];
   } catch (error) {

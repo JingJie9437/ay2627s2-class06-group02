@@ -24,6 +24,7 @@
         ${link('my-appointments.html', 'My Appointments', 'calendar')}
         ${link('my-queue.html', 'My Queue', 'queue')}
         ${link('queue-check-in.html', 'Queue Ticket &amp; Check-in', 'check')}
+${link('notifications.html', 'Notifications', 'clock')}
       </div>
       <div class="nav-group"><p>Account</p>${link('profile.html', 'My Profile', 'doctor')}</div>
     </nav>

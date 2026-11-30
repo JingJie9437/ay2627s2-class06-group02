@@ -178,7 +178,7 @@ async function verify(connectionString) {
       `SELECT current_database() = $1
          AND inet_server_addr() = $2::inet
          AND inet_server_port() = $3::integer
-         AND current_setting('server_version_num')::integer / 10000 = 18
+         AND current_setting('server_version_num')::integer / 10000 = 17
          AND current_schema() = 'public' AS matches`,
       [database, host, dbPort],
     );
@@ -437,7 +437,7 @@ async function main() {
       'Read-only rehearsal verification failed. Check the target, login and schema in pgAdmin.',
     );
   }
-  console.log('Verified PostgreSQL 18 on port 5433 and the 14-table Safwan rehearsal schema.');
+  console.log('Verified PostgreSQL 17 on port 55435 and the 14-table Safwan rehearsal schema.');
   if (mode === 'verify') return;
   if (mode === 'serve' || isBrowserServer) {
     process.env.DATABASE_URL = connectionString;

@@ -1,4 +1,8 @@
-'use strict';
+jest.mock('../../src/services/notification.service', () => ({
+  notifyAppointment: jest.fn(),
+  lockPatient: jest.fn().mockResolvedValue(true),
+}));
+('use strict');
 
 jest.mock('../../src/models/db', () => ({
   query: jest.fn(),

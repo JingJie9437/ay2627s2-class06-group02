@@ -1,17 +1,17 @@
 -- Fresh QNext schema for checkpoint b6c69dc and incoming d79205d.
--- Run this entire file in pgAdmin Query Tool for qnext_safwan_rehearsal_d79205d.
+-- Run this entire file in pgAdmin Query Tool for qnext_all_members_97f37c61.
 -- This database permits only PATIENT and ADMIN user roles.
 BEGIN;
 SET LOCAL search_path = pg_catalog;
 
 DO $guard$
 BEGIN
-    IF current_database() <> 'qnext_safwan_rehearsal_d79205d'
+    IF current_database() <> 'qnext_all_members_97f37c61'
         OR inet_server_addr() IS NULL
         OR inet_server_addr() NOT IN ('127.0.0.1'::inet, '::1'::inet)
-        OR inet_server_port() IS DISTINCT FROM 5433
-        OR current_setting('server_version_num')::integer / 10000 <> 18 THEN
-        RAISE EXCEPTION 'Expected qnext_safwan_rehearsal_d79205d on loopback port 5433 (PostgreSQL 18).';
+        OR inet_server_port() IS DISTINCT FROM 55435
+        OR current_setting('server_version_num')::integer / 10000 <> 17 THEN
+        RAISE EXCEPTION 'Expected qnext_all_members_97f37c61 on loopback port 55435 (PostgreSQL 17).';
     END IF;
 
     IF NOT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'public') THEN

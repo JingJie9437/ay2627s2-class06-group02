@@ -1,4 +1,6 @@
 const pool = require('./db');
+const { issueQueueTicket } = require('./Queue.model');
+const { lockPatient, notifyEvent } = require('../services/notification.service');
 const createError = require('http-errors');
 const TODAY = "(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Singapore')::date";
 
@@ -77,6 +79,14 @@ async function inTransaction(action) {
 
 async function checkInAppointment(appointmentId) {
   return inTransaction(async (client) => {
+    const owner = (
+      await client.query('SELECT user_id FROM appointments WHERE appointment_id=$1', [
+        appointmentId,
+      ])
+    ).rows[0];
+    if (!owner) throw createError(404, 'Appointment not found.');
+    if (!(await lockPatient(client, owner.user_id)))
+      throw createError(409, 'The patient account is suspended or deleted.');
     const { rows } = await client.query(
       `SELECT appointment_id, user_id, service_id, status, appointment_date = ${TODAY} AS is_today
        FROM appointments WHERE appointment_id = $1 FOR UPDATE`,
@@ -92,27 +102,48 @@ async function checkInAppointment(appointmentId) {
       throw createError(409, 'Only booked appointments can be checked in.');
 
     const {
-      rows: [ticket],
+      rows: [existingTicket],
     } = await client.query(
       `SELECT * FROM queue_tickets WHERE appointment_id = $1 AND service_id = $2
        AND queue_date = ${TODAY}`,
       [appointmentId, appointment.service_id],
     );
-    if (!ticket) throw createError(409, 'A ticket must be issued for this appointment first.');
-    if (appointment.status === 'CHECKED_IN' && ['WAITING', 'CALLED'].includes(ticket.status))
-      return ticket;
-    if (appointment.status === 'COMPLETED' && ticket.status === 'COMPLETED') return ticket;
-    if (appointment.status !== 'BOOKED' || ticket.status !== 'WAITING')
-      throw createError(409, 'The appointment and queue ticket do not match.');
-
-    // Read after locking the appointment. Account deletion locks the same
-    // appointment before anonymizing the patient. Do not lock the user here,
-    // as deletion acquires the user lock first.
     const patient = await client.query(
-      "SELECT 1 FROM users WHERE user_id = $1 AND role = 'PATIENT' AND deleted_at IS NULL",
+      "SELECT 1 FROM users WHERE user_id=$1 AND role='PATIENT' AND status='ACTIVE' AND deleted_at IS NULL",
       [appointment.user_id],
     );
-    if (!patient.rows.length) throw createError(409, 'The patient account has been deleted.');
+    if (!patient.rows.length)
+      throw createError(409, 'The patient account is suspended or deleted.');
+    if (appointment.status === 'COMPLETED')
+      throw createError(409, 'Completed appointments cannot be checked in.');
+    const ticket =
+      existingTicket ||
+      (await issueQueueTicket(client, {
+        appointmentId,
+        userId: appointment.user_id,
+        serviceId: appointment.service_id,
+        appointmentDate: new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Singapore',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(new Date()),
+      }));
+    const ticketMatches = await client.query(
+      `SELECT 1 FROM queue_tickets WHERE ticket_id=$1 AND appointment_id=$2 AND service_id=$3 AND queue_date=${TODAY}`,
+      [ticket.ticket_id, appointmentId, appointment.service_id],
+    );
+    if (!ticketMatches.rows.length)
+      throw createError(409, 'The appointment and queue ticket do not match.');
+    if (
+      appointment.status === 'CHECKED_IN' &&
+      ['WAITING', 'CALLED'].includes(ticket.status) &&
+      ticket.checked_in_at
+    )
+      return ticket;
+    if (appointment.status === 'COMPLETED' && ticket.status === 'COMPLETED') return ticket;
+    if (!['BOOKED', 'CHECKED_IN'].includes(appointment.status) || ticket.status !== 'WAITING')
+      throw createError(409, 'The appointment and queue ticket do not match.');
 
     await client.query("UPDATE appointments SET status = 'CHECKED_IN' WHERE appointment_id = $1", [
       appointmentId,
@@ -141,6 +172,14 @@ async function lockServiceQueue(client, serviceId) {
 
 async function callNext(serviceId, expectedTicketId) {
   return inTransaction(async (client) => {
+    const recipient = (
+      await client.query(
+        'SELECT a.user_id FROM queue_tickets q JOIN appointments a USING(appointment_id) WHERE q.ticket_id=$1 AND q.service_id=$2',
+        [expectedTicketId, serviceId],
+      )
+    ).rows[0];
+    if (!recipient || !(await lockPatient(client, recipient.user_id)))
+      throw createError(409, 'The patient account is unavailable.');
     await lockServiceQueue(client, serviceId);
     const active = await client.query(
       `SELECT ticket_id FROM queue_tickets
@@ -184,6 +223,15 @@ async function callNext(serviceId, expectedTicketId) {
       `UPDATE queue_tickets SET status='CALLED',called_at=CURRENT_TIMESTAMP
       WHERE ticket_id=$1 RETURNING *`,
       [ticket.ticket_id],
+    );
+    await notifyEvent(
+      {
+        type: 'queue.called',
+        userId: recipient.user_id,
+        eventKey: 'ticket:' + ticket.ticket_id + ':called',
+        message: 'Your queue number is being called. Please proceed to the consultation area.',
+      },
+      client,
     );
     return called.rows[0];
   });

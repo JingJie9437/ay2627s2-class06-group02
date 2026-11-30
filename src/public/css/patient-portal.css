@@ -839,3 +839,15 @@
   background: #d1d5db;
   border-color: #adb5bf;
 }
+
+[data-notification-count] {
+  margin-left: auto;
+  border-radius: 12px;
+  padding: 1px 7px;
+  background: #a61621;
+  color: white;
+  font-size: 12px;
+}
+[data-notification-count][hidden] {
+  display: none;
+}

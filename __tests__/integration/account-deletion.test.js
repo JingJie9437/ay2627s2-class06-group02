@@ -153,7 +153,7 @@ test('reception cannot check in a preserved booking for an anonymized patient', 
   const rejected = await admin
     .post(`/api/admin/appointments/${appointment.appointment_id}/check-in`)
     .expect(409);
-  expect(rejected.body.error).toBe('The patient account has been deleted.');
+  expect(rejected.body.error).toBe('The patient account is suspended or deleted.');
   expect(
     (
       await pool.query('SELECT checked_in_at FROM queue_tickets WHERE appointment_id = $1', [

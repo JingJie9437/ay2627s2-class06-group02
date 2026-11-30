@@ -374,3 +374,34 @@ a.secondary {
     display: none;
   }
 }
+
+@media (max-width: 850px) {
+  .workspace-shell {
+    padding-bottom: 120px;
+  }
+  html {
+    scroll-padding-bottom: 120px;
+  }
+}
+
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics dd {
+    margin: 0;
+    font-size: 28px;
+  }
+  .dash-grid > * {
+    min-width: 0;
+  }
+  .notification-item > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+#notification-empty {
+  padding: 0 20px 18px;
+  margin: 0;
+}

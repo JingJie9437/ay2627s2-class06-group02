@@ -1,4 +1,8 @@
-'use strict';
+jest.mock('../../src/services/notification.service', () => ({
+  notifyAppointment: jest.fn(),
+  lockPatient: jest.fn().mockResolvedValue(true),
+}));
+('use strict');
 
 jest.mock('../../src/models/db', () => ({
   connect: jest.fn(),
@@ -26,6 +30,7 @@ describe('Appointment Booking Model', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    require('../../src/services/notification.service').lockPatient.mockResolvedValue(true);
     client = {
       query: jest.fn().mockResolvedValue({ rows: [] }),
       release: jest.fn(),

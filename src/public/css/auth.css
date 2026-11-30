@@ -432,5 +432,11 @@ body {
   display: none;
 }
 
-.auth-hero .brand-symbol { width:56px; height:56px; flex-shrink:0; }
-.brand-name span { color:#79eee0; }
+.auth-hero .brand-symbol {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+.brand-name span {
+  color: #79eee0;
+}

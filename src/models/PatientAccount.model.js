@@ -58,6 +58,8 @@ module.exports.deletePatientAccount = async (userId, verifiedHash) => {
       AND starts_at >= $2::timestamptz + INTERVAL '1 hour'`,
       [userId, now],
     );
+    await client.query('DELETE FROM notifications WHERE user_id=$1', [userId]);
+    await client.query('DELETE FROM notification_preferences WHERE user_id=$1', [userId]);
     await client.query('DELETE FROM patient_profile_photos WHERE user_id=$1', [userId]);
     await client.query(
       `UPDATE users SET full_name='Deleted patient', email=NULL, phone=NULL,

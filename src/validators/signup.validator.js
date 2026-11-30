@@ -19,7 +19,13 @@ function dateOfBirthError(value) {
     return 'Enter a valid date of birth.';
   }
   if (date.getUTCFullYear() < 1900) return 'Date of birth must be in 1900 or later.';
-  if (date > new Date()) return 'Date of birth cannot be in the future.';
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Singapore',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  if (value > today) return 'Date of birth cannot be in the future.';
   return '';
 }
 

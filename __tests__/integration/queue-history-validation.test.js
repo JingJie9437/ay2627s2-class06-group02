@@ -146,12 +146,12 @@ testWithSameDaySlot(
       ]);
       const otherInbox = await otherPatient.get('/api/notifications').expect(200);
       expect(otherInbox.body.notifications).toEqual([]);
-      // API access is revoked, but stored free-text retention remains a privacy decision.
+      // Deletion revokes API access and removes personal notification messages.
       const retained = await pool.query(
         'SELECT message FROM notifications WHERE notification_id = $1',
         [notification.id],
       );
-      expect(retained.rows).toEqual([{ message: notification.message }]);
+      expect(retained.rows).toEqual([]);
     } finally {
       await removeFixture(fixture);
     }

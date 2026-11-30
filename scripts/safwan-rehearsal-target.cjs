@@ -1,6 +1,6 @@
-const database = 'qnext_safwan_rehearsal_d79205d';
+const database = 'qnext_all_members_97f37c61';
 const host = '127.0.0.1';
-const dbPort = 5433;
+const dbPort = 55435;
 const appPort = 3003;
 
 function validateConnection(value) {

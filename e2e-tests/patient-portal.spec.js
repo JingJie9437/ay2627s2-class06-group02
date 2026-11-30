@@ -43,14 +43,15 @@ for (const width of [1440, 375]) {
         'Book Appointment',
         'My Appointments',
         'My Queue',
+        'Notifications',
       ]);
       await expect(nav.locator('[aria-current="page"]')).toHaveText(active);
       await expect(nav.getByRole('link', { name: 'My Queue', exact: true })).toHaveAttribute(
         'href',
         './my-queue.html',
       );
-      const bell = nav.getByRole('button', { name: 'Notifications (coming soon)', exact: true });
-      await expect(bell).toBeDisabled();
+      const bell = nav.getByRole('link', { name: 'Notifications', exact: true });
+      await expect(bell).toHaveAttribute('href', './notifications.html');
       await expect(bell.locator('svg')).toBeVisible();
       await expect(page.locator('#patientHeaderName')).toHaveText('Day Five Patient');
       expect(

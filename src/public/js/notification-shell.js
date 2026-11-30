@@ -63,6 +63,7 @@ function renderNotification(notification, { withActions = false } = {}) {
 
 async function refreshBadge() {
   const response = await QNextAuth.authFetch('/api/notifications');
+  if (!response.ok) throw Error('Unable to refresh unread notifications.');
   const data = await response.json();
   const badge = document.getElementById('bell-badge');
   badge.textContent = data.unreadCount;

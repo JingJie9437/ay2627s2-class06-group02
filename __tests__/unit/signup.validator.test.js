@@ -107,3 +107,17 @@ describe('parseIdentifier', () => {
     expect(parseIdentifier(undefined)).toEqual({ field: 'phone', value: '' });
   });
 });
+
+test('signup uses the local calendar day at midnight for birth dates', () => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-12-01T00:30:00+08:00'));
+  try {
+    expect(
+      validateSignup({ ...validBody, dateOfBirth: '2026-12-01' }).errors.dateOfBirth,
+    ).toBeUndefined();
+    expect(validateSignup({ ...validBody, dateOfBirth: '2026-12-02' }).errors.dateOfBirth).toBe(
+      'Date of birth cannot be in the future.',
+    );
+  } finally {
+    jest.useRealTimers();
+  }
+});

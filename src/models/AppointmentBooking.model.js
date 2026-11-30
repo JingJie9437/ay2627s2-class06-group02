@@ -1,6 +1,7 @@
 'use strict';
 
 const pool = require('./db');
+const { notifyAppointment } = require('../services/notification.service');
 const { validateDoctorAvailability } = require('./AppointmentAvailability.model');
 const { issueQueueTicket } = require('./Queue.model');
 
@@ -69,6 +70,7 @@ module.exports.createAppointment = async function createAppointment(userId, book
     );
 
     await issueQueueTicket(client, rows[0]);
+    await notifyAppointment(client, rows[0], 'appointment.booked');
     await client.query('COMMIT');
 
     return rows[0];

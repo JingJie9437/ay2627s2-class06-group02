@@ -1,5 +1,5 @@
 const express = require('express');
-const { requireAuth } = require('../middlewares/auth.middleware');
+const { requireAuth, requireRole } = require('../middlewares/auth.middleware');
 const {
   listForUser,
   countUnread,
@@ -14,10 +14,14 @@ const NOT_FOUND = { error: 'Notification not found.' };
 
 function parseId(value) {
   const id = Number(value);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  return Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : null;
 }
 
-router.use(requireAuth);
+router.use(requireAuth, requireRole('PATIENT'));
+router.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 router.get('/', async (req, res, next) => {
   try {
@@ -50,8 +54,10 @@ router.patch('/preferences', async (req, res, next) => {
       .json({ error: 'Send appointmentAlerts and/or queueAlerts as true or false.' });
   }
   try {
-    const current = await getPreferences(req.user.id);
-    return res.status(200).json(await savePreferences(req.user.id, { ...current, ...body }));
+    const saved = await savePreferences(req.user.id, body);
+    return saved
+      ? res.status(200).json(saved)
+      : res.status(401).json({ error: 'Please log in again.' });
   } catch (error) {
     return next(error);
   }
