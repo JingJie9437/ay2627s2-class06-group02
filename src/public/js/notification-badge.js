@@ -9,13 +9,16 @@
       const r = await QNextAuth.authFetch('/api/notifications');
       if (!r.ok) return;
       const data = await r.json();
-      for (const link of document.querySelectorAll('a[href$="notifications.html"]')) {
-        let badge = link.querySelector('[data-notification-count]');
+      for (const link of document.querySelectorAll(
+        'nav a[href$="notifications.html"], .portal-header-bell, .bell-link',
+      )) {
+        let badge = link.querySelector('[data-notification-count], #bell-badge');
         if (!badge) {
           badge = document.createElement('span');
           badge.dataset.notificationCount = '';
           link.append(badge);
         }
+        badge.dataset.notificationCount = '';
         badge.textContent = data.unreadCount
           ? data.unreadCount > 99
             ? '99+'

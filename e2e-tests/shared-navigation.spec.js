@@ -58,6 +58,7 @@ for (const role of ['PATIENT', 'ADMIN'])
               name: a.getAttribute('aria-label'),
               href: a.getAttribute('href'),
               icon: a.querySelector('use').getAttribute('href'),
+              direction: getComputedStyle(a).flexDirection,
             })),
           );
           if (original) expect(signature).toEqual(original);

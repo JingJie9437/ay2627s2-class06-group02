@@ -49,3 +49,9 @@ Verified ancestry includes all available Member 1 clinic, Member 2 patient, Memb
 All signed-in admin and patient pages load `portal-navigation.js` and `portal-theme.css`. Navigation, active states, official branding and workspace styling follow the reception dashboard/queue reference. Main clinic administration and reception remain separate destinations. The common renderer preserves existing account elements and logout handlers so profile/photo and authentication behaviour remain compatible. Each role has one navigation order across its pages; the patient check-in guide is reached through My Queue and marks My Queue active.
 
 The QNext Chromium suite passed 65 tests after this UI update, including four new role/viewport navigation regressions across all portal pages. No business/database rules changed in this update.
+
+## Patient dashboard source
+
+The patient dashboard uses Member 5 Ryan's layout from `feature/KAN-19-notification-inbox` (`49bf683`), retaining the shared patient navigation. Its appointment and queue placeholders are connected to the existing live patient APIs; account, notifications, refresh/error states and private header photos remain integrated.
+
+Dashboard integration verification: 69 QNext Chromium tests passed, including live appointment/notification metrics, independent loading failure recovery, reception-driven queue states, private header photos, and shared navigation at desktop/mobile widths.

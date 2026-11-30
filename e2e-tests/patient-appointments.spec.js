@@ -243,9 +243,7 @@ test('books, views the next appointment, reschedules, cancels and logs out', asy
   await page.screenshot({ path: testInfo.outputPath('booking-confirmation.png'), fullPage: true });
   const appointment = (await (await page.request.get('/api/appointments/me')).json())[0];
   await page.goto('/patient-dashboard.html');
-  await expect(page.locator('#appointmentStatus')).toContainText(
-    `Appointment #${appointment.appointmentId}`,
-  );
+  await expect(page.locator('#appointmentStatus')).toContainText(appointment.appointmentDate);
   await page.goto('/my-appointments.html');
   await openDetails(page);
   await page.getByRole('button', { name: 'Reschedule', exact: true }).click();

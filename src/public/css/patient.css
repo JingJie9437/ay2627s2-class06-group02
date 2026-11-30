@@ -405,3 +405,24 @@ a.secondary {
   padding: 0 20px 18px;
   margin: 0;
 }
+
+.dashboard-live .placeholder > div {
+  min-width: 0;
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+}
+.dashboard-live .card {
+  padding: 22px;
+}
+.dashboard-live .card .card-heading {
+  padding: 0;
+}
+.dashboard-live .notification-list {
+  padding-inline: 0;
+}
+.dashboard-live .dashboard-load-error {
+  color: #a61621;
+}
+.dashboard-live #refreshDashboard {
+  margin-top: 12px;
+}

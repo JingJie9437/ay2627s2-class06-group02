@@ -72,15 +72,21 @@ async function refreshBadge() {
 }
 
 if (patient) {
-  document.getElementById('user-initials').textContent = initials(patient.fullName);
-  document.getElementById('user-name').textContent = patient.fullName;
+  (
+    document.getElementById('user-initials') || document.getElementById('patientHeaderInitials')
+  ).textContent = initials(patient.fullName);
+  (
+    document.getElementById('user-name') || document.getElementById('patientHeaderName')
+  ).textContent = patient.fullName;
   document.getElementById('today').textContent = new Date().toLocaleDateString('en-SG', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
-  document.getElementById('logout-button').addEventListener('click', QNextAuth.logout);
+  (
+    document.getElementById('logout-button') || document.getElementById('logoutButton')
+  ).addEventListener('click', QNextAuth.logout);
 }
 
 window.PatientShell = { patient, initials, renderNotification, refreshBadge };
