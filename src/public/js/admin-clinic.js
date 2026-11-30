@@ -37,7 +37,7 @@
     });
   }
 
-  function recordIdentity(cell, label, initials) {
+  function recordIdentity(cell, label, initials, photo) {
     const identity = document.createElement('span');
     identity.className = 'record-identity';
     const avatar = document.createElement('span');
@@ -46,7 +46,7 @@
     avatar.textContent = initials;
     const name = document.createElement('strong');
     name.textContent = label;
-    identity.append(avatar, name);
+    identity.append(photo || avatar, name);
     cell.append(identity);
   }
 

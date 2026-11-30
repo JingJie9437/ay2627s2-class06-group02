@@ -1,0 +1,70 @@
+.catalog-photo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e4f2f1;
+  color: #006c70;
+  font-size: 20px;
+  font-weight: 700;
+}
+.catalog-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.catalog-photo img[hidden],
+.catalog-photo span[hidden],
+.catalog-photo-preview[hidden] {
+  display: none;
+}
+.booking-page main button.choice-card {
+  padding: 8px 20px;
+}
+.choice-card .catalog-photo {
+  width: 92px;
+  height: 92px;
+  flex-basis: 92px;
+  margin-right: 0;
+  font-size: 28px;
+}
+.choice-card .choice-copy {
+  flex: 1;
+  min-width: 0;
+}
+.record-identity .catalog-photo {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+  font-size: 14px;
+}
+.catalog-photo-preview {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.catalog-photo-editor small,
+.catalog-photo-editor p {
+  color: #546b84;
+  font-size: 13px;
+}
+.catalog-photo-editor input[type='file'] {
+  max-width: 100%;
+}
+
+@media (max-width: 600px) {
+  .booking-page main button.choice-card {
+    padding: 8px 12px;
+    gap: 12px;
+  }
+  .choice-card .catalog-photo {
+    width: 76px;
+    height: 76px;
+    flex-basis: 76px;
+  }
+}

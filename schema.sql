@@ -313,3 +313,16 @@ DROP TRIGGER IF EXISTS qnext_appointment_history ON appointments;
 CREATE TRIGGER qnext_appointment_history AFTER INSERT OR UPDATE ON appointments
 FOR EACH ROW EXECUTE FUNCTION qnext_record_appointment_event();
 -- End QNext appointment change history upgrade.
+
+-- QNext catalog photos: optional media without changing clinic records.
+CREATE TABLE IF NOT EXISTS service_photos (
+ service_id INTEGER PRIMARY KEY REFERENCES services(service_id) ON DELETE CASCADE,
+ image_data BYTEA NOT NULL CHECK (octet_length(image_data) BETWEEN 1 AND 524288),
+ content_type VARCHAR(20) NOT NULL CHECK (content_type IN ('image/png', 'image/jpeg'))
+);
+CREATE TABLE IF NOT EXISTS doctor_photos (
+ doctor_id INTEGER PRIMARY KEY REFERENCES doctors(doctor_id) ON DELETE CASCADE,
+ image_data BYTEA NOT NULL CHECK (octet_length(image_data) BETWEEN 1 AND 524288),
+ content_type VARCHAR(20) NOT NULL CHECK (content_type IN ('image/png', 'image/jpeg'))
+);
+-- End QNext catalog photos.

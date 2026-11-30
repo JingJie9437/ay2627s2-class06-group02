@@ -22,12 +22,14 @@ const doctorName = document.getElementById('doctorName');
 const specialisation = document.getElementById('specialisation');
 const doctorGender = document.getElementById('doctorGender');
 const saveDoctor = doctorForm.querySelector('button[type="submit"]');
+const doctorPhoto = window.QNextCatalogPhotos.editor(doctorForm, 'doctors');
 const assignmentForm = document.getElementById('assignmentForm');
 const assignmentDialog = document.getElementById('assignmentDialog');
 let doctors = [];
 let doctorsError = '';
 
 function editDoctor(doctor) {
+  doctorPhoto.load(doctor.doctor_id);
   doctorForm.dataset.editingId = doctor.doctor_id;
   doctorName.value = doctor.name;
   specialisation.value = doctor.specialisation;
@@ -45,7 +47,12 @@ function renderDoctors(records) {
 
   records.forEach((doctor) => {
     const row = doctorsTable.insertRow();
-    recordIdentity(row.insertCell(), doctor.name, doctorInitials(doctor.name));
+    recordIdentity(
+      row.insertCell(),
+      doctor.name,
+      doctorInitials(doctor.name),
+      window.QNextCatalogPhotos.thumbnail('doctors', doctor.doctor_id, doctor.name),
+    );
     row.insertCell().textContent = doctor.specialisation;
     row.insertCell().textContent = doctor.gender || '—';
     const assigned = row.insertCell();
@@ -173,7 +180,7 @@ doctorForm.addEventListener('submit', async (event) => {
   const id = doctorForm.dataset.editingId;
   saveDoctor.disabled = true;
   try {
-    await clinicApi(
+    const saved = await clinicApi(
       id ? doctorsUrl + '/' + id : doctorsUrl,
       clinicJson(id ? 'PATCH' : 'POST', {
         name,
@@ -181,6 +188,11 @@ doctorForm.addEventListener('submit', async (event) => {
         gender: doctorGender.value || undefined,
       }),
     );
+    const savedId = id || saved.doctor_id;
+    doctorForm.dataset.editingId = savedId;
+    doctorTitle.textContent = 'Edit Doctor';
+    saveDoctor.textContent = 'Save Changes';
+    await doctorPhoto.save(savedId);
     doctorDialog.close();
     await loadDoctors();
   } catch (error) {

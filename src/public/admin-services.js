@@ -19,6 +19,7 @@ const serviceName = document.getElementById('serviceName');
 const serviceDescription = document.getElementById('description');
 const serviceDuration = document.getElementById('duration');
 const saveService = serviceForm.querySelector('button[type="submit"]');
+const servicePhoto = window.QNextCatalogPhotos.editor(serviceForm, 'services');
 let services = [];
 let servicesError = '';
 
@@ -27,6 +28,7 @@ function serviceCode(id) {
 }
 
 function editService(service) {
+  servicePhoto.load(service.service_id);
   serviceForm.dataset.editingId = service.service_id;
   serviceName.value = service.name;
   serviceDescription.value = service.description || '';
@@ -47,7 +49,12 @@ function renderServices(records) {
   }
   records.forEach((service) => {
     const row = servicesTable.insertRow();
-    recordIdentity(row.insertCell(), serviceCode(service.service_id), '✚');
+    recordIdentity(
+      row.insertCell(),
+      serviceCode(service.service_id),
+      '✚',
+      window.QNextCatalogPhotos.thumbnail('services', service.service_id, service.name),
+    );
     const name = row.insertCell();
     name.className = 'record-name';
     name.textContent = service.name;
@@ -126,7 +133,7 @@ serviceForm.addEventListener('submit', async (event) => {
   const id = serviceForm.dataset.editingId;
   saveService.disabled = true;
   try {
-    await clinicApi(
+    const saved = await clinicApi(
       id ? servicesUrl + '/' + id : servicesUrl,
       clinicJson(id ? 'PATCH' : 'POST', {
         name,
@@ -134,6 +141,11 @@ serviceForm.addEventListener('submit', async (event) => {
         duration_minutes: duration,
       }),
     );
+    const savedId = id || saved.service_id;
+    serviceForm.dataset.editingId = savedId;
+    serviceTitle.textContent = 'Edit Service';
+    saveService.textContent = 'Save Changes';
+    await servicePhoto.save(savedId);
     serviceDialog.close();
     await loadServices();
   } catch (error) {

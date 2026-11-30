@@ -77,7 +77,8 @@
     arrow.className = 'choice-arrow';
     arrow.textContent = '›';
     arrow.setAttribute('aria-hidden', 'true');
-    button.append(copy, arrow);
+    const kind = container.id === 'serviceCards' ? 'services' : 'doctors';
+    button.append(window.QNextCatalogPhotos.thumbnail(kind, id, name), copy, arrow);
     button.addEventListener('click', action);
     container.append(button);
   }

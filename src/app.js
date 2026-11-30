@@ -61,6 +61,8 @@ app.use('/api/admin/services', requireAuth, requireRole('ADMIN'), adminServiceRo
 app.use('/api/admin/doctors', requireAuth, requireRole('ADMIN'), adminDoctorRouter);
 app.use('/api/admin', requireAuth, requireRole('ADMIN'), adminOperationsRouter);
 
+app.use('/api/catalog-photos', require('./routers/CatalogPhoto.router'));
+
 // Existing routes
 app.use('/somethings', somethingRouter);
 app.use('/api/services', serviceRouter);

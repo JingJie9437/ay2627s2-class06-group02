@@ -16,6 +16,18 @@ const root = path.resolve(__dirname, '..');
 const guardPath = require.resolve('./safwan-rehearsal-target.cjs');
 
 const expectedConstraints = {
+  service_photos: [
+    'service_photos_pkey',
+    'service_photos_service_id_fkey',
+    'service_photos_image_data_check',
+    'service_photos_content_type_check',
+  ],
+  doctor_photos: [
+    'doctor_photos_pkey',
+    'doctor_photos_doctor_id_fkey',
+    'doctor_photos_image_data_check',
+    'doctor_photos_content_type_check',
+  ],
   appointment_events: ['appointment_events_pkey', 'appointment_events_appointment_id_fkey'],
   queue_counters: [
     'queue_counters_pkey',
