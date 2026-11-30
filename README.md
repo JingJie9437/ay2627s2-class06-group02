@@ -502,7 +502,7 @@ Create administrator accounts through an approved environment-specific provision
 
 | Method | Path                 | Auth    | Description                                                                                    |
 | ------ | -------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| POST   | `/api/auth/register` | –       | Create a patient account and log in. 201, 400 validation errors, 409 email/phone taken         |
+| POST   | `/api/auth/register` | –       | Create a patient account; log in separately. 201, 400 validation errors, 409 email/phone taken |
 | POST   | `/api/auth/login`    | –       | Body: `{ identifier, password }` (email or SG phone). 401 invalid, 423 locked after 5 failures |
 | POST   | `/api/auth/logout`   | –       | Clears the session cookie                                                                      |
 | GET    | `/api/auth/me`       | Session | Returns the logged-in user                                                                     |
@@ -546,3 +546,4 @@ const response = await QNextAuth.authFetch('/api/patients/me');
 ### Roles
 
 `PATIENT` (public sign-up) and `ADMIN` (seed only). After login, users go to the page set in `ROLE_HOME` in `src/public/js/auth-session.js`.
+

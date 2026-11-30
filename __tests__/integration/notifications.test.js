@@ -17,6 +17,7 @@ async function makePatient(name, email, phone) {
     confirmPassword: password,
     agreeTerms: true,
   });
+  await agent.post('/api/auth/login').send({ identifier: email, password });
   return { agent, id: res.body.user.id };
 }
 

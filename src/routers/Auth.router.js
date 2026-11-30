@@ -61,8 +61,8 @@ router.post('/register', async (req, res, next) => {
   try {
     const passwordHash = await bcrypt.hash(data.password, SALT_ROUNDS);
     const user = await createUser({ ...data, passwordHash });
-    const token = startSession(res, user);
-    return res.status(201).json({ message: 'Account created.', user, token });
+    clearSessionCookie(res);
+    return res.status(201).json({ message: 'Account created.', user });
   } catch (error) {
     if (error.code === '23505' && DUPLICATE_FIELDS[error.constraint]) {
       return res.status(409).json({ errors: DUPLICATE_FIELDS[error.constraint] });
