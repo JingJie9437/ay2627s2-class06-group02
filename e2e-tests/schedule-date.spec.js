@@ -63,7 +63,8 @@ test('schedule form blocks past dates on add and edit, and refreshes after Singa
   await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
   expect(await date.evaluate((input) => input.validity.rangeUnderflow)).toBe(true);
   expect(writes).toBe(1);
-  await page.clock.setFixedTime(new Date(`${today}T16:00:00Z`));
+  const singaporeMidnight = new Date(`${today}T16:00:00Z`);
+  await page.clock.setFixedTime(singaporeMidnight);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(date).toHaveAttribute('min', getBookingWindow().maxDate);
+  await expect(date).toHaveAttribute('min', getBookingWindow(singaporeMidnight.getTime()).minDate);
 });

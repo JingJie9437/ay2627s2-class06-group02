@@ -1,5 +1,5 @@
 const pool = require('./db');
-const { assertScheduleDate } = require('../validators/scheduleDate.validator');
+const { assertWorkingPeriod } = require('../validators/workingPeriod.validator');
 
 // Retrieve all doctor schedules for Admin.
 async function getAllSchedules() {
@@ -69,7 +69,7 @@ async function createSchedule(doctorId, date, startTime, endTime) {
     }
 
     // The request may have crossed Singapore midnight while waiting for the lock.
-    assertScheduleDate(date);
+    assertWorkingPeriod(date, startTime, endTime);
 
     // Check whether this doctor already has an overlapping schedule
     const conflictResult = await client.query(
@@ -216,7 +216,7 @@ async function updateSchedule(scheduleId, date, startTime, endTime) {
       throw error;
     }
 
-    assertScheduleDate(date);
+    assertWorkingPeriod(date, startTime, endTime);
 
     if (await hasAffectedBookings(client, scheduleId, { date, startTime, endTime })) {
       const error = new Error('Cannot change working hours that contain existing appointments.');

@@ -22,6 +22,7 @@ if (storedUser) {
 }
 
 const params = new URLSearchParams(window.location.search);
+if (params.has('accountDeleted')) showMessage('success', 'Your account has been deleted.');
 if (params.has('registered')) {
   showMessage('success', 'Account created! Please log in.');
 } else if (params.has('expired')) {

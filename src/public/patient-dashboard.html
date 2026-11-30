@@ -378,7 +378,7 @@
               );
             const next = upcoming[0];
             status.textContent = next
-              ? `Appointment #${next.appointmentId}: ${next.appointmentDate} at ${next.appointmentTime.slice(0, 5)} (Singapore time).`
+              ? `Appointment #${next.appointmentId}: ${next.appointmentDate} at ${next.appointmentTime.slice(0, 5)}.`
               : 'You have no upcoming appointments.';
           } catch (error) {
             status.textContent = error.message;

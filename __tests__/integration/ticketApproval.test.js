@@ -11,8 +11,8 @@ const clinicTime = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
   hourCycle: 'h23',
 }).format(new Date());
-// Leave a buffer before the fixed 17:30 fixture slot expires.
-const testWithSameDaySlot = clinicTime < '17:25' ? test : test.skip;
+// Leave a buffer before the one-hour cancellation cutoff for the 17:30 fixture slot.
+const testWithSameDaySlot = clinicTime < '16:25' ? test : test.skip;
 
 describe('Member 3 ticket to Member 4 reception approval', () => {
   const api = request(app);

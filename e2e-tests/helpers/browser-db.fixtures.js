@@ -14,7 +14,7 @@ function createBrowserDbFixtures() {
     }
   }
 
-  return { pool, createFixture, resetFixture, closeFixture };
+  return { pool, createFixture, resetFixture, removeFixture, closeFixture };
 }
 
 module.exports = { createBrowserDbFixtures };

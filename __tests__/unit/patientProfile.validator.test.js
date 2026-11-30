@@ -2,6 +2,19 @@
 
 const { validatePatientProfile } = require('../../src/validators/patientProfile.validator');
 
+test('birth dates use the Singapore day boundary and allow clearing an optional date', () => {
+  const midnight = Date.parse('2026-11-28T16:00:00Z');
+  expect(validatePatientProfile({ dateOfBirth: '2026-11-29' }, midnight).valid).toBe(true);
+  expect(validatePatientProfile({ dateOfBirth: '2026-11-30' }, midnight).valid).toBe(false);
+  expect(validatePatientProfile({ dateOfBirth: null }, midnight).valid).toBe(true);
+});
+test.each(['1899-12-31', '2026-02-30', '2026-13-01', '', 2002, [], {}])(
+  'invalid birth date %p is rejected',
+  (dateOfBirth) => {
+    expect(validatePatientProfile({ dateOfBirth }).errors.dateOfBirth).toBeDefined();
+  },
+);
+
 describe('Patient Profile Validation', () => {
   describe('Valid inputs', () => {
     test('accepts a valid full name', () => {

@@ -149,6 +149,7 @@
     <script src="./js/patient-shell.js" defer></script>
   </head>
   <body class="patient-page booking-page">
+    <a class="skip-link" href="#mainContent">Skip to main content</a>
     <div class="layout">
       <aside class="patient-sidebar" aria-label="Patient sidebar">
         <a class="patient-brand" href="./patient-dashboard.html" aria-label="QNext home"
@@ -226,7 +227,7 @@
             ><span id="patientHeaderName">My Account</span></a
           >
         </header>
-        <main>
+        <main id="mainContent" tabindex="-1">
           <div class="patient-page-heading">
             <div>
               <h1>Book an Appointment</h1>
@@ -253,6 +254,28 @@
               <p class="step-intro">
                 Choose the care you need. Your appointment duration is shown below.
               </p>
+              <div class="service-search">
+                <div>
+                  <label for="serviceSearch">Search services</label
+                  ><input
+                    id="serviceSearch"
+                    type="search"
+                    placeholder="Search by name or description"
+                    autocomplete="off"
+                    aria-controls="serviceCards"
+                    disabled
+                  />
+                </div>
+                <button id="clearServiceSearch" class="secondary" type="button" hidden>
+                  Clear search
+                </button>
+              </div>
+              <p
+                id="serviceSearchStatus"
+                class="search-status"
+                role="status"
+                aria-live="polite"
+              ></p>
               <div id="serviceCards" class="choice-list" aria-label="Services" aria-busy="true">
                 <p class="empty-state">Loading services…</p>
               </div>
@@ -278,6 +301,12 @@
                 </div>
               </div>
               <p id="selectedVisit" class="selection-summary"></p>
+              <div class="availability-toolbar">
+                <p id="availabilityStatus" role="status" aria-live="polite"></p>
+                <button id="refreshAvailability" class="secondary" type="button">
+                  Refresh availability
+                </button>
+              </div>
               <div id="availabilityPanel" class="date-time-layout" aria-busy="false">
                 <section class="calendar-panel" aria-label="Available dates">
                   <div class="calendar-toolbar">
@@ -297,7 +326,7 @@
                     aria-label="Choose an available date"
                   ></div>
                   <p class="calendar-note">
-                    Book today or tomorrow only. All times are in Singapore time.
+                    Book today and the next three days, with at least 15 minutes of notice.
                   </p>
                 </section>
                 <section class="slots-panel" aria-labelledby="slotsHeading">
@@ -330,7 +359,7 @@
     <dialog id="bookingReview" aria-labelledby="reviewHeading">
       <h2 id="reviewHeading">Review Appointment</h2>
       <p class="dialog-description">Check your visit details before confirming.</p>
-      <p id="reviewDetails"></p>
+      <dl id="reviewDetails" class="review-details"></dl>
       <div class="dialog-actions">
         <button id="backToBooking" type="button">Back</button
         ><button id="confirmBooking" type="button">Confirm Booking</button>

@@ -21,7 +21,20 @@ function validateWorkingPeriod(date, startTime, endTime) {
     return 'Start time must be earlier than end time.';
   }
 
+  if (startTime < '08:00' || endTime > '20:00') {
+    return 'Doctor schedules must stay within clinic hours, 08:00 to 20:00.';
+  }
+
   return null;
 }
 
-module.exports = { validateWorkingPeriod };
+function assertWorkingPeriod(date, startTime, endTime) {
+  const message = validateWorkingPeriod(date, startTime, endTime);
+  if (message) {
+    const error = new Error(message);
+    error.status = 400;
+    throw error;
+  }
+}
+
+module.exports = { validateWorkingPeriod, assertWorkingPeriod };

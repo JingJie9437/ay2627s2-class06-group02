@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const applicationPool = require('../../src/models/db');
 
 const { maxDate: DATE } = require('../../src/validators/appointmentWindow').getBookingWindow();
-// Fixed daytime slots use tomorrow so the suite also works after clinic closing.
+// Fixed daytime slots use the last allowed day so checks work after clinic closing.
 // Rescheduling changes the time on that same permitted day.
 const NEXT_DATE = DATE;
 const PASSWORD = 'QNextTest123!';

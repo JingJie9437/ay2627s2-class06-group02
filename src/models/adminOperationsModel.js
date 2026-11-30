@@ -78,7 +78,7 @@ async function inTransaction(action) {
 async function checkInAppointment(appointmentId) {
   return inTransaction(async (client) => {
     const { rows } = await client.query(
-      `SELECT appointment_id, service_id, status, appointment_date = ${TODAY} AS is_today
+      `SELECT appointment_id, user_id, service_id, status, appointment_date = ${TODAY} AS is_today
        FROM appointments WHERE appointment_id = $1 FOR UPDATE`,
       [appointmentId],
     );
@@ -104,6 +104,15 @@ async function checkInAppointment(appointmentId) {
     if (appointment.status === 'COMPLETED' && ticket.status === 'COMPLETED') return ticket;
     if (appointment.status !== 'BOOKED' || ticket.status !== 'WAITING')
       throw createError(409, 'The appointment and queue ticket do not match.');
+
+    // Read after locking the appointment. Account deletion locks the same
+    // appointment before anonymizing the patient. Do not lock the user here,
+    // as deletion acquires the user lock first.
+    const patient = await client.query(
+      "SELECT 1 FROM users WHERE user_id = $1 AND role = 'PATIENT' AND deleted_at IS NULL",
+      [appointment.user_id],
+    );
+    if (!patient.rows.length) throw createError(409, 'The patient account has been deleted.');
 
     await client.query("UPDATE appointments SET status = 'CHECKED_IN' WHERE appointment_id = $1", [
       appointmentId,

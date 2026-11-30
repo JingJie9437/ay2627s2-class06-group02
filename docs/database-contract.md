@@ -63,3 +63,17 @@ QNext supports two roles, `PATIENT` and `ADMIN`. Public registration creates pat
 The bounded authentication upgrade preserves `users.date_of_birth`, `preferred_language`, `failed_login_count`, `locked_until`, and existing account values. It checks for unsupported roles before replacing the role constraint. If it finds a legacy `STAFF` account, another unsupported role, or a null role, it stops for review and leaves the accounts unchanged.
 
 Before upgrading an existing database, verify the target and rehearse the bounded auth, doctor-gender, profile-photo and appointment migrations on an isolated copy. Check legacy references and any pre-existing timestamp columns. The appointment migration preserves stored durations and can backfill a missing duration from a matching service. Review those backfills before using them. Do not run `migration:reset` against a database whose data must be retained.
+
+## Booking and account policies
+
+The Safwan rehearsal exercises the proposed four-day Singapore window, at least 15 minutes of notice for a new start, and a one-hour cutoff before the original start for cancellation or rescheduling. The clinic schedule and availability limits are 08:00–20:00, and the whole visit must fit inside both the clinic hours and a working period. Team approval is pending. The tested queue checkpoint uses today and tomorrow, allows future starts and changes before the original start, and uses the doctor's working periods. Existing appointments and schedules are retained. An older schedule outside the proposed clinic hours may still appear in Admin, but its out-of-hours slots are unavailable.
+
+Patient-only account deletion requires the current password and the exact confirmation `DELETE`. It anonymizes the account, revokes access by suspending it, removes its photo, and cancels eligible future bookings while retaining their tickets and appointment IDs. Active or imminent visits block deletion. Reception cannot check in an anonymized patient's historical booking. Completed visits and queue history retain their references. Notification and preference records stay linked to the anonymized user pending a team decision about retention and any personal details in notification text.
+
+The bounded account update adds `users.deleted_at` and permits missing contact details only for anonymized, suspended patient accounts. The bounded history update adds `appointment_events` and its trigger. Review both scripts with an exact-target guard and a separate database plan before running either. The existing 13-table launcher and database remain tied to the tested queue checkpoint.
+
+## Appointment change history
+
+Appointment writes record booking, rescheduling and status changes in the same transaction. Reception check-in and completion change the appointment status and are recorded. Call-next changes only the queue ticket. Failed transactions leave no events, and existing appointments may have no events until they are changed. Physical appointment deletion cascades to its events. Events record dates, times and status without identifying an actor.
+
+`GET /api/appointments/:id/history` requires a current patient session and ownership. Other patients receive 404 and admins receive 403. Results are ordered by event ID and marked no-store.

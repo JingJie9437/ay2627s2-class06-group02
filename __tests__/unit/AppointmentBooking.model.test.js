@@ -126,7 +126,7 @@ describe('Appointment Booking Model', () => {
 
     await expect(createAppointment(7, booking)).rejects.toMatchObject({
       status: 400,
-      message: 'Appointment must be in the future.',
+      message: 'Appointments require at least 15 minutes of advance notice.',
     });
 
     expect(client.query).toHaveBeenCalledTimes(4);

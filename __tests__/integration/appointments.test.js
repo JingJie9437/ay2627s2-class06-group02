@@ -184,7 +184,7 @@ test.each(['doctor', 'service', 'assignment', 'hours', 'duration', 'midnight'])(
       );
       time = '23:45';
     }
-    expect((await book(0, time)).status).toBe(409);
+    expect((await book(0, time)).status).toBe(['hours', 'midnight'].includes(kind) ? 400 : 409);
     expect((await patients[0].get('/api/appointments/me')).body).toEqual([]);
   },
 );
@@ -212,18 +212,18 @@ test('keeps the booked duration when a service duration later changes', async ()
 test('detects an overlapping legacy appointment that crosses midnight', async () => {
   const id = (await book()).body.appointment.appointmentId;
   await pool.query(
-    "UPDATE appointments SET appointment_date = appointment_date - 1, appointment_time = '23:45' WHERE appointment_id = $1",
+    "UPDATE appointments SET appointment_date = appointment_date - 1, appointment_time = '23:45', duration_minutes = 540 WHERE appointment_id = $1",
     [id],
   );
   await pool.query(
-    "UPDATE doctor_schedules SET start_time = '00:00', end_time = '02:00' WHERE doctor_id = $1 AND date = $2",
+    "UPDATE doctor_schedules SET start_time = '08:00', end_time = '10:00' WHERE doctor_id = $1 AND date = $2",
     [fixture.doctors[0], NEXT_DATE],
   );
   expect(
     (
       await patients[1]
         .post('/api/appointments')
-        .send({ ...bookingFor(fixture, '00:00'), appointmentDate: NEXT_DATE })
+        .send({ ...bookingFor(fixture, '08:00'), appointmentDate: NEXT_DATE })
     ).status,
   ).toBe(409);
 });
@@ -411,12 +411,12 @@ test('simultaneous cancellation and rescheduling never revive a cancelled bookin
 });
 
 test.each(['cancel', 'reschedule'])(
-  '%s rechecks eligibility after waiting past the original start',
+  '%s rechecks eligibility after waiting past the one-hour cutoff',
   async (operation) => {
     const id = (await book()).body.appointment.appointmentId;
     await pool.query(
       `WITH target AS (SELECT (clock_timestamp() AT TIME ZONE 'Asia/Singapore') +
-                           INTERVAL '2 seconds' AS starts)
+                           INTERVAL '1 hour 2 seconds' AS starts)
      UPDATE appointments SET appointment_date = target.starts::date,
                              appointment_time = target.starts::time
      FROM target WHERE appointment_id = $1`,
@@ -444,7 +444,7 @@ test.each(['cancel', 'reschedule'])(
         expired = (
           await pool.query(
             `SELECT (appointment_date + appointment_time) <=
-                (clock_timestamp() AT TIME ZONE 'Asia/Singapore') AS expired
+                (clock_timestamp() AT TIME ZONE 'Asia/Singapore') + INTERVAL '1 hour' AS expired
          FROM appointments WHERE appointment_id = $1`,
             [id],
           )

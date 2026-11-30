@@ -11,7 +11,7 @@ async function getAvailableAppointmentSlots(userId, serviceId, doctorId, appoint
       const owned = await client.query(
         `SELECT appointment_id FROM appointments
          WHERE appointment_id = $1 AND user_id = $2 AND service_id = $3 AND doctor_id = $4
-           AND status = 'BOOKED' AND starts_at > clock_timestamp()`,
+           AND status = 'BOOKED' AND starts_at >= clock_timestamp() + INTERVAL '1 hour'`,
         [appointmentId, userId, serviceId, doctorId],
       );
       if (!owned.rows.length) {
@@ -38,7 +38,7 @@ async function getAvailableAppointmentSlots(userId, serviceId, doctorId, appoint
     } = await client.query(
       `SELECT clock_timestamp() AS "serverNow",
          (clock_timestamp() AT TIME ZONE 'Asia/Singapore')::date::text AS "minDate",
-         ((clock_timestamp() AT TIME ZONE 'Asia/Singapore')::date + 1)::text AS "maxDate"`,
+         ((clock_timestamp() AT TIME ZONE 'Asia/Singapore')::date + 3)::text AS "maxDate"`,
     );
     const { rows } = await client.query(
       `SELECT DISTINCT ds.date::text AS date, TO_CHAR(candidate, 'HH24:MI') AS time
@@ -49,9 +49,10 @@ async function getAvailableAppointmentSlots(userId, serviceId, doctorId, appoint
          INTERVAL '15 minutes'
        ) AS candidate
        WHERE ds.doctor_id = $2 AND ds.date BETWEEN $4::date AND $5::date
-         AND candidate::time >= ds.start_time
+         AND candidate::time >= GREATEST(ds.start_time, TIME '08:00')
+         AND candidate::time + $3::int * INTERVAL '1 minute' <= LEAST(ds.end_time, TIME '20:00')
          AND (candidate + $3::int * INTERVAL '1 minute')::date = ds.date
-         AND (candidate AT TIME ZONE 'Asia/Singapore') > clock_timestamp()
+         AND (candidate AT TIME ZONE 'Asia/Singapore') >= clock_timestamp() + INTERVAL '15 minutes'
          AND NOT EXISTS (
            SELECT 1 FROM appointments a
            LEFT JOIN services original ON original.service_id = a.service_id

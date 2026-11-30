@@ -284,7 +284,7 @@ test('working hours can expand while keeping all existing appointments covered',
     (
       await admin
         .put(`/api/admin/doctor-schedules/${await scheduleId()}`)
-        .send({ date: DATE, start_time: '07:00', end_time: '19:00' })
+        .send({ date: DATE, start_time: '08:00', end_time: '19:00' })
     ).status,
   ).toBe(200);
   expect(

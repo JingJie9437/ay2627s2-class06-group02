@@ -48,7 +48,7 @@ test('availability requires a patient session and valid database IDs', async () 
   ).toBe(400);
 });
 
-test('returns only available quarter-hours within today/tomorrow and fits the full duration', async () => {
+test('returns available quarter-hours inside the four-day window and fits the full duration', async () => {
   const response = await patient.get(url());
   expect(response.status).toBe(200);
   expect(response.headers['cache-control']).toBe('no-store');
@@ -126,12 +126,15 @@ test('expired start times are never returned', async () => {
       );
 });
 
-test('the API refuses days beyond tomorrow and non-quarter-hour times', async () => {
+test('the API refuses days beyond the booking window and non-quarter-hour times', async () => {
+  const outsideWindow = new Date(Date.parse(DATE + 'T00:00:00Z') + 86400000)
+    .toISOString()
+    .slice(0, 10);
   expect(
     (
       await patient
         .post('/api/appointments')
-        .send({ ...bookingFor(fixture), appointmentDate: '2099-12-15' })
+        .send({ ...bookingFor(fixture), appointmentDate: outsideWindow })
     ).status,
   ).toBe(400);
   expect((await patient.post('/api/appointments').send(bookingFor(fixture, '10:41'))).status).toBe(

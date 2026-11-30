@@ -279,6 +279,11 @@ scheduleForm.addEventListener('submit', async (event) => {
     return;
   }
 
+  if (startTime.value < '08:00' || endTime.value > '20:00') {
+    formMessage.textContent = 'Doctor schedules must stay within clinic hours, 08:00 to 20:00.';
+    return;
+  }
+
   const id = scheduleForm.dataset.editingId;
   const payload = {
     date: scheduleDate.value,
