@@ -142,7 +142,12 @@ test('a newly registered patient keeps their booking ticket through reception an
     await patientPage.getByRole('button', { name: 'Create Account', exact: true }).click();
     const registered = await registration;
     expect(registered.status()).toBe(201);
-    const { user: newPatient } = await registered.json();
+    // Signup navigates immediately. Look up the unique fixture without relying
+    // on the browser retaining the previous page's response body.
+    const {
+      rows: [newPatient],
+    } = await db.query('SELECT user_id AS id, email, role FROM users WHERE email = $1', [email]);
+    expect(newPatient).toBeDefined();
     fixture.users.push(newPatient);
     expect(newPatient.role).toBe('PATIENT');
     await expect(patientPage).toHaveURL(/login\.html\?registered=1$/);
