@@ -1,6 +1,9 @@
 // Local disposable preview only. No production credentials or .env files are loaded.
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
+const appPort = Number(process.env.QNEXT_PREVIEW_PORT || 3000);
+if (!Number.isInteger(appPort) || appPort < 1024 || appPort > 65535)
+  throw Error('QNEXT_PREVIEW_PORT must be a port between 1024 and 65535.');
 const target = {
   host: '127.0.0.1',
   port: 55435,
@@ -26,7 +29,7 @@ Client.prototype.connect = function (...args) {
   return connect.apply(this, args);
 };
 (async () => {
-  const c = new Client(target);
+  const c = new Client({ ...target, connectionTimeoutMillis: 5000 });
   try {
     await c.connect();
     const r = await c.query('SELECT current_database() AS db,inet_server_port() AS port');
@@ -35,9 +38,24 @@ Client.prototype.connect = function (...args) {
   } finally {
     await c.end();
   }
-  require(path.join(__dirname, '../src/app')).listen(3003, target.host, () =>
-    console.log('QNext all-member preview: http://127.0.0.1:3003/login.html'),
-  );
+  const app = require(path.join(__dirname, '../src/app'));
+  const pool = require(path.join(__dirname, '../src/models/db'));
+  const server = app.listen(appPort, target.host, () => {
+    console.log('QNext all-member preview: http://localhost:' + appPort + '/login.html');
+    console.log('Keep this terminal open. Press Ctrl+C to stop.');
+  });
+  server.on('error', (error) => {
+    console.error(
+      error.code === 'EADDRINUSE'
+        ? 'Port ' +
+            appPort +
+            ' is already in use. Stop the previous QNext terminal with Ctrl+C, then run npm run start:preview again.'
+        : error.message,
+    );
+    process.exitCode = 1;
+  });
+  for (const signal of ['SIGINT', 'SIGTERM'])
+    process.once(signal, () => server.close(() => pool.end().finally(() => process.exit(0))));
 })().catch((error) => {
   console.error(error.message);
   process.exitCode = 1;

@@ -1,0 +1,488 @@
+/* Shared portal presentation, based on the reception workspace. */
+body.portal-modern {
+  --ink: #12233f;
+  --muted: #526174;
+  --line: #dce2ec;
+  --teal: #146764;
+  --paper: #f2f5fb;
+  --portal-nav-width: clamp(216px, 17.1vw, 274px);
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    15px/1.5 'DM Sans',
+    'Inter',
+    'Segoe UI',
+    Arial,
+    sans-serif;
+}
+.portal-modern:has(> .portal-sidebar) {
+  display: grid;
+  grid-template-columns: var(--portal-nav-width) minmax(0, 1fr);
+}
+.portal-modern :is(.layout, .app-layout) {
+  display: grid;
+  grid-template-columns: var(--portal-nav-width) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.portal-modern :is(.patient-workspace, .main-area, .workspace-shell) {
+  min-width: 0;
+}
+.portal-modern .portal-sidebar {
+  position: sticky;
+  top: 0;
+  width: auto;
+  height: 100dvh;
+  padding: 27px 14px 70px;
+  overflow-y: auto;
+  isolation: isolate;
+  color: #e1eefa;
+  background: linear-gradient(155deg, #0b2943, #102f45 65%, #112c42);
+}
+.portal-modern .portal-sidebar::before,
+.portal-modern .portal-sidebar::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+}
+.portal-modern .portal-sidebar::before {
+  width: 180%;
+  height: 185px;
+  left: -12%;
+  bottom: -79px;
+  transform: rotate(-24deg);
+  background: linear-gradient(140deg, #14c6c0, #1695aa);
+}
+.portal-modern .portal-sidebar::after {
+  width: 165%;
+  height: 135px;
+  right: -21%;
+  bottom: -89px;
+  transform: rotate(15deg);
+  background: linear-gradient(100deg, #29c8d8, #16899c);
+}
+.portal-modern .portal-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 0 0 23px;
+  color: #f5fbff;
+  text-decoration: none;
+  font-size: 34px;
+  letter-spacing: -1.5px;
+  line-height: 1.2;
+}
+.portal-modern .portal-brand img {
+  width: 46px;
+  height: 46px;
+  flex: none;
+}
+.portal-modern .portal-brand strong {
+  font-weight: 700;
+}
+.portal-modern .portal-brand strong span {
+  color: #99e9db;
+}
+.portal-modern .portal-sidebar .portal-label {
+  display: table;
+  margin: -12px auto 17px;
+  border: 1px solid #44888c;
+  border-radius: 16px;
+  padding: 2px 12px;
+  color: #edfffc;
+  background: #086576;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.portal-modern .portal-sidebar nav {
+  display: block;
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.portal-modern .portal-sidebar .portal-nav-group {
+  border-top: 1px solid #ffffff32;
+  padding: 13px 0;
+}
+.portal-modern .portal-nav-group > p {
+  margin: 0;
+  padding: 3px 12px 8px;
+  color: #c1cede;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+.portal-modern .portal-sidebar .portal-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  min-height: 44px;
+  width: 100%;
+  margin: 3px 0;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #e1eefa;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 510;
+  line-height: 1.5;
+  text-align: left;
+  text-decoration: none;
+}
+.portal-modern .portal-sidebar .portal-nav-link:hover {
+  background: #254965;
+}
+.portal-modern .portal-sidebar .portal-nav-link[aria-current='page'] {
+  color: white;
+  background: linear-gradient(105deg, #1f72bb, #2563a7);
+  box-shadow: inset 0 0 0 1px #ffffff15;
+  font-weight: 630;
+}
+.portal-modern .portal-sidebar svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.portal-modern .portal-sidebar .portal-logout {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 44px;
+  margin: 10px 0 0;
+  padding: 13px;
+  border: 0;
+  border-top: 1px solid #ffffff32;
+  border-radius: 0;
+  color: #e1eefa;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.portal-modern .portal-sidebar .portal-logout:hover {
+  background: #254965;
+}
+.portal-modern .portal-sidebar :focus-visible {
+  outline: 3px solid #99ebdf;
+  outline-offset: 2px;
+}
+.portal-modern #portalMenu {
+  display: none;
+}
+.portal-modern .portal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 72px;
+  margin: 0;
+  padding: 12px clamp(18px, 2vw, 36px);
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.portal-modern .portal-clinic {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.portal-modern .portal-clinic img {
+  width: 39px;
+  height: 39px;
+  flex: none;
+}
+.portal-modern .portal-clinic strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 650;
+}
+.portal-modern .portal-clinic small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.portal-modern .portal-topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.portal-modern .portal-topbar .portal-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  color: var(--ink);
+  background: transparent;
+  font-size: 13px;
+  text-decoration: none;
+}
+.portal-modern
+  :is(.portal-avatar, .portal-account .avatar, .portal-account .patient-account-avatar) {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e6f2ef;
+  color: #146764;
+  font-size: 13px;
+  font-weight: 650;
+  object-fit: cover;
+}
+.portal-modern .portal-account [hidden] {
+  display: none !important;
+}
+.portal-modern main {
+  color: var(--ink);
+  font-family: inherit;
+}
+.portal-modern main :is(h1, .patient-page-heading h1) {
+  color: var(--ink);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+.portal-modern main :is(.card, .panel) {
+  border-color: var(--line);
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 2px 4px #15375e07;
+}
+.portal-modern main :is(.subtitle, .step-intro, .choice-detail) {
+  color: var(--muted);
+}
+.portal-modern main :is(input, select, textarea) {
+  color: var(--ink);
+  border-color: #cfd9e5;
+  border-radius: 8px;
+}
+.portal-modern main :is(.button, .primary, .btn-primary, #submitButton) {
+  background: linear-gradient(145deg, #087c78, #04575e);
+  border: 1px solid #056769;
+  color: #fff;
+  border-radius: 8px;
+}
+.portal-modern main :is(.button, .primary, .btn-primary, #submitButton):hover {
+  background: #064f56;
+}
+.portal-modern main :is(th) {
+  background: #edf2f8;
+  color: #344762;
+}
+.portal-modern .admin-launch-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.portal-modern .admin-launch-links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: #146764;
+  background: #f8fbfd;
+  text-decoration: none;
+  font-weight: 650;
+}
+.portal-modern .admin-launch-links a:hover {
+  border-color: #87bbb3;
+  background: #eff8f5;
+}
+.portal-modern .admin-account-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin: 20px 0;
+}
+.portal-modern .admin-account-details div {
+  padding: 16px;
+  background: #f5f8fc;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.portal-modern .admin-account-details dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.portal-modern .admin-account-details dd {
+  margin: 5px 0 0;
+  font-weight: 650;
+}
+.portal-modern .admin-home-card {
+  padding: 26px;
+  margin-top: 24px;
+}
+@media (max-width: 760px) {
+  .portal-modern:has(> .portal-sidebar),
+  .portal-modern :is(.layout, .app-layout) {
+    display: block;
+  }
+  .portal-modern .portal-sidebar {
+    position: relative;
+    height: auto;
+    padding: 16px;
+    overflow: visible;
+  }
+  .portal-modern .portal-sidebar::before,
+  .portal-modern .portal-sidebar::after {
+    display: none;
+  }
+  .portal-modern .portal-brand {
+    justify-content: flex-start;
+    margin: 0 0 12px;
+    font-size: 28px;
+  }
+  .portal-modern .portal-brand img {
+    width: 38px;
+    height: 38px;
+  }
+  .portal-modern .portal-sidebar .portal-label {
+    margin: 0 0 12px;
+  }
+  .portal-modern #portalMenu {
+    display: block;
+    position: absolute;
+    top: 18px;
+    right: 16px;
+    padding: 7px 12px;
+    border: 1px solid #8fb2c7;
+    border-radius: 6px;
+    color: white;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+  }
+  .portal-modern .portal-sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+    position: static;
+    inset: auto;
+  }
+  .portal-modern .portal-sidebar .portal-nav-group {
+    display: contents;
+  }
+  .portal-modern .portal-nav-group > p {
+    grid-column: 1/-1;
+    margin-top: 6px;
+    padding: 8px 12px 4px;
+  }
+  .portal-modern .portal-sidebar .portal-nav-link {
+    margin: 0;
+    padding: 9px;
+    min-height: 42px;
+    font-size: 13px;
+  }
+  .portal-modern .portal-sidebar[data-menu-closed='true'] nav {
+    display: none;
+  }
+  .portal-modern .portal-topbar {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+  .portal-modern .portal-clinic {
+    gap: 8px;
+  }
+  .portal-modern .portal-clinic strong {
+    font-size: 14px;
+  }
+  .portal-modern .portal-clinic small {
+    font-size: 10px;
+  }
+  .portal-modern .portal-clinic img {
+    width: 32px;
+    height: 32px;
+  }
+  .portal-modern .portal-topbar .portal-account {
+    padding-left: 8px;
+    gap: 5px;
+  }
+  .portal-modern
+    :is(
+      #patientHeaderName,
+      #clinicUser,
+      #user-name,
+      .portal-user-name,
+      .portal-account .account-name
+    ) {
+    display: none;
+  }
+  .portal-modern .workspace-shell {
+    padding-bottom: 0;
+  }
+  .portal-modern .admin-launch-links,
+  .portal-modern .admin-account-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.portal-modern .portal-sidebar {
+  overflow-x: hidden;
+}
+.portal-modern .portal-sidebar .portal-nav-link > span:not([data-notification-count]),
+.portal-modern .portal-sidebar .portal-logout > span {
+  width: auto;
+  font: inherit;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.portal-modern .portal-topbar .portal-account {
+  font-weight: 600;
+}
+.portal-modern .portal-topbar .portal-header-bell {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: #526174;
+  background: white;
+}
+.portal-modern .portal-header-bell svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.portal-modern .portal-header-bell [data-notification-count] {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 10px;
+}

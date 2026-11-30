@@ -54,6 +54,7 @@ async function loadNotifications() {
     emptyMessage.hidden = shown.length > 0;
     loadStatus.textContent = '';
     await PatientShell.refreshBadge();
+    document.dispatchEvent(new Event('qnext:notifications-updated'));
   } catch (error) {
     if (version === loadVersion) {
       loadStatus.textContent = error.message;

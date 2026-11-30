@@ -31,6 +31,8 @@
     }
   }
   refresh();
+  document.addEventListener('qnext:navigation-ready', refresh);
+  document.addEventListener('qnext:notifications-updated', refresh);
   window.addEventListener('focus', refresh);
   document.addEventListener('visibilitychange', refresh);
   const timer = setInterval(refresh, 30000);
