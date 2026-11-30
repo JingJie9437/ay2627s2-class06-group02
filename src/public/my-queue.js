@@ -3,6 +3,7 @@ const queueContent = document.getElementById('queueContent');
 const queueMessage = document.getElementById('queueMessage');
 const messageText = document.getElementById('messageText');
 const lastUpdated = document.getElementById('lastUpdated');
+const ticketRoom = document.getElementById('ticketRoom');
 let refreshTimer;
 
 function formatQueueDate(dateValue) {
@@ -22,6 +23,7 @@ function setMessage(message, type) {
 }
 
 function renderNoTicket() {
+  ticketRoom.hidden = true;
   delete document.querySelector('.queue-pass').dataset.prefix;
   document.getElementById('serviceName').textContent = 'Queue number reserved';
   document.getElementById('ticketNumber').textContent = '—';
@@ -48,6 +50,8 @@ function renderTicket(ticket) {
     throw new Error('The queue service returned an invalid ticket');
   }
 
+  ticketRoom.hidden = ticket.status !== 'CALLED' || !ticket.roomNumber;
+  ticketRoom.textContent = ticketRoom.hidden ? '' : 'Room ' + ticket.roomNumber;
   const statusClass = ticket.status.toLowerCase();
   document.getElementById('serviceName').textContent = ticket.serviceName;
   const label = window.QNextTicketLabel(ticket.queueNumber, ticket.serviceName);
@@ -63,7 +67,8 @@ function renderTicket(ticket) {
 
   if (ticket.status === 'CALLED') {
     document.getElementById('estimatedWait').textContent = 'Please proceed';
-    setMessage('Your number has been called. Please proceed to the consultation area.');
+    const destination = ticket.roomNumber ? 'Room ' + ticket.roomNumber : 'the consultation area';
+    setMessage(`Your number has been called. Please proceed to ${destination}.`);
   } else if (ticket.status === 'COMPLETED') {
     document.getElementById('estimatedWait').textContent = 'Complete';
     setMessage('Your queue visit is complete. Thank you for visiting Rivermede Medical Clinic.');

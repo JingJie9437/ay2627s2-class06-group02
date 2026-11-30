@@ -247,7 +247,7 @@ async function callNext(serviceId, expectedTicketId, roomNumber) {
         type: 'queue.called',
         userId: recipient.user_id,
         eventKey: 'ticket:' + ticket.ticket_id + ':called',
-        message: 'Your queue number is being called. Please proceed to the consultation area.',
+        message: `Your queue number is being called. Please proceed to Room ${called.rows[0].room_number}.`,
       },
       client,
     );

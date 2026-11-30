@@ -74,6 +74,8 @@ test('an open queue picks up a check-in from another tab and serves the original
     await expect(queued).toContainText('Day Five Patient');
     await expect(queued.getByRole('cell', { name: label, exact: true })).toBeVisible();
     await expect(queued).toContainText('WAITING');
+    await expect(column.getByRole('button', { name: 'Call next' })).toBeDisabled();
+    await column.getByLabel('Consultation room').selectOption('2');
     const callResponse = queue.waitForResponse(
       (response) => response.url().endsWith('/api/admin/queue/call-next') && response.ok(),
     );
@@ -215,18 +217,30 @@ test('a patient booking keeps its original ticket through reception and completi
     const column = adminPage.locator('.service-column').filter({
       has: adminPage.getByRole('heading', { name: service.name, exact: true }),
     });
+    await expect(patientPage.locator('#messageText')).not.toContainText('Room ');
+    await column.getByLabel('Consultation room').selectOption('3');
     await performReceptionAction(
       '/api/admin/queue/call-next',
       column.getByRole('button', { name: 'Call next' }),
       'CALLED',
     );
     await seePatientTicket('CALLED', 'Currently Called');
+    await expect(column.locator('.serving-card')).toContainText('Room 3');
+    await expect(patientPage.locator('#ticketRoom')).toHaveText('Room 3');
+    await expect(patientPage.locator('#messageText')).toContainText('Please proceed to Room 3.');
+    const inbox = await (await patient.get('/api/notifications')).json();
+    expect(inbox.notifications.find((n) => n.type === 'queue.called').message).toContain('Room 3');
     await performReceptionAction(
       `/api/admin/queue/${reserved.ticket_id}/complete`,
       column.getByRole('button', { name: 'Complete current visit' }),
       'COMPLETED',
     );
     await seePatientTicket('COMPLETED', 'Complete');
+    await expect(patientPage.locator('#ticketRoom')).toBeHidden();
+    await expect(patientPage.locator('#messageText')).not.toContainText('Room 3');
+    await expect(column.getByLabel('Consultation room').locator('option[value="3"]')).toHaveCount(
+      1,
+    );
   } finally {
     try {
       await patientContext.close();
