@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Doctor Management | QNext</title>
+    <link rel="stylesheet" href="/css/admin.css" />
+    <script src="/js/auth-session.js" defer></script>
+    <script src="/js/admin-clinic.js" defer></script>
+    <script src="/js/catalog-photos.js" defer></script>
+    <script src="/admin-doctors.js" defer></script>
+    <link rel="stylesheet" href="/css/portal-theme.css" />
+    <script src="/js/portal-navigation.js" defer></script>
+    <link rel="stylesheet" href="/css/catalog-photos.css" />
+  </head>
+  <body class="clinic-admin" data-portal-role="ADMIN">
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <img class="brand-mark" src="/icons/qnext-brand.svg" alt="" /><strong
+            >Q<span>Next</span></strong
+          >
+        </div>
+        <div class="portal-label">Admin Portal</div>
+        <nav aria-label="Admin navigation">
+          <div class="nav-title">Overview</div>
+          <a href="/dashboard.html"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#dashboard"></use></svg
+            >Dashboard</a
+          >
+          <div class="nav-title">Reception</div>
+          <a href="/admin-dashboard.html?view=appointments"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#appointments"></use></svg
+            >Appointments</a
+          >
+          <a href="/admin-dashboard.html?view=check-in"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#check-in"></use></svg
+            >Patient Check-In</a
+          >
+          <a href="/admin-queue.html"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#queue"></use></svg
+            >Queue Management</a
+          >
+          <div class="nav-title">Clinic Management</div>
+          <a href="/admin-services.html"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#services"></use></svg
+            >Clinic Services</a
+          >
+          <a href="/admin-doctors.html" aria-current="page"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#doctors"></use></svg
+            >Doctors</a
+          >
+          <a href="/admin-schedules.html"
+            ><svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#schedules"></use></svg
+            >Doctor Schedules</a
+          >
+          <button type="button" id="clinicLogout">
+            <svg class="nav-icon" aria-hidden="true" focusable="false">
+              <use href="/icons/admin-nav.svg#logout"></use></svg
+            >Logout
+          </button>
+        </nav>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div class="clinic-identity">
+            <span class="clinic-mark" aria-hidden="true">✚</span>
+            <div>
+              <div class="clinic-name">QNext Medical Clinic</div>
+              <span class="clinic-subtitle">Appointments &amp; queue management</span>
+            </div>
+          </div>
+          <div class="admin-profile">
+            <span id="clinicInitial" class="avatar" aria-hidden="true">A</span
+            ><span id="clinicUser">Admin</span>
+          </div>
+        </header>
+
+        <main class="content">
+          <div class="page-heading">
+            <div>
+              <h1>Doctor Management</h1>
+              <p>Manage doctor profiles, specialisations and assigned clinic services.</p>
+            </div>
+            <time class="clinic-date" id="clinicDate"></time>
+          </div>
+
+          <div class="summary-grid" aria-label="Doctor Management summary">
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">♙</span>
+              <div><strong id="stat0">–</strong><span>Total doctors</span></div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">✚</span>
+              <div><strong id="stat1">–</strong><span>Active doctors</span></div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">▱</span>
+              <div><strong id="stat2">–</strong><span>Assigned services</span></div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon" aria-hidden="true">◷</span>
+              <div><strong id="stat3">–</strong><span>Doctors scheduled today</span></div>
+            </article>
+          </div>
+
+          <section class="panel records-panel" aria-label="Doctors">
+            <div class="table-toolbar">
+              <h2>Doctors</h2>
+              <div class="toolbar-actions">
+                <label class="search"
+                  ><span aria-hidden="true">⌕</span
+                  ><input
+                    type="search"
+                    id="doctorSearch"
+                    aria-label="Search doctors"
+                    placeholder="Search by name, specialty or service"
+                /></label>
+                <select id="doctorStatus" aria-label="Filter doctors by status">
+                  <option value="">All statuses</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+                <button type="button" class="btn-secondary" data-open="assignmentDialog">
+                  Assign Service
+                </button>
+                <button type="button" class="btn-primary" data-open="recordDialog">
+                  <span aria-hidden="true">＋</span> Add Doctor
+                </button>
+              </div>
+            </div>
+
+            <div id="recordList">
+              <div class="table-wrapper">
+                <table class="doctors-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Doctor</th>
+                      <th scope="col">Specialisation</th>
+                      <th scope="col">Gender</th>
+                      <th scope="col">Assigned Services</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="doctorsTable">
+                    <tr>
+                      <td colspan="6">Loading…</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-footer">
+                <span id="recordCount" aria-live="polite"></span>
+                <nav class="pagination" id="tablePagination" aria-label="Table pages"></nav>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <dialog id="recordDialog" aria-labelledby="recordDialogTitle">
+        <section>
+          <div class="dialog-heading">
+            <h2 id="recordDialogTitle">Add Doctor</h2>
+            <button type="button" data-close aria-label="Close">×</button>
+          </div>
+          <form id="doctorForm" class="doctor-form">
+            <div class="form-field">
+              <label for="doctorName">Doctor Name</label>
+              <input
+                type="text"
+                id="doctorName"
+                maxlength="100"
+                required
+                placeholder="e.g. Dr Tan"
+              />
+            </div>
+            <div class="form-field">
+              <label for="specialisation">Specialisation</label>
+              <input
+                type="text"
+                id="specialisation"
+                maxlength="100"
+                required
+                placeholder="e.g. General Practice"
+              />
+            </div>
+            <div class="form-field">
+              <label for="doctorGender">Gender</label>
+              <select id="doctorGender" required>
+                <option value="">Select gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Add Doctor</button>
+            </div>
+          </form>
+        </section>
+      </dialog>
+      <dialog id="assignmentDialog" aria-labelledby="assignmentDialogTitle">
+        <section>
+          <div class="dialog-heading">
+            <h2 id="assignmentDialogTitle">Assign Doctor to Service</h2>
+            <button type="button" data-close aria-label="Close">×</button>
+          </div>
+          <form id="assignmentForm" class="assignment-form">
+            <div class="form-field">
+              <label for="assignedDoctor">Select Doctor</label>
+              <select id="assignedDoctor" required>
+                <option value="">Select a doctor</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="assignedService">Select Service</label>
+              <select id="assignedService" required>
+                <option value="">Select a service</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Assign Service</button>
+            </div>
+          </form>
+        </section>
+      </dialog>
+    </div>
+  </body>
+</html>

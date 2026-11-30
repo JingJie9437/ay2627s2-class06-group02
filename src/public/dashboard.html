@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard | QNext</title>
+    <link rel="stylesheet" href="/admin.css" />
+    <link rel="stylesheet" href="/css/portal-theme.css" />
+    <script src="/js/portal-navigation.js" defer></script>
+  </head>
+
+  <body data-portal-role="ADMIN">
+    <aside class="reception-sidebar" aria-label="Admin sidebar"></aside>
+    <div class="workspace-shell">
+      <header class="workspace-topbar">
+        <button type="button" id="logoutButton">Logout</button>
+      </header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1>Clinic Administration</h1>
+            <p id="welcome">Verifying your account...</p>
+          </div>
+        </div>
+        <section class="panel admin-home-card">
+          <h2>Your account</h2>
+          <dl class="admin-account-details">
+            <div>
+              <dt>Email</dt>
+              <dd id="userEmail">—</dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd id="userPhone">—</dd>
+            </div>
+            <div>
+              <dt>Role</dt>
+              <dd id="userRole">—</dd>
+            </div>
+          </dl>
+        </section>
+        <section id="adminFeatures" class="panel admin-home-card" hidden>
+          <h2>Clinic management and reception</h2>
+          <p>Manage clinic resources or open the reception workspace for today's visits.</p>
+          <div class="admin-launch-links">
+            <a href="/admin-services.html">Clinic Services</a
+            ><a href="/admin-doctors.html">Doctors</a
+            ><a href="/admin-schedules.html">Doctor Schedules</a
+            ><a href="/admin-dashboard.html">Reception Dashboard</a
+            ><a href="/admin-dashboard.html?view=appointments">Appointments</a
+            ><a href="/admin-dashboard.html?view=check-in">Patient Check-In</a
+            ><a href="/admin-queue.html">Queue Management</a>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="./js/auth-session.js"></script>
+    <script src="./js/dashboard.js"></script>
+  </body>
+</html>

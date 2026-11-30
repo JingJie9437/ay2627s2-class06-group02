@@ -1,0 +1,233 @@
+/* Larger profile content, centred within the area beside the existing sidebar. */
+.profile-page main {
+  padding: 48px clamp(24px, 4vw, 72px);
+  font-size: 18px;
+}
+
+.profile-page main > h1,
+.profile-page main > .subtitle {
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
+.profile-page main > h1 {
+  margin-bottom: 12px;
+  font-size: clamp(34px, 3vw, 44px);
+}
+
+.profile-page main > .subtitle {
+  font-size: 18px;
+}
+
+.profile-page main .card {
+  width: 100%;
+  max-width: 1040px;
+  margin: 32px auto 0;
+  padding: 42px 48px;
+  border-radius: 20px;
+}
+
+.profile-page .card-heading {
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.profile-page .card-heading h2 {
+  font-size: 27px;
+}
+
+.profile-page .card-icon {
+  flex-basis: 54px;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+}
+
+.profile-page .card-icon svg {
+  width: 27px;
+  height: 27px;
+}
+
+.profile-page main .card > .subtitle {
+  font-size: 18px;
+  margin-bottom: 28px;
+}
+
+.profile-page #profileForm {
+  gap: 30px;
+}
+
+.profile-page main label {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+
+.profile-page main :is(input, select) {
+  min-height: 60px;
+  padding: 16px 18px;
+  font-size: 18px;
+}
+
+.profile-page main :is(button, .button) {
+  min-height: 52px;
+  padding: 14px 24px;
+  font-size: 17px;
+}
+
+.profile-page #profileForm > .actions {
+  gap: 14px;
+  padding-top: 30px;
+  margin-top: 4px;
+}
+
+.profile-page .profile-photo-section {
+  gap: 32px;
+  padding: 26px 0 34px;
+  margin-bottom: 32px;
+}
+
+.profile-page .profile-photo-circle {
+  flex-basis: 150px;
+  width: 150px;
+  height: 150px;
+  border-width: 5px;
+}
+
+.profile-page #photoInitials {
+  font-size: 44px;
+}
+
+.profile-page .profile-photo-content h3 {
+  margin-bottom: 8px;
+  font-size: 21px;
+}
+
+.profile-page .profile-photo-content .photo-hint {
+  margin-bottom: 18px;
+  font-size: 15px;
+}
+
+.profile-page .photo-actions {
+  gap: 10px;
+}
+
+.profile-page main .photo-actions button {
+  min-height: 46px;
+  padding: 11px 18px;
+  font-size: 15px;
+}
+
+.profile-page :is(.error, #photoStatus) {
+  font-size: 15px;
+}
+
+.profile-page :is(#status, #passwordChangeNotice) {
+  font-size: 17px;
+}
+
+.profile-page dialog {
+  width: min(580px, calc(100vw - 32px));
+  padding: 36px;
+}
+
+.profile-page dialog h2 {
+  font-size: 29px;
+}
+
+.profile-page dialog p,
+.profile-page dialog label {
+  font-size: 16px;
+}
+
+.profile-page dialog input {
+  min-height: 56px;
+  padding: 14px 16px;
+  font-size: 17px;
+}
+
+.profile-page dialog button {
+  min-height: 50px;
+  padding: 13px 20px;
+  font-size: 16px;
+}
+
+@media (max-width: 1050px) {
+  .profile-page main {
+    padding: 32px 26px;
+  }
+
+  .profile-page main .card {
+    padding: 34px;
+  }
+}
+
+@media (max-width: 700px) {
+  .profile-page main {
+    padding: 28px 18px;
+  }
+
+  .profile-page main .card {
+    padding: 28px 24px;
+  }
+}
+
+@media (max-width: 560px) {
+  .profile-page main > h1 {
+    font-size: 34px;
+  }
+
+  .profile-page main .card {
+    margin-top: 26px;
+    padding: 26px 22px;
+  }
+
+  .profile-page .card-heading h2 {
+    font-size: 24px;
+  }
+
+  .profile-page .card-icon {
+    flex-basis: 46px;
+    width: 46px;
+    height: 46px;
+  }
+
+  .profile-page .profile-photo-section {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+  }
+
+  .profile-page .profile-photo-circle {
+    flex-basis: 124px;
+    width: 124px;
+    height: 124px;
+  }
+
+  .profile-page #photoInitials {
+    font-size: 38px;
+  }
+
+  .profile-page #profileForm {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+
+  .profile-page main :is(input, select) {
+    min-height: 56px;
+    padding: 14px 15px;
+    font-size: 17px;
+  }
+
+  .profile-page main label {
+    font-size: 17px;
+  }
+
+  .profile-page main :is(button, .button) {
+    font-size: 16px;
+  }
+
+  .profile-page dialog {
+    padding: 28px 24px;
+  }
+}

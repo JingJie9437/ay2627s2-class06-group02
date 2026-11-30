@@ -1,0 +1,29 @@
+.checkin-steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 22px 0;
+  padding: 0;
+}
+.checkin-steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 16px 0 16px 52px;
+  border-top: 1px solid var(--line);
+}
+.checkin-steps li::before {
+  content: counter(step);
+  position: absolute;
+  inset: 16px auto auto 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #e3f1eb;
+  color: #285f55;
+  font-weight: 700;
+}
+.checkin-steps h3 {
+  margin: 0 0 3px;
+  font-size: 17px;
+}

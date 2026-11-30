@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Patient dashboard | QNext</title>
+    <link rel="stylesheet" href="./css/workspace.css" />
+    <link rel="stylesheet" href="./css/patient.css" />
+    <link rel="stylesheet" href="/css/portal-theme.css" />
+    <script src="./js/patient-shell.js" defer></script>
+    <script src="/js/portal-navigation.js" defer></script>
+  </head>
+  <body class="dashboard-live" data-portal-role="PATIENT">
+    <aside class="reception-sidebar">
+      <a class="workspace-brand" href="./patient-dashboard.html" aria-label="QNext dashboard">
+        <svg
+          class="brand-symbol"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+          viewBox="0 0 48 48"
+        >
+          <rect
+            x="1"
+            y="1"
+            width="46"
+            height="46"
+            rx="13"
+            fill="#10374a"
+            stroke="#61c8bb"
+            stroke-width="2"
+          />
+          <path
+            fill="#edfff9"
+            d="M18 18v-6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4L16 30h-4a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z"
+          />
+          <path
+            fill="#65dfc5"
+            d="M32 18h4a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6v6a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3v-4z"
+          />
+        </svg>
+        <span class="brand-wordmark">Q<span>Next</span></span>
+      </a>
+      <nav aria-label="Patient">
+        <a href="./patient-dashboard.html" aria-current="page"
+          ><svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg
+          >Dashboard</a
+        >
+        <a href="./profile.html"
+          ><svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" /></svg
+          >My Profile</a
+        >
+        <a href="./booking.html"
+          ><svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="3" />
+            <path d="M7 3v4m10-4v4M3 10h18m-9 4v4m-2-2h4" /></svg
+          >Book Appointment</a
+        >
+        <a href="./my-appointments.html"
+          ><svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="3" />
+            <path d="M7 3v4m10-4v4M3 10h18" /></svg
+          >My Appointments</a
+        >
+        <a href="./my-queue.html"
+          ><svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"
+            /></svg
+          >My Queue</a
+        >
+        <a href="./notifications.html"
+          ><svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8m4 12a2 2 0 0 0 4 0" /></svg
+          >Notifications</a
+        >
+      </nav>
+    </aside>
+    <div class="workspace-shell">
+      <header class="workspace-topbar">
+        <div class="clinic-identity">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 21h18M5 21V6l7-3 7 3v15M10 21v-4h4v4m-2-13v5m-2.5-2.5h5" />
+          </svg>
+          <div>
+            <strong>QNext Medical Clinic</strong><small>Appointments &amp; queue management</small>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a class="bell-link" href="./notifications.html" aria-label="Notifications"
+            ><svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8m4 12a2 2 0 0 0 4 0" /></svg
+            ><span class="bell-badge" id="bell-badge" hidden>0</span></a
+          >
+          <span class="user-chip"
+            ><span class="avatar" id="patientHeaderInitials"></span
+            ><span class="name" id="patientHeaderName"></span
+            ><button type="button" class="secondary logout-button" id="logoutButton">
+              Log out
+            </button></span
+          >
+        </div>
+      </header>
+      <main>
+        <div class="page-heading">
+          <div>
+            <h1>Patient dashboard</h1>
+            <p id="page-subtitle">
+              <span id="welcomeMessage">Welcome to QNext</span>. Manage your appointments, queue and
+              account here.
+            </p>
+          </div>
+          <p class="eyebrow">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M7 3v4m10-4v4M3 10h18" /></svg
+            ><time id="today"></time>
+          </p>
+        </div>
+        <p id="profileStatus" class="visually-hidden" role="status">Loading your profile...</p>
+        <button id="refreshDashboard" type="button" class="secondary">Refresh dashboard</button>
+        <dl class="metrics">
+          <div>
+            <dt>
+              <span class="metric-icon"
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="5" width="18" height="16" rx="3" />
+                  <path d="M7 3v4m10-4v4M3 10h18" /></svg></span
+              >Upcoming appointments
+            </dt>
+            <dd id="metric-appointments">–</dd>
+          </div>
+          <div>
+            <dt>
+              <span class="metric-icon"
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"
+                  /></svg></span
+              >Active queue ticket
+            </dt>
+            <dd id="metric-queue">–</dd>
+          </div>
+          <div>
+            <dt>
+              <span class="metric-icon"
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8m4 12a2 2 0 0 0 4 0"
+                  /></svg></span
+              >New notifications
+            </dt>
+            <dd id="metric-unread">0</dd>
+          </div>
+          <div>
+            <dt>
+              <span class="metric-icon"
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"
+                  /></svg></span
+              >Account role
+            </dt>
+            <dd class="metric-text" id="metric-role">PATIENT</dd>
+          </div>
+        </dl>
+        <div class="dash-grid">
+          <div class="dash-column">
+            <section class="panel card" aria-labelledby="actions-heading">
+              <div class="card-heading"><h2 id="actions-heading">Quick actions</h2></div>
+              <div class="quick-actions">
+                <a href="./booking.html"
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <rect x="3" y="5" width="18" height="16" rx="3" />
+                    <path d="M7 3v4m10-4v4M3 10h18" /></svg
+                  >Book Appointment</a
+                >
+                <a href="./my-appointments.html"
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <rect x="3" y="5" width="18" height="16" rx="3" />
+                    <path d="M7 3v4m10-4v4M3 10h18" /></svg
+                  >View Appointments</a
+                >
+                <a href="./my-queue.html"
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path
+                      d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"
+                    /></svg
+                  >My Queue</a
+                >
+                <a href="./profile.html"
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21a8 8 0 0 1 16 0" /></svg
+                  >Edit Profile</a
+                >
+              </div>
+            </section>
+            <section class="panel card" aria-labelledby="upcoming-heading">
+              <div class="card-heading">
+                <h2 id="upcoming-heading">Upcoming appointment</h2>
+                <a class="text-link" href="./my-appointments.html"
+                  >View all appointments <span aria-hidden="true">&rarr;</span></a
+                >
+              </div>
+              <div class="placeholder">
+                <div>
+                  <strong id="nextAppointmentTitle">Loading appointment...</strong
+                  ><small id="appointmentStatus" role="status"
+                    >Loading your next appointment...</small
+                  >
+                </div>
+                <a id="nextAppointmentLink" class="button-link" href="./booking.html"
+                  >Book Appointment <span aria-hidden="true">&rarr;</span></a
+                >
+              </div>
+            </section>
+            <section class="panel card" aria-labelledby="queue-heading">
+              <div class="card-heading"><h2 id="queue-heading">Current queue</h2></div>
+              <div class="placeholder">
+                <div>
+                  <strong id="currentQueueTitle">Loading queue...</strong
+                  ><small id="queueStatus" role="status">Checking your queue status...</small>
+                </div>
+                <a class="button-link" href="./my-queue.html"
+                  >Go to My Queue <span aria-hidden="true">&rarr;</span></a
+                >
+              </div>
+            </section>
+          </div>
+          <div class="dash-column">
+            <section class="panel card" aria-labelledby="account-heading">
+              <div class="card-heading">
+                <h2 id="account-heading">My account</h2>
+                <a class="secondary" href="./profile.html">Edit Profile</a>
+              </div>
+              <div class="account">
+                <span class="avatar-lg" id="account-initials"></span>
+                <div>
+                  <strong id="account-name"></strong>
+                  <p id="account-email"></p>
+                  <p id="account-phone"></p>
+                </div>
+              </div>
+            </section>
+            <section class="panel card" aria-labelledby="recent-heading">
+              <div class="card-heading">
+                <h2 id="recent-heading">Recent notifications</h2>
+                <a class="text-link" href="./notifications.html"
+                  >View all <span aria-hidden="true">&rarr;</span></a
+                >
+              </div>
+              <ul class="notification-list" id="recent-notifications"></ul>
+              <p class="empty-state" id="recent-empty" hidden>No notifications yet.</p>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script src="./js/auth-session.js"></script>
+    <script src="./js/notification-shell.js"></script>
+    <script src="./js/queue-ticket.js"></script>
+    <script src="./js/patient-dashboard.js"></script>
+    <script src="./js/notification-badge.js"></script>
+  </body>
+</html>

@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Profile | QNext</title>
+    <style>
+      :root {
+        font-family: Arial, sans-serif;
+        color: #18314d;
+        background: #f3f7fb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      .layout {
+        display: flex;
+        min-height: 100vh;
+      }
+      .sidebar {
+        width: 235px;
+        padding: 28px 18px;
+        background: #092e50;
+        color: white;
+      }
+      .brand {
+        font-size: 26px;
+        font-weight: 700;
+        margin-bottom: 42px;
+      }
+      .brand span {
+        color: #37c9bd;
+      }
+      .nav-link {
+        display: block;
+        color: #dceaf6;
+        padding: 13px 14px;
+        margin-bottom: 7px;
+        text-decoration: none;
+        border-radius: 8px;
+      }
+      .nav-link:hover,
+      .nav-link.active {
+        background: #15527b;
+        color: white;
+      }
+      main {
+        flex: 1;
+        padding: 35px;
+        min-width: 0;
+      }
+      .subtitle {
+        color: #60748a;
+      }
+      .card {
+        max-width: 680px;
+        margin-top: 28px;
+        padding: 30px;
+        background: white;
+        border-radius: 14px;
+        box-shadow: 0 4px 18px #102d4810;
+      }
+      .field {
+        margin-top: 22px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 9px;
+      }
+      input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #cbd8e4;
+        border-radius: 8px;
+        font: inherit;
+      }
+      input:disabled {
+        background: #f1f5f9;
+        color: #52657a;
+      }
+      input[aria-invalid='true'] {
+        border-color: #c62828;
+      }
+      .error {
+        color: #b42318;
+        font-size: 13px;
+        min-height: 18px;
+        margin-top: 5px;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 26px;
+      }
+      button {
+        border: 0;
+        border-radius: 8px;
+        padding: 12px 22px;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 600;
+      }
+      .primary {
+        background: #087eac;
+        color: white;
+      }
+      .secondary {
+        background: #e6eef5;
+        color: #18314d;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      #status {
+        margin-top: 18px;
+        min-height: 20px;
+      }
+      #status[data-type='error'] {
+        color: #b42318;
+      }
+      #status[data-type='success'] {
+        color: #167347;
+      }
+      @media (max-width: 700px) {
+        .layout {
+          flex-direction: column;
+        }
+        .sidebar {
+          width: 100%;
+          padding: 18px;
+        }
+        .brand {
+          margin-bottom: 15px;
+        }
+        main {
+          padding: 20px;
+        }
+        .card {
+          padding: 20px;
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="./css/patient-polish.css" />
+    <link rel="stylesheet" href="./css/profile-layout.css" />
+    <link rel="stylesheet" href="./css/patient-portal.css" />
+    <script src="./js/patient-shell.js" defer></script>
+    <link rel="stylesheet" href="/css/portal-theme.css" />
+    <script src="/js/portal-navigation.js" defer></script>
+  </head>
+  <body class="patient-page profile-page" data-portal-role="PATIENT">
+    <a class="skip-link" href="#mainContent">Skip to main content</a>
+    <div class="layout">
+      <aside class="patient-sidebar" aria-label="Patient sidebar">
+        <a class="patient-brand" href="./patient-dashboard.html" aria-label="QNext home"
+          ><span class="patient-brand-mark" aria-hidden="true">✚</span
+          ><strong>Q<span>Next</span></strong></a
+        >
+        <nav aria-label="Patient navigation">
+          <div class="patient-nav-section">
+            <p class="patient-nav-heading">Overview</p>
+            <a class="patient-nav-link" href="./patient-dashboard.html"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" /></svg
+              ><span>Dashboard</span></a
+            >
+          </div>
+          <div class="patient-nav-section">
+            <p class="patient-nav-heading">Patient Services</p>
+            <a class="patient-nav-link active" href="./profile.html" aria-current="page"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="7" r="4" />
+                <path d="M4 21v-2a8 8 0 0 1 16 0v2" /></svg
+              ><span>My Profile</span></a
+            ><a class="patient-nav-link" href="./booking.html"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2" />
+                <path d="M7 3v4m10-4v4M3 11h18" /></svg
+              ><span>Book Appointment</span></a
+            ><a class="patient-nav-link" href="./my-appointments.html"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2" />
+                <path d="M7 3v4m10-4v4M3 11h18" /></svg
+              ><span>My Appointments</span></a
+            ><a class="patient-nav-link" href="./my-queue.html">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="7" r="3" />
+                <path
+                  d="M6 21v-2a6 6 0 0 1 12 0v2M3 10a3 3 0 0 0 0 6m18-6a3 3 0 0 1 0 6M1 22v-1a5 5 0 0 1 3-4m19 5v-1a5 5 0 0 0-3-4"
+                /></svg
+              ><span>My Queue</span></a
+            ><a class="patient-nav-link" href="./notifications.html" aria-label="Notifications">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg
+              ><span>Notifications</span> <span data-notification-count hidden></span
+            ></a>
+          </div>
+          <div class="patient-nav-section patient-logout-section">
+            <button id="logoutButton" class="patient-nav-link" type="button" data-shell-logout>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 4H4v16h5m5-12 4 4-4 4m-7-4h11" /></svg
+              ><span>Logout</span>
+            </button>
+          </div>
+        </nav>
+      </aside>
+      <div class="patient-workspace">
+        <header class="patient-topbar">
+          <div class="patient-clinic">
+            <span class="patient-clinic-mark" aria-hidden="true">✚</span>
+            <div>
+              <strong>QNext Medical Clinic</strong><span>Appointments &amp; queue management</span>
+            </div>
+          </div>
+          <a class="patient-account" href="./profile.html" aria-label="View your profile"
+            ><span class="patient-account-avatar" id="patientHeaderInitials" aria-hidden="true"
+              >QN</span
+            ><span id="patientHeaderName">My Account</span></a
+          >
+        </header>
+
+        <main id="mainContent" tabindex="-1">
+          <h1>My Profile</h1>
+          <p class="subtitle">Manage your personal details and account settings.</p>
+
+          <section class="card" aria-labelledby="details-heading">
+            <h2 id="details-heading" class="visually-hidden">Personal Details</h2>
+
+            <div class="profile-photo-section" aria-label="Profile photo">
+              <div class="profile-photo-circle">
+                <span id="photoInitials" aria-label="Profile photo placeholder">QN</span>
+                <img id="profilePhoto" alt="Your profile photo" hidden />
+              </div>
+              <div class="profile-photo-content">
+                <h3>Profile photo</h3>
+                <p class="photo-hint">
+                  JPG, PNG or WebP, up to 5 MB. Preview your photo before saving.
+                </p>
+                <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+                <div class="photo-actions">
+                  <button id="choosePhoto" class="secondary" type="button" disabled>
+                    Upload Photo
+                  </button>
+                  <button id="savePhoto" class="primary" type="button" hidden>Save Photo</button>
+                  <button id="cancelPhoto" class="secondary" type="button" hidden>
+                    Cancel Photo
+                  </button>
+                  <button id="removePhoto" class="secondary" type="button" hidden>
+                    Remove Photo
+                  </button>
+                </div>
+                <p id="photoStatus" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <form id="profileForm" novalidate>
+              <div class="field">
+                <label for="fullName">Full Name</label>
+                <input
+                  id="fullName"
+                  name="fullName"
+                  autocomplete="name"
+                  maxlength="100"
+                  disabled
+                  required
+                />
+                <div id="nameError" class="error" aria-live="polite"></div>
+              </div>
+
+              <div class="field">
+                <label for="profileDateOfBirth">Date of Birth</label
+                ><input
+                  id="profileDateOfBirth"
+                  type="date"
+                  min="1900-01-01"
+                  disabled
+                  aria-describedby="birthDateError"
+                />
+                <div id="birthDateError" class="error" aria-live="polite"></div>
+              </div>
+              <div class="field">
+                <label for="email">Email Address</label>
+                <input id="email" type="email" disabled />
+              </div>
+
+              <div class="field">
+                <label for="phone">Phone Number</label>
+                <input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  autocomplete="tel"
+                  inputmode="numeric"
+                  maxlength="8"
+                  disabled
+                  required
+                />
+                <div id="phoneError" class="error" aria-live="polite"></div>
+              </div>
+
+              <div class="field">
+                <label for="profileLanguage">Preferred Language</label
+                ><select id="profileLanguage" disabled>
+                  <option value="en">English</option>
+                  <option value="zh">Chinese</option>
+                  <option value="ms">Malay</option>
+                  <option value="ta">Tamil</option>
+                </select>
+              </div>
+              <p id="registrationDetailsHint" class="registration-hint">
+                Your email address is read-only. Language preference does not translate the
+                interface.
+              </p>
+              <div class="profile-security">
+                <span class="profile-security-icon" aria-hidden="true"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7Z" />
+                    <path d="m8 12 3 3 5-6" /></svg
+                ></span>
+                <div>
+                  <h3>Password</h3>
+                  <p>Keep your account secure.</p>
+                </div>
+                <button
+                  id="changePasswordButton"
+                  class="secondary"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-controls="changePasswordDialog"
+                  disabled
+                >
+                  Change Password
+                </button>
+              </div>
+              <div class="actions">
+                <button id="editButton" class="primary" type="button" disabled>Edit Profile</button>
+
+                <button id="saveButton" class="primary" type="submit" hidden>Save Changes</button>
+                <button id="cancelButton" class="secondary" type="button" hidden>Cancel</button>
+              </div>
+            </form>
+
+            <p id="status" role="status" aria-live="polite">Loading profile...</p>
+            <p id="passwordChangeNotice" role="status" aria-live="polite"></p>
+          </section>
+          <section class="card account-danger" aria-labelledby="deleteAccountHeading">
+            <h2 id="deleteAccountHeading">Delete account</h2>
+            <p>
+              Permanently remove your personal details and photo and disable your login. Eligible
+              future bookings will be cancelled. Appointment history will be retained anonymously.
+            </p>
+            <p>
+              You cannot delete your account during an active visit or within one hour of an
+              upcoming appointment.
+            </p>
+            <button
+              id="deleteAccountButton"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="deleteAccountDialog"
+            >
+              Delete My Account
+            </button>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="changePasswordDialog" aria-labelledby="changePasswordHeading">
+      <form id="changePasswordForm" novalidate>
+        <h2 id="changePasswordHeading">Change Password</h2>
+        <p id="passwordRequirements" class="dialog-description">
+          Use at least 8 characters with letters and numbers, and at most 72 bytes. Your new
+          password must be different from your current password.
+        </p>
+        <div class="field">
+          <label for="currentPassword">Current Password</label>
+          <input
+            id="currentPassword"
+            name="currentPassword"
+            type="password"
+            autocomplete="current-password"
+            maxlength="72"
+            aria-describedby="currentPasswordError"
+            required
+          />
+          <p id="currentPasswordError" class="error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="newPassword">New Password</label>
+          <input
+            id="newPassword"
+            name="newPassword"
+            type="password"
+            autocomplete="new-password"
+            maxlength="72"
+            aria-describedby="passwordRequirements newPasswordError"
+            required
+          />
+          <p id="newPasswordError" class="error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="confirmPassword">Confirm New Password</label>
+          <input
+            id="confirmPassword"
+            name="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            maxlength="72"
+            aria-describedby="confirmPasswordError"
+            required
+          />
+          <p id="confirmPasswordError" class="error" aria-live="polite"></p>
+        </div>
+        <p id="changePasswordStatus" class="error" role="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="cancelPasswordChange" type="button">Cancel</button>
+          <button id="savePasswordChange" type="submit">Save Password</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="deleteAccountDialog" aria-labelledby="deleteAccountTitle">
+      <form id="deleteAccountForm">
+        <h2 id="deleteAccountTitle">Delete your account?</h2>
+        <p>
+          This cannot be undone. Your personal details and photo will be removed, eligible future
+          bookings cancelled, and anonymous appointment history retained.
+        </p>
+        <label for="deleteAccountPassword">Current Password for account deletion</label
+        ><input
+          id="deleteAccountPassword"
+          type="password"
+          autocomplete="current-password"
+          required
+        />
+        <label for="deleteAccountConfirmation">Type DELETE to confirm</label
+        ><input id="deleteAccountConfirmation" autocomplete="off" required />
+        <p id="deleteAccountStatus" role="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="cancelAccountDeletion" type="button">Keep My Account</button
+          ><button id="confirmAccountDeletion" type="submit">Permanently Delete Account</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="./js/auth-session.js"></script>
+    <script src="./js/profile-photo.js"></script>
+    <script>
+      'use strict';
+
+      const form = document.getElementById('profileForm');
+      const nameInput = document.getElementById('fullName');
+      const phoneInput = document.getElementById('phone');
+      const emailInput = document.getElementById('email');
+      const languageInput = document.getElementById('profileLanguage');
+      const birthInput = document.getElementById('profileDateOfBirth');
+      const editButton = document.getElementById('editButton');
+      const saveButton = document.getElementById('saveButton');
+      const cancelButton = document.getElementById('cancelButton');
+      const status = document.getElementById('status');
+
+      let originalProfile = null;
+      let editing = false;
+      let saving = false;
+      let leaveApproved = false;
+      window.addEventListener('qnext:account-deleted', () => {
+        leaveApproved = true;
+      });
+
+      function hasFormChanges() {
+        return (
+          editing &&
+          originalProfile &&
+          (nameInput.value.trim() !== originalProfile.fullName ||
+            phoneInput.value.trim() !== originalProfile.phone ||
+            languageInput.value !== (originalProfile.preferredLanguage || 'en') ||
+            birthInput.value !== (originalProfile.dateOfBirth || ''))
+        );
+      }
+      function hasUnsavedChanges() {
+        return saving || hasFormChanges() || window.QNextProfilePhoto?.hasPendingChanges();
+      }
+      window.addEventListener('beforeunload', (event) => {
+        if (!leaveApproved && hasUnsavedChanges()) {
+          event.preventDefault();
+          event.returnValue = '';
+        }
+      });
+      window.addEventListener('pageshow', () => {
+        leaveApproved = false;
+      });
+      document.addEventListener(
+        'click',
+        (event) => {
+          const target = event.target.closest('a[href], #logoutButton');
+          if (
+            !target ||
+            target.target === '_blank' ||
+            target.hasAttribute('download') ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
+          if (target.tagName === 'A' && target.getAttribute('href').startsWith('#')) return;
+          if (
+            saving ||
+            (hasUnsavedChanges() &&
+              !confirm('Discard unsaved profile changes and leave this page?'))
+          ) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (saving) setStatus('Please wait while your changes are saved.');
+            return;
+          }
+          leaveApproved = true;
+        },
+        true,
+      );
+
+      function setStatus(message, type = '') {
+        status.textContent = message;
+        status.dataset.type = type;
+      }
+
+      function setEditing(value) {
+        editing = value;
+        nameInput.disabled = !value;
+        phoneInput.disabled = !value;
+        languageInput.disabled = !value;
+        birthInput.disabled = !value;
+        birthInput.max = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' }).format(
+          new Date(),
+        );
+        editButton.hidden = value;
+        saveButton.hidden = !value;
+        cancelButton.hidden = !value;
+      }
+
+      function clearErrors() {
+        document.getElementById('nameError').textContent = '';
+        document.getElementById('phoneError').textContent = '';
+        nameInput.removeAttribute('aria-invalid');
+        phoneInput.removeAttribute('aria-invalid');
+        document.getElementById('birthDateError').textContent = '';
+        birthInput.removeAttribute('aria-invalid');
+      }
+
+      function validate() {
+        clearErrors();
+
+        let valid = true;
+        const name = nameInput.value.trim();
+        const phone = phoneInput.value.trim();
+
+        if (name.length < 2 || name.length > 100) {
+          document.getElementById('nameError').textContent =
+            'Name must contain between 2 and 100 characters.';
+          nameInput.setAttribute('aria-invalid', 'true');
+          valid = false;
+        }
+
+        if (!/^[89]\d{7}$/.test(phone)) {
+          document.getElementById('phoneError').textContent =
+            'Enter an 8-digit Singapore mobile number starting with 8 or 9.';
+          phoneInput.setAttribute('aria-invalid', 'true');
+          valid = false;
+        }
+
+        birthInput.max = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Singapore' }).format(
+          new Date(),
+        );
+        if (
+          birthInput.value &&
+          (!birthInput.validity.valid ||
+            birthInput.value < birthInput.min ||
+            birthInput.value > birthInput.max)
+        ) {
+          document.getElementById('birthDateError').textContent =
+            'Enter a valid date of birth from 1900 to today.';
+          birthInput.setAttribute('aria-invalid', 'true');
+          valid = false;
+        }
+        if (!valid) form.querySelector('[aria-invalid="true"]')?.focus();
+        return valid;
+      }
+
+      function showProfile(profile) {
+        originalProfile = { ...profile };
+
+        nameInput.value = profile.fullName || '';
+        emailInput.value = profile.email || '';
+        phoneInput.value = profile.phone || '';
+        languageInput.value = profile.preferredLanguage || 'en';
+        birthInput.value = profile.dateOfBirth || '';
+        window.dispatchEvent(new CustomEvent('qnext:profile-updated', { detail: profile }));
+
+        clearErrors();
+        setEditing(false);
+        editButton.disabled = false;
+        document.getElementById('changePasswordButton').disabled = false;
+        window.QNextProfilePhoto.render(profile);
+      }
+
+      async function loadProfile() {
+        try {
+          const response = await QNextAuth.authFetch('/api/patients/me');
+
+          if (response.status === 403) {
+            setStatus('You do not have permission to view this profile.', 'error');
+            return;
+          }
+
+          if (!response.ok) {
+            throw new Error('Profile request failed.');
+          }
+
+          const profile = await response.json();
+
+          showProfile(profile);
+          setStatus('');
+        } catch (error) {
+          if (error.message === 'Session expired' || error.message === 'Not logged in') {
+            return;
+          }
+
+          setStatus('Unable to load profile. Please try again later.', 'error');
+        }
+      }
+
+      editButton.addEventListener('click', () => {
+        if (!originalProfile) return;
+
+        setEditing(true);
+        setStatus('');
+        nameInput.focus();
+      });
+
+      cancelButton.addEventListener('click', () => {
+        if (!originalProfile) return;
+        if (hasFormChanges() && !confirm('Discard your unsaved profile changes?')) return;
+
+        showProfile(originalProfile);
+        setStatus('Changes discarded.');
+      });
+
+      window.addEventListener('qnext:photo-updated', (event) => {
+        if (originalProfile) originalProfile.photoUrl = event.detail.photoUrl;
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        if (!editing || !validate()) return;
+
+        saveButton.disabled = true;
+        cancelButton.disabled = true;
+        saving = true;
+        for (const input of [nameInput, phoneInput, languageInput, birthInput])
+          input.disabled = true;
+        setStatus('Saving changes...');
+
+        try {
+          const response = await QNextAuth.authFetch('/api/patients/me', {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              fullName: nameInput.value.trim(),
+              phone: phoneInput.value.trim(),
+              preferredLanguage: languageInput.value,
+              dateOfBirth: birthInput.value || null,
+            }),
+          });
+
+          if (!response.ok) {
+            if (response.status === 403) {
+              throw new Error('You do not have permission to update this profile.');
+            }
+
+            if (response.status === 409) {
+              throw new Error('This phone number is already registered.');
+            }
+
+            if (response.status === 400) {
+              throw new Error('Please check your profile details.');
+            }
+
+            throw new Error('Unable to save profile.');
+          }
+
+          const updated = await response.json();
+
+          showProfile(updated);
+          setStatus('Profile updated successfully.', 'success');
+        } catch (error) {
+          if (error.message === 'Session expired' || error.message === 'Not logged in') {
+            return;
+          }
+
+          setStatus(error.message, 'error');
+        } finally {
+          saving = false;
+          for (const input of [nameInput, phoneInput, languageInput, birthInput])
+            input.disabled = !editing;
+          saveButton.disabled = false;
+          cancelButton.disabled = false;
+        }
+      });
+
+      const currentUser = QNextAuth.guardPage(['PATIENT']);
+
+      if (currentUser) {
+        loadProfile();
+      }
+    </script>
+    <script src="./js/change-password.js"></script>
+    <script src="./js/password-visibility.js"></script>
+    <script src="./js/delete-account.js"></script>
+    <script src="./js/notification-badge.js"></script>
+  </body>
+</html>

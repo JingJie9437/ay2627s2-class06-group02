@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign Up | QNext</title>
+    <link rel="stylesheet" href="./css/auth.css" />
+  </head>
+  <body>
+    <div class="auth-layout">
+      <aside class="auth-hero">
+        <div class="brand">
+          <svg
+            class="brand-symbol"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+            viewBox="0 0 48 48"
+          >
+            <rect
+              x="1"
+              y="1"
+              width="46"
+              height="46"
+              rx="13"
+              fill="#10374a"
+              stroke="#61c8bb"
+              stroke-width="2"
+            />
+            <path
+              fill="#edfff9"
+              d="M18 18v-6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4L16 30h-4a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z"
+            />
+            <path
+              fill="#65dfc5"
+              d="M32 18h4a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6v6a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3v-4z"
+            />
+          </svg>
+          <div>
+            <p class="brand-name">Q<span>Next</span></p>
+            <p class="brand-tagline">Smart Clinic Appointment &amp; Queue Management</p>
+          </div>
+        </div>
+
+        <div>
+          <h1>Welcome to Rivermede Medical Clinic</h1>
+          <p>Book appointments, join the clinic queue, and manage your visits easily with QNext.</p>
+        </div>
+
+        <ul class="hero-points">
+          <li><span aria-hidden="true">📅</span>Book appointments with your preferred doctor</li>
+          <li><span aria-hidden="true">🎫</span>Track your queue number and estimated wait</li>
+          <li><span aria-hidden="true">🔔</span>Get notified about bookings and queue changes</li>
+        </ul>
+      </aside>
+
+      <main class="auth-main">
+        <section class="auth-card">
+          <nav class="auth-tabs" aria-label="Login or sign up">
+            <a href="./login.html">Login</a>
+            <a href="./signup.html" class="active" aria-current="page">Sign Up</a>
+          </nav>
+
+          <h2>Patient Sign Up</h2>
+          <p class="subtitle">Create your QNext patient account to get started.</p>
+
+          <div id="formMessage" class="form-message" role="alert" hidden></div>
+
+          <form id="signupForm" novalidate>
+            <div class="field" data-field="fullName">
+              <label for="fullName">Full Name <span class="required">*</span></label>
+              <small class="hint">Enter your full name.</small>
+              <input id="fullName" name="fullName" type="text" autocomplete="name" required />
+              <small class="error-text"></small>
+            </div>
+
+            <div class="field" data-field="email">
+              <label for="email">Email Address <span class="required">*</span></label>
+              <small class="hint">Used for logging in and appointment updates.</small>
+              <input id="email" name="email" type="email" autocomplete="email" required />
+              <small class="error-text"></small>
+            </div>
+
+            <div class="form-row">
+              <div class="field" data-field="phone">
+                <label for="phone">Phone Number <span class="required">*</span></label>
+                <small class="hint">Singapore mobile, e.g. 9123 4567</small>
+                <input id="phone" name="phone" type="tel" autocomplete="tel" required />
+                <small class="error-text"></small>
+              </div>
+
+              <div class="field" data-field="dateOfBirth">
+                <label for="dateOfBirth"
+                  >Date of Birth <span class="optional">(optional)</span></label
+                >
+                <small class="hint">Helps the clinic verify your records.</small>
+                <input id="dateOfBirth" name="dateOfBirth" type="date" min="1900-01-01" />
+                <small class="error-text"></small>
+              </div>
+            </div>
+
+            <div class="field" data-field="preferredLanguage">
+              <label for="preferredLanguage">
+                Preferred Language <span class="optional">(optional)</span>
+              </label>
+              <select id="preferredLanguage" name="preferredLanguage">
+                <option value="en">English</option>
+                <option value="zh">中文 (Chinese)</option>
+                <option value="ms">Bahasa Melayu</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+              </select>
+              <small class="error-text"></small>
+            </div>
+
+            <div class="field" data-field="password">
+              <label for="password">Password <span class="required">*</span></label>
+              <small class="hint">At least 8 characters, with letters and numbers.</small>
+              <div class="password-wrap">
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                />
+                <button type="button" class="toggle-password" data-target="password">Show</button>
+              </div>
+              <small class="error-text"></small>
+            </div>
+
+            <div class="field" data-field="confirmPassword">
+              <label for="confirmPassword">Confirm Password <span class="required">*</span></label>
+              <div class="password-wrap">
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                />
+                <button type="button" class="toggle-password" data-target="confirmPassword">
+                  Show
+                </button>
+              </div>
+              <small class="error-text"></small>
+            </div>
+
+            <div class="field checkbox-field" data-field="agreeTerms">
+              <input id="agreeTerms" name="agreeTerms" type="checkbox" required />
+              <div>
+                <label for="agreeTerms">
+                  I agree to the QNext Terms of Service and Privacy Policy.
+                  <span class="required">*</span>
+                </label>
+                <small class="error-text"></small>
+              </div>
+            </div>
+
+            <button type="submit" id="submitButton" class="btn-primary">Create Account</button>
+          </form>
+
+          <p class="switch-link">Already have an account? <a href="./login.html">Log in</a></p>
+        </section>
+      </main>
+    </div>
+
+    <script src="./js/auth-session.js"></script>
+    <script src="./js/signup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "qnext-member4-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QNext check-in prototype with a local appointments and queue API",
+  "scripts": {
+    "start": "node server.cjs",
+    "start:db": "node server.cjs --database",
+    "test": "node --test tests/sample-api.node.test.cjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.16"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
